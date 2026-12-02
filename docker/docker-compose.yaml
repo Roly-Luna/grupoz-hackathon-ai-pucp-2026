@@ -19,6 +19,21 @@ services:
       - backend
     restart: unless-stopped
 
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    networks:
+      - backend
+    depends_on:
+      model-api:
+        condition: service_healthy
+      agent-api:
+        condition: service_started
+    restart: unless-stopped
+
   agent-api:
     build:
       context: ../backend/app_agent

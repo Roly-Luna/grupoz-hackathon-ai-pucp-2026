@@ -1,4 +1,4 @@
-import {useEffect,useState,type FormEvent} from "react";
+import {useEffect,useState,type FormEvent,type ReactNode} from "react";
 import {useMutation,useQuery} from "@tanstack/react-query";
 import {Activity,ArrowDownToLine,ArrowUpRight,Bot,Check,ChevronDown,Cloud,Command,Cpu,Database,Gauge,Github,Layers3,LoaderCircle,MapPin,Moon,Play,Send,Sun,Wind} from "lucide-react";
 import {CartesianGrid,Line,LineChart,ResponsiveContainer,Tooltip,XAxis,YAxis} from "recharts";
@@ -27,7 +27,7 @@ export default function App(){
   </main>
  </div>;
 }
-function PageTitle({eyebrow,title,description,action}:{eyebrow:string;title:string;description:string;action?:React.ReactNode}){
+function PageTitle({eyebrow,title,description,action}:{eyebrow:string;title:string;description:string;action?:ReactNode}){
  return <div className="page-title"><div><div className="eyebrow"><i/>{eyebrow}</div><h1>{title}</h1><p>{description}</p></div>{action}</div>;
 }
 function Section({title,description}:{title:string;description:string}){return <div className="section-heading"><div><h2>{title}</h2><p>{description}</p></div></div>}
@@ -62,7 +62,7 @@ function Forecast({model}:{model?:ModelInfo}){
    <label>HORA DE PRONOSTICO<div className="select-box"><select value={hour} onChange={e=>setHour(e.target.value)}>{hours.map(h=><option key={h} value={String(h).padStart(2,"0")}>{String(h).padStart(2,"0")}:00 UTC</option>)}</select><ChevronDown size={15}/></div></label>
    <div className="form-separator"/><div className="grid-label"><b>CELDA DE LA GRILLA WRF</b><span>70 × 35</span></div>
    <div className="coord-grid"><label>FILA<input type="number" min="0" max="69" value={row} onChange={e=>setRow(e.target.value)}/></label><label>COLUMNA<input type="number" min="0" max="34" value={col} onChange={e=>setCol(e.target.value)}/></label></div><small className="field-note">Fila 0 = sur · Columna 0 = oeste</small>
-   <button className="btn primary full" disabled={mutation.isPending||!date||Number(row)<0||Number(row)>69||Number(col)<0||Number(col)>34} onClick={()=>mutation.mutate()}>{mutation.isPending?<LoaderCircle className="spin" size={16}/>:<Play size={15}/ >}{mutation.isPending?"Calculando...":"Ejecutar prediccion"}</button>
+   <button className="btn primary full" disabled={mutation.isPending||!date||Number(row)<0||Number(row)>69||Number(col)<0||Number(col)>34} onClick={()=>mutation.mutate()}>{mutation.isPending?<LoaderCircle className="spin" size={16}/>:<Play size={15}/>}{mutation.isPending?"Calculando...":"Ejecutar prediccion"}</button>
    {mutation.isError&&<p className="error" role="alert">{mutation.error.message}. Verifica la fecha y los artefactos del modelo.</p>}{mutation.isSuccess&&<p className="success">Prediccion generada y guardada correctamente.</p>}
    <small className="field-note">Resultado generado por la API real del modelo.</small>
   </section>
@@ -79,11 +79,11 @@ function Assistant(){
  const {messages,addMessage,thread}=useStore();const [input,setInput]=useState("");
  const mutation=useMutation({mutationFn:(text:string)=>api.chat(thread,text),onSuccess:data=>addMessage({role:"assistant",content:data.answer,createdAt:data.created_at}),onError:error=>addMessage({role:"assistant",content:"No pude completar la consulta: "+error.message,createdAt:new Date().toISOString()})});
  const suggestions=["¿Que variables predice el modelo?","Explicame la resolucion de la grilla WRF.","¿Como interpreto la humedad relativa?"];
- const submit=(event:FormEvent)=>{event.preventDefault();const text=input.trim();if(!text||mutation.isPending)return;addMessage({role:"user",content:text,createdAt:new Date().toISOString()});setInput("");mutation.mutate(text)};
+ const sendText=(value:string)=>{const text=value.trim();if(!text||mutation.isPending)return;addMessage({role:"user",content:text,createdAt:new Date().toISOString()});setInput("");mutation.mutate(text)};const submit=(event:FormEvent)=>{event.preventDefault();sendText(input)};
  return <div className="stack assistant-page"><PageTitle eyebrow="ASISTENTE METEOROLOGICO" title="Conversa con los datos." description="Consulta el modelo y comprende sus variables con ayuda de IA."/>
   <section className="chat-panel"><header><span className="chat-icon"><Bot size={20}/></span><div><b>Andes Assistant</b><small><i/> Agente conversacional meteorologico</small></div><span className="chat-tag">GRUPOZ AI</span></header>
    <div className="chat-messages">{messages.length===0?<div className="chat-welcome"><span><Bot size={24}/></span><h2>¿Que deseas explorar hoy?</h2><p>Puedo ayudarte a interpretar las variables del modelo, consultar predicciones y explicar el proceso de downscaling.</p><div>{suggestions.map(s=><button key={s} onClick={()=>setInput(s)}>{s}<ArrowUpRight size={13}/></button>)}</div></div>:messages.map((m,i)=><div className={"message "+m.role} key={m.createdAt+i}><span>{m.role==="user"?"TU":"ANDES AI"}</span><p>{m.content}</p></div>)}{mutation.isPending&&<div className="message assistant"><span>ANDES AI</span><p><LoaderCircle className="spin" size={15}/> Procesando consulta...</p></div>}</div>
-   <form className="composer" onSubmit={submit}><textarea value={input} onChange={e=>setInput(e.target.value)} placeholder="Escribe tu consulta sobre el clima o el modelo..." rows={2} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submit(e)}}}/><button className="send" type="submit" disabled={!input.trim()||mutation.isPending} aria-label="Enviar"><Send size={17}/></button><small>Enter para enviar · Shift + Enter para nueva linea</small></form>
+   <form className="composer" onSubmit={submit}><textarea value={input} onChange={e=>setInput(e.target.value)} placeholder="Escribe tu consulta sobre el clima o el modelo..." rows={2} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();e.currentTarget.form?.requestSubmit()}}}/><button className="send" type="submit" disabled={!input.trim()||mutation.isPending} aria-label="Enviar"><Send size={17}/></button><small>Enter para enviar · Shift + Enter para nueva linea</small></form>
   </section><p className="disclaimer"><Bot size={14}/> Las respuestas se generan con el agente IA conectado al backend. Verifica los datos importantes con las fuentes correspondientes.</p>
  </div>;
 }
