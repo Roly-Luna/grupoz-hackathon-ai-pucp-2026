@@ -36,3 +36,13 @@ Los servicios se ejecutan con Docker Compose. Consulta [Backend](backend/README.
 ## Frontend
 
 La interfaz web se sirve con Nginx en http://localhost:8080. Consulta [Frontend](frontend/README.md) para desarrollo, componentes y configuracion.
+
+## Workflow
+  ```mermaid
+  flowchart LR
+      User -->|POST /v1/chat| Agent[agent-api :8001]
+      Agent -->|tool: POST /v1/predictions| Model[model-api :8000]
+      Agent -->|memory + conversations| DB[(Supabase Postgres)]
+      Model -->|predictions| DB
+      Agent -->|prompt| LLM[LLM provider]
+  ```
