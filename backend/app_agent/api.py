@@ -8,10 +8,10 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from langgraph.graph.state import CompiledStateGraph
 
-from app.agent.core import run_agent
-from app.repository import ConversationRepository, ConversationTurn
-from app.schemas import ChatRequest, ChatResponse, Health
-from app.settings import Settings, get_settings
+from app_agent.agent.core import run_agent
+from app_agent.repository import ConversationRepository, ConversationTurn
+from app_agent.schemas import ChatRequest, ChatResponse, Health
+from app_agent.settings import Settings, get_settings
 
 logger = logging.getLogger(__name__)
 router = APIRouter()

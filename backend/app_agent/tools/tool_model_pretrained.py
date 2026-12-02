@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 
 import httpx
 
-from app.settings import get_settings
+from app_agent.settings import get_settings
 
 PREDICTION_FIELDS = ("id", "RH", "T", "U", "V")
 

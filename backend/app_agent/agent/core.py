@@ -10,7 +10,7 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMe
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph.state import CompiledStateGraph
 
-from app.tools.tools import TOOLS
+from app_agent.tools.tools import TOOLS
 
 PROMPT_PATH = Path(__file__).resolve().parent / "prompt.yaml"
 
