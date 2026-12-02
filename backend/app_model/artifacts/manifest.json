@@ -1,0 +1,49 @@
+{
+  "name": "jadnet-blend-6unet-ridge",
+  "version": "2026.11.26",
+  "description": "0.6 * mean of 6 U-Net members + 0.4 * per-hour ridge; at 00 UTC every member uses the anchor.",
+  "unet_weight": 0.6,
+  "ridge_weight": 0.4,
+  "anchor_member": "v3full",
+  "members": [
+    {
+      "RH": "v3full",
+      "T": "v3full",
+      "U": "v3full",
+      "V": "v3full"
+    },
+    {
+      "RH": "v2full",
+      "T": "v2full",
+      "U": "v2full",
+      "V": "v2full"
+    },
+    {
+      "RH": "v3nodoyfull",
+      "T": "v3nodoyfull",
+      "U": "v3nodoyfull",
+      "V": "v3nodoyfull"
+    },
+    {
+      "RH": "v3s7full",
+      "T": "v3s7full",
+      "U": "v3s7full",
+      "V": "v3s7full"
+    },
+    {
+      "RH": "xthermofull",
+      "T": "xthermofull",
+      "U": "xwindfull",
+      "V": "xwindfull"
+    },
+    {
+      "RH": "xterrfull",
+      "T": "xterrfull",
+      "U": "xterrfull",
+      "V": "xterrfull"
+    }
+  ],
+  "ridge": "ridge_full.npz",
+  "static": "data/static.npz",
+  "gfs": "data/test.npz"
+}

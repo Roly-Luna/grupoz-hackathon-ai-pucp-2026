@@ -1,0 +1,10 @@
+fastapi==0.165.0
+uvicorn==0.54.0
+pydantic==2.14.4
+pydantic-settings==2.16.3
+httpx==0.28.1
+pyyaml==6.0.4
+psycopg[binary,pool]==3.3.9
+deepagents==0.7.42
+langchain-google-genai==4.5.3
+langgraph-checkpoint-postgres==3.2.1
