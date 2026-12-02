@@ -224,7 +224,7 @@ export default function App() {
             </div>
           )}
 
-          {view === "map" && <div className="dashboard-stack"><PageHeading eyebrow="EXPLORACIÓN GEOGRÁFICA" title={t.mapTitle} subtitle={t.mapSubtitle} /><InteractiveMap place={place} setPlace={setPlace} language={language} /></div>}
+          {view === "map" && <div className="dashboard-stack"><PageHeading eyebrow="EXPLORACIÓN GEOGRÁFICA" title={t.mapTitle} subtitle={t.mapSubtitle} /><InteractiveMap place={place} setPlace={setPlace} language={language} theme={theme} /></div>}
 
           {view === "forecast" && (
             <div className="dashboard-stack">
@@ -297,12 +297,12 @@ function MapPreview({ place, onClick }: { place: string; onClick: () => void }) 
     <div className="map-preview-footer"><span><MapPin size={15} /> Cordillera Blanca · Áncash</span><b>Explorar mapa <span>↗</span></b></div>
   </button>;
 }
-function FlyToLocation({ position }: { position: [number, number] }) {\n  const map = useMap();\n  useEffect(() => { map.flyTo(position, Math.max(map.getZoom(), 9), { duration: 0.8 }); }, [map, position]);\n  return null;\n}\nfunction MapResizeHandler() {
+function FlyToLocation({ lat, lng }: { lat: number; lng: number }) {\n  const map = useMap();\n  useEffect(() => { map.flyTo([lat, lng], Math.max(map.getZoom(), 9), { duration: 0.8 }); }, [map, lat, lng]);\n  return null;\n}\nfunction MapResizeHandler() {
   const map = useMap();
   useEffect(() => { const timer = window.setTimeout(() => map.invalidateSize(), 100); return () => window.clearTimeout(timer); }, [map]);
   return null;
 }
-function InteractiveMap({ place, setPlace, language }: { place: string; setPlace: (value: string) => void; language: Language }) {
+function InteractiveMap({ place, setPlace, language, theme }: { place: string; setPlace: (value: string) => void; language: Language; theme: "light" | "dark" }) {
   const [layer, setLayer] = useState<"street" | "topo">("topo");
   const cities = [
     { name: "Huaraz", position: [-9.5278, -77.5278] as [number, number], elevation: "3,052 m s. n. m." },
@@ -311,13 +311,13 @@ function InteractiveMap({ place, setPlace, language }: { place: string; setPlace
     { name: "Nevado Huascarán", position: [-9.1219, -77.6044] as [number, number], elevation: "6,768 m s. n. m." },
   ];
   const selected = cities.find((city) => city.name.toLowerCase() === place.toLowerCase()) ?? cities[0];
-  const tileUrl = layer === "topo" ? "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png" : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+  const tileUrl = theme === "dark"\n    ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"\n    : layer === "topo"\n      ? "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png"\n      : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
   return <div className="interactive-map-layout">
     <section className="map-panel">
       <div className="map-toolbar"><div className="map-layer-switch"><button className={layer === "street" ? "selected" : ""} onClick={() => setLayer("street")}><MapIcon size={15} /> {copy[language].streets}</button><button className={layer === "topo" ? "selected" : ""} onClick={() => setLayer("topo")}><Mountain size={15} /> {copy[language].topo}</button></div><span className="map-live-label"><i /> CARTOGRAFÍA EN VIVO</span></div>
       <MapContainer center={selected.position} zoom={9} scrollWheelZoom className="leaflet-map">
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url={tileUrl} />
-        <MapResizeHandler />\n        <FlyToLocation position={selected.position} />
+        <MapResizeHandler />\n        <FlyToLocation lat={selected.position[0]} lng={selected.position[1]} />
         {cities.map((city) => <Marker key={city.name} position={city.position} icon={markerIcon} eventHandlers={{ click: () => setPlace(city.name) }}><Popup><b>{city.name}</b><br />{city.elevation}</Popup></Marker>)}
       </MapContainer>
       <div className="map-attribution-note">Mapa © OpenStreetMap · Relieve © OpenTopoMap · Selecciona un marcador para ver la localidad</div>
