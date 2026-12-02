@@ -183,7 +183,7 @@ export default function App() {
           <div className="breadcrumbs"><span>Andes Intelligence</span><i>/</i><b>{title}</b></div>
           <div className="topbar-actions">
             <span className={"service-pill " + (modelOnline ? "is-online" : "")}><i />{modelOnline ? t.modelOnline : t.modelOffline}</span>
-            <label className="language-select" aria-label="Seleccionar idioma"><Globe2 size={16} /><select value={language} onChange={(event) => setLanguage(event.target.value as Language)}><option value="es">Español</option><option value="qu">Runasimi (Quechua)</option></select><ChevronDown size={14} /></label>
+            <label className="language-select" aria-label="Seleccionar idioma"><Globe2 size={16} /><select value={language} onChange={(event) => setLanguage(event.target.value as Language)}><option value="es">Español</option><option value="qu">Runasimi · beta</option></select><ChevronDown size={14} /></label>
             <button className="icon-button theme-toggle" onClick={toggleTheme} aria-label={theme === "dark" ? "Activar tema claro" : "Activar tema oscuro"} title={theme === "dark" ? "Tema claro" : "Tema oscuro"}>{theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}</button>
           </div>
         </header>
