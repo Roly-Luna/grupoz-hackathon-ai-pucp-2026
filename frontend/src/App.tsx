@@ -316,11 +316,7 @@ function InteractiveMap({ place, setPlace, language, theme }: { place: string; s
     { name: "Nevado Huascarán", position: [-9.1219, -77.6044] as [number, number], elevation: "6,768 m s. n. m." },
   ];
   const selected = cities.find((city) => city.name.toLowerCase() === place.toLowerCase()) ?? cities[0];
-  const tileUrl = theme === "dark"
-    ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-    : layer === "topo"
-      ? "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png"
-      : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+  const tileUrl = layer === "street" ? "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" : theme === "dark" ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" : "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png";
   return <div className="interactive-map-layout">
     <section className="map-panel">
       <div className="map-toolbar"><div className="map-layer-switch"><button className={layer === "street" ? "selected" : ""} onClick={() => setLayer("street")}><MapIcon size={15} /> {copy[language].streets}</button><button className={layer === "topo" ? "selected" : ""} onClick={() => setLayer("topo")}><Mountain size={15} /> {copy[language].topo}</button></div><span className="map-live-label"><i /> CARTOGRAFÍA EN VIVO</span></div>
