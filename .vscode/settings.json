@@ -1,0 +1,13 @@
+{
+    "python.defaultInterpreterPath": "/Users/amosluna/Documents/OwnProjects/hackathon-ai-pucp-2026/.venv/bin/python",
+    "python.terminal.activateEnvironment": true,
+    "python.analysis": {
+        "extraPaths": [
+            "/Users/amosluna/Documents/OwnProjects/hackathon-ai-pucp-2026",
+            "/Users/amosluna/Documents/OwnProjects/hackathon-ai-pucp-2026/app",
+            "/Users/amosluna/Documents/OwnProjects/hackathon-ai-pucp-2026/frontend",
+            "/Users/amosluna/Documents/OwnProjects/hackathon-ai-pucp-2026/modal_app"
+        ]
+    },
+    "jupyter.notebookFileRoot": "${workspaceFolder}"
+}

@@ -1,0 +1,4 @@
+# Only the agent app is sent to the Docker build context from the repository root.
+*
+!app/
+**/__pycache__
