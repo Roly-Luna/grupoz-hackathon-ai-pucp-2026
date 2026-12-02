@@ -1,2 +1,35 @@
 <!doctype html>
-<html lang="es"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><meta name="theme-color" content="#f3f6fa"/><meta name="description" content="Andes Intelligence: meteorologia de alta resolucion para la Cordillera Blanca."/><title>Andes Intelligence | Monitoreo</title><script>(()=>{try{const s=JSON.parse(localStorage.getItem("andes-ui")||"null");const t=s?.state?.theme;document.documentElement.classList.toggle("dark",t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))}catch{}})()</script></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f3f6fa" />
+    <meta
+      name="description"
+      content="Andes Intelligence: meteorologia de alta resolucion para la Cordillera Blanca."
+    />
+    <title>Andes Intelligence | Monitoreo</title>
+    <script>
+      (() => {
+        try {
+          const saved = JSON.parse(localStorage.getItem("andes-ui") || "null");
+          const theme = saved?.state?.theme;
+          const prefersDark = matchMedia(
+            "(prefers-color-scheme: dark)",
+          ).matches;
+
+          document.documentElement.classList.toggle(
+            "dark",
+            theme === "dark" || (!theme && prefersDark),
+          );
+        } catch {
+          // El tema por defecto se aplica si no existe una preferencia valida.
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
