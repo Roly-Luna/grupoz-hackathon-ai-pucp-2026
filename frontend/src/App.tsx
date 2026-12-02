@@ -1,7 +1,7 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Activity, AlertTriangle, Bot, Cloud, CloudSun, Droplets, Github, Home, Map, MapPin, Menu, Moon, Mountain, Play, Search, Send, ShieldCheck, Sun, Thermometer, Wind, X, Clock3, Layers3 } from "lucide-react";
-import { api, type ModelInfo, type Prediction } from "./api";
+import { AlertTriangle, Bot, Cloud, CloudSun, Droplets, Github, Home, Map, MapPin, Menu, Moon, Mountain, Play, Search, Send, ShieldCheck, Sun, Thermometer, Wind, X, Clock3, Layers3 } from "lucide-react";
+import { api, type Prediction } from "./api";
 import { useStore } from "./store";
 
 type View = "home" | "map" | "forecast" | "alerts" | "assistant";
