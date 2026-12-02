@@ -9,7 +9,7 @@ backend/
   app_agent/            API conversacional
   app_model/            API de inferencia y paquete JADNet
 docker/                 Docker Compose y documentacion
-frontend/               Interfaz web (pendiente de implementacion)
+frontend/               Aplicacion web React + TypeScript
 training/               Experimentos, analisis, pruebas y artefactos
 configs/                Configuracion de entrenamiento
 jadnet/                 Paquete Python usado por entrenamiento
@@ -35,4 +35,4 @@ Los servicios se ejecutan con Docker Compose. Consulta [Backend](backend/README.
 
 ## Frontend
 
-La carpeta esta reservada para la interfaz web. La implementacion se realizara despues de validar el arranque y los contratos de las dos APIs.
+La interfaz web se sirve con Nginx en http://localhost:8080. Consulta [Frontend](frontend/README.md) para desarrollo, componentes y configuracion.
