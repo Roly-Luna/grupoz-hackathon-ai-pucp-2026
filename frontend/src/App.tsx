@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -285,7 +285,7 @@ function Service({ name, ok }: { name: string; ok: boolean }) {
 function Result({ label, value, unit }: { label: string; value: string; unit: string }) {
   return <div className="result-value"><span>{label}</span><b>{value}<small> {unit}</small></b></div>;
 }
-function EmptyState({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) {
+function EmptyState({ icon, title, description }: { icon: ReactNode; title: string; description: string }) {
   return <div className="empty-state">{icon}<b>{title}</b><p>{description}</p></div>;
 }
 function ChatMessage({ role, content }: { role: "user" | "assistant"; content: string }) {
@@ -297,7 +297,7 @@ function MapPreview({ place, onClick }: { place: string; onClick: () => void }) 
     <div className="map-preview-footer"><span><MapPin size={15} /> Cordillera Blanca · Áncash</span><b>Explorar mapa <span>↗</span></b></div>
   </button>;
 }
-function MapResizeHandler() {
+function FlyToLocation({ position }: { position: [number, number] }) {\n  const map = useMap();\n  useEffect(() => { map.flyTo(position, Math.max(map.getZoom(), 9), { duration: 0.8 }); }, [map, position]);\n  return null;\n}\nfunction MapResizeHandler() {
   const map = useMap();
   useEffect(() => { const timer = window.setTimeout(() => map.invalidateSize(), 100); return () => window.clearTimeout(timer); }, [map]);
   return null;
@@ -317,7 +317,7 @@ function InteractiveMap({ place, setPlace, language }: { place: string; setPlace
       <div className="map-toolbar"><div className="map-layer-switch"><button className={layer === "street" ? "selected" : ""} onClick={() => setLayer("street")}><MapIcon size={15} /> {copy[language].streets}</button><button className={layer === "topo" ? "selected" : ""} onClick={() => setLayer("topo")}><Mountain size={15} /> {copy[language].topo}</button></div><span className="map-live-label"><i /> CARTOGRAFÍA EN VIVO</span></div>
       <MapContainer center={selected.position} zoom={9} scrollWheelZoom className="leaflet-map">
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url={tileUrl} />
-        <MapResizeHandler />
+        <MapResizeHandler />\n        <FlyToLocation position={selected.position} />
         {cities.map((city) => <Marker key={city.name} position={city.position} icon={markerIcon} eventHandlers={{ click: () => setPlace(city.name) }}><Popup><b>{city.name}</b><br />{city.elevation}</Popup></Marker>)}
       </MapContainer>
       <div className="map-attribution-note">Mapa © OpenStreetMap · Relieve © OpenTopoMap · Selecciona un marcador para ver la localidad</div>
