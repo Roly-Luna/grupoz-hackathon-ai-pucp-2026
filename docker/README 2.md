@@ -1,1 +1,0 @@
-# grupoz-hackathon-ai-pucp-2026
