@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b31">
+  <meta name="description" content="Andes Intelligence: exploracion meteorologica de alta resolucion para la Cordillera Blanca.">
+  <title>Andes Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <script src="/js/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="Andes Intelligence, inicio">
+        <span class="brand-mark" aria-hidden="true">▲</span>
+        <span>Andes<br>Intelligence</span>
+      </a>
+      <p class="sidebar-caption">Inteligencia meteorologica<br>de la Cordillera Blanca</p>
+      <nav class="navigation" aria-label="Navegacion principal">
+        <a class="nav-link active" href="#inicio" aria-current="page"><span>⌂</span>Inicio</a>
+        <a class="nav-link" href="#mapa"><span>◇</span>Mapa interactivo</a>
+        <a class="nav-link" href="#pronostico"><span>◷</span>Pronostico</a>
+        <a class="nav-link" href="#alertas"><span>△</span>Alertas</a>
+        <a class="nav-link" href="#asistente"><span>◌</span>Asistente IA</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <span class="connection-dot" id="connection-dot"></span>
+        <span id="connection-status">Conectando servicios...</span>
+      </div>
+    </aside>
+
+    <main class="main-content" id="inicio">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">CORDILLERA BLANCA · ANCASH, PERU</p>
+          <h1>Explora las condiciones meteorologicas</h1>
+          <p class="subtitle">Pronosticos de alta resolucion con inteligencia artificial</p>
+        </div>
+        <label class="search-box">
+          <span aria-hidden="true">⌕</span>
+          <input id="location-search" type="search" placeholder="Buscar distrito, nevado o coordenadas" aria-label="Buscar ubicacion">
+        </label>
+      </header>
+
+      <section class="metric-grid" aria-label="Resumen meteorologico">
+        <article class="metric-card"><span class="metric-icon">温</span><div><p>Temperatura</p><strong id="temperature-value">--</strong><small id="temperature-note">Esperando prediccion</small></div></article>
+        <article class="metric-card"><span class="metric-icon">◌</span><div><p>Humedad relativa</p><strong id="humidity-value">--</strong><small>Variable del modelo</small></div></article>
+        <article class="metric-card"><span class="metric-icon">≋</span><div><p>Viento</p><strong id="wind-value">--</strong><small>Componentes U y V</small></div></article>
+        <article class="metric-card risk-card"><span class="metric-icon">△</span><div><p>Condicion destacada</p><strong id="risk-value">Sin evaluar</strong><small>Indicador derivado, sujeto a validacion</small></div></article>
+      </section>
+
+      <section class="workspace" id="mapa">
+        <article class="map-panel panel">
+          <div class="panel-heading map-heading">
+            <div><h2>Explorador territorial</h2><p>Visualiza las condiciones por ubicacion y altitud</p></div>
+            <div class="map-controls"><button class="chip selected" type="button" data-layer="temperature">Temperatura</button><button class="chip" type="button" data-layer="humidity">Humedad</button><button class="chip" type="button" data-layer="wind">Viento</button></div>
+          </div>
+          <div class="map-placeholder" role="img" aria-label="Area reservada para el mapa interactivo de la Cordillera Blanca">
+            <div class="terrain-lines" aria-hidden="true"></div>
+            <div class="map-center">
+              <span class="map-pin">●</span>
+              <strong>Mapa de la Cordillera Blanca</strong>
+              <p>La capa geoespacial se conectara con las predicciones del modelo.</p>
+              <span class="map-status">VISUALIZACION PENDIENTE DE DATOS</span>
+            </div>
+            <div class="map-legend"><strong id="legend-title">Capa seleccionada</strong><div class="legend-gradient"></div><div class="legend-scale"><span>Bajo</span><span>Alto</span></div></div>
+          </div>
+          <div class="map-footer"><span>Resolucion objetivo: 3 km</span><span>Fuente: modelo GrupoZ (JADNet)</span></div>
+        </article>
+
+        <aside class="location-panel panel">
+          <div class="location-title"><div><p class="eyebrow">UBICACION SELECCIONADA</p><h2 id="selected-location">Huaraz</h2><p>Ancash, Peru</p></div><button class="icon-button" type="button" aria-label="Guardar ubicacion">☆</button></div>
+          <div class="tabs" role="tablist" aria-label="Informacion de ubicacion"><button class="tab active" type="button" role="tab" aria-selected="true">Resumen</button><button class="tab" type="button" role="tab" aria-selected="false">Variables</button></div>
+          <div class="empty-state"><span class="empty-icon">⌁</span><strong>Sin prediccion seleccionada</strong><p>Selecciona un punto del mapa cuando la capa de predicciones este disponible.</p></div>
+          <div class="info-note"><strong>Como interpretar</strong><p>Las variables disponibles son temperatura, humedad relativa y componentes del viento. Los indicadores de riesgo deben validarse antes de emitir alertas operativas.</p></div>
+        </aside>
+      </section>
+
+      <section class="bottom-grid">
+        <article class="panel forecast-panel" id="pronostico"><div class="panel-heading"><div><h2>Evolucion del pronostico</h2><p>Explora los cambios a lo largo del tiempo</p></div><span class="status-pill">Vista temporal</span></div><div class="empty-row"><span>◷</span><div><strong>Datos horarios aun no disponibles</strong><p>El backend proporcionara la serie temporal del modelo.</p></div></div></article>
+        <article class="panel alerts-panel" id="alertas"><div class="panel-heading"><div><h2>Alertas y condiciones</h2><p>Eventos derivados de reglas verificables</p></div></div><div class="empty-row"><span class="alert-symbol">△</span><div><strong>No hay alertas calculadas</strong><p>No se muestran riesgos sin datos y umbrales validados.</p></div></div></article>
+        <article class="panel assistant-panel" id="asistente"><div class="panel-heading"><div><h2>Asistente IA</h2><p>Consulta las predicciones disponibles</p></div></div><form id="assistant-form"><label for="assistant-question">¿Que deseas consultar?</label><textarea id="assistant-question" rows="3" placeholder="Ej. Explica las condiciones de viento en esta zona..." required></textarea><button class="primary-button" type="submit">Consultar al asistente</button><p class="form-hint" id="assistant-status" aria-live="polite">El asistente se conecta mediante la API.</p></form></article>
+      </section>
+      <footer class="footer"><span>Andes Intelligence · GrupoZ</span><span>Prototipo de interfaz · Datos no conectados</span></footer>
+    </main>
+  </div>
+</body>
+</html>
