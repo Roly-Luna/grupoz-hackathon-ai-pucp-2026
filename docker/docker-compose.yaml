@@ -1,12 +1,18 @@
-# Usage (from the repository root): docker compose -f docker/docker-compose.yaml up --build
-name: wrf-downscaling
+# Ejecutar desde la raiz: docker compose -f docker/docker-compose.yaml up --build
+name: grupoz-downscaling
 
 services:
   model-api:
     build:
-      context: ../app_modelo
-    # DATABASE_HOST, DATABASE_USER and DATABASE_PASSWORD (Supabase) come from .env.
-    env_file: ../.env
+      context: ../backend/app_model
+      dockerfile: Dockerfile
+    env_file:
+      - ../.env
+    environment:
+      ARTIFACTS_DIR: /srv/app_model/artifacts
+    volumes:
+      # Los NPZ y checkpoints se mantienen fuera de la imagen.
+      - ../backend/app_model/artifacts:/srv/app_model/artifacts:ro
     ports:
       - "8000:8000"
     networks:
@@ -15,12 +21,11 @@ services:
 
   agent-api:
     build:
-      context: ..
-      dockerfile: docker/Dockerfile
-    # Same database settings plus AGENT_MODEL and the LLM provider key (GOOGLE_API_KEY) from .env.
-    env_file: ../.env
+      context: ../backend/app_agent
+      dockerfile: Dockerfile
+    env_file:
+      - ../.env
     environment:
-      # Service name of the model API on the shared network.
       MODEL_API_URL: http://model-api:8000
     ports:
       - "8001:8001"

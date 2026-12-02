@@ -5,38 +5,34 @@ Proyecto de downscaling meteorologico para la Cordillera Blanca. El modelo trans
 ## Estructura
 
 ```text
-backend/                 Servicios de API (se implementaran despues)
-frontend/                Interfaz web
-docker/                  Orquestacion de contenedores
-training/                Experimentos, analisis, pruebas y artefactos
-configs/                 Configuracion de JADNet
-jadnet/                  Paquete Python del modelo
-modal_app/               Entrenamiento e inferencia en Modal
-scripts/                 Utilidades del proyecto
-docs/                    Documentacion tecnica y del reto
+backend/
+  app_agent/            API conversacional
+  app_model/            API de inferencia y paquete JADNet
+docker/                 Docker Compose y documentacion
+frontend/               Interfaz web (pendiente de implementacion)
+training/               Experimentos, analisis, pruebas y artefactos
+configs/                Configuracion de entrenamiento
+jadnet/                 Paquete Python usado por entrenamiento
+modal_app/              Entrenamiento e inferencia en Modal
+scripts/                Utilidades del proyecto
+docs/                   Documentacion tecnica
 ```
 
-Los directorios de analisis, experimentos, notebooks y pruebas se encuentran en `training/`. Los paquetes `jadnet/` y `modal_app/` se mantienen temporalmente en la raiz para conservar los imports y comandos actuales de Python y Modal. No se ha cambiado la logica del modelo ni los archivos de entrenamiento.
+## Entorno de entrenamiento
 
-## Entorno
-
-Se utiliza `uv` con `pyproject.toml` y `uv.lock` en la raiz del repositorio:
+Se utiliza `uv` con `pyproject.toml` y `uv.lock` en la raiz:
 
 ```bash
 uv sync
 uv run pytest training/tests
 ```
 
-Los datos de Kaggle deben descargarse por separado y no deben subirse al repositorio.
+Los datos de Kaggle y los NPZ de inferencia se descargan o preparan localmente y no se suben al repositorio.
 
-## Documentacion
+## Backend
 
-- [Backend](backend/README.md)
-- [Frontend](frontend/README.md)
-- [Docker](docker/README.md)
-- [Training](training/README.md)
-- [Arquitectura JADNet](docs/jadnet_architecture.md)
+Los servicios se ejecutan con Docker Compose. Consulta [Backend](backend/README.md) y [Docker](docker/README.md) para los requisitos, variables de entorno y artefactos necesarios.
 
-## Estado de los servicios
+## Frontend
 
-Las carpetas backend y docker definen la organizacion prevista. Las APIs y la orquestacion se implementaran en una siguiente etapa.
+La carpeta esta reservada para la interfaz web. La implementacion se realizara despues de validar el arranque y los contratos de las dos APIs.

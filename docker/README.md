@@ -1,5 +1,15 @@
 # Docker
 
-Esta carpeta alojara el archivo principal de Docker Compose para levantar los servicios del proyecto.
+La orquestacion de los servicios se define en `docker-compose.yaml`.
 
-La configuracion de redes, healthchecks, dependencias y variables de entorno se completara cuando esten implementadas las APIs de backend.
+Desde la raiz del repositorio:
+
+```bash
+docker compose -f docker/docker-compose.yaml config
+docker compose -f docker/docker-compose.yaml up --build
+```
+
+- `model-api`: http://localhost:8000/docs
+- `agent-api`: http://localhost:8001/docs
+
+El modelo monta `backend/app_model/artifacts` desde el host. Deben existir los archivos listados en `backend/app_model/README.md`. Las credenciales se leen desde el archivo `.env` de la raiz; no deben incluirse en commits.

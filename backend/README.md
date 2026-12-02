@@ -1,8 +1,30 @@
 # Backend
 
-Esta carpeta alojara los servicios de la aplicacion:
+El backend contiene dos servicios FastAPI independientes:
 
-- `app_model/`: API de inferencia del modelo.
-- `app_agent/`: API del asistente conversacional.
+- `app_model/`: carga el ensamble JADNet + Ridge y expone la API de inferencia.
+- `app_agent/`: expone el agente conversacional y consume la API del modelo.
 
-Cada servicio tendra su propio codigo, dependencias, Dockerfile y README. En esta etapa solo se organiza la estructura; la implementacion del backend se realizara despues.
+Cada servicio tiene sus dependencias y Dockerfile. La configuracion compartida de contenedores esta en `docker/docker-compose.yaml`.
+
+## Requisitos
+
+- Docker Engine y Docker Compose.
+- Archivo `.env` en la raiz con las variables de Supabase y del proveedor LLM.
+- Artefactos locales del modelo en `backend/app_model/artifacts/`: checkpoints, `manifest.json`, `ridge_full.npz` y `data/static.npz` / `data/test.npz`.
+
+Los archivos NPZ de la competencia no se versionan en Git. Si faltan, el servicio de modelo no podra iniciar.
+
+## Ejecutar
+
+Desde la raiz:
+
+```bash
+docker compose -f docker/docker-compose.yaml config
+docker compose -f docker/docker-compose.yaml up --build
+```
+
+- Modelo: http://localhost:8000/docs
+- Agente: http://localhost:8001/docs
+
+El agente espera a que el servicio del modelo pase su healthcheck. La API del modelo tambien necesita conectarse a Supabase durante el arranque.
