@@ -297,7 +297,12 @@ function MapPreview({ place, onClick }: { place: string; onClick: () => void }) 
     <div className="map-preview-footer"><span><MapPin size={15} /> Cordillera Blanca · Áncash</span><b>Explorar mapa <span>↗</span></b></div>
   </button>;
 }
-function FlyToLocation({ lat, lng }: { lat: number; lng: number }) {\n  const map = useMap();\n  useEffect(() => { map.flyTo([lat, lng], Math.max(map.getZoom(), 9), { duration: 0.8 }); }, [map, lat, lng]);\n  return null;\n}\nfunction MapResizeHandler() {
+function FlyToLocation({ lat, lng }: { lat: number; lng: number }) {
+  const map = useMap();
+  useEffect(() => { map.flyTo([lat, lng], Math.max(map.getZoom(), 9), { duration: 0.8 }); }, [map, lat, lng]);
+  return null;
+}
+function MapResizeHandler() {
   const map = useMap();
   useEffect(() => { const timer = window.setTimeout(() => map.invalidateSize(), 100); return () => window.clearTimeout(timer); }, [map]);
   return null;
@@ -311,13 +316,18 @@ function InteractiveMap({ place, setPlace, language, theme }: { place: string; s
     { name: "Nevado Huascarán", position: [-9.1219, -77.6044] as [number, number], elevation: "6,768 m s. n. m." },
   ];
   const selected = cities.find((city) => city.name.toLowerCase() === place.toLowerCase()) ?? cities[0];
-  const tileUrl = theme === "dark"\n    ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"\n    : layer === "topo"\n      ? "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png"\n      : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+  const tileUrl = theme === "dark"
+    ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+    : layer === "topo"
+      ? "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png"
+      : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
   return <div className="interactive-map-layout">
     <section className="map-panel">
       <div className="map-toolbar"><div className="map-layer-switch"><button className={layer === "street" ? "selected" : ""} onClick={() => setLayer("street")}><MapIcon size={15} /> {copy[language].streets}</button><button className={layer === "topo" ? "selected" : ""} onClick={() => setLayer("topo")}><Mountain size={15} /> {copy[language].topo}</button></div><span className="map-live-label"><i /> CARTOGRAFÍA EN VIVO</span></div>
       <MapContainer center={selected.position} zoom={9} scrollWheelZoom className="leaflet-map">
-        <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url={tileUrl} />
-        <MapResizeHandler />\n        <FlyToLocation lat={selected.position[0]} lng={selected.position[1]} />
+        <TileLayer attribution='&copy; OpenStreetMap contributors | OpenTopoMap | CARTO' url={tileUrl} />
+        <MapResizeHandler />
+        <FlyToLocation lat={selected.position[0]} lng={selected.position[1]} />
         {cities.map((city) => <Marker key={city.name} position={city.position} icon={markerIcon} eventHandlers={{ click: () => setPlace(city.name) }}><Popup><b>{city.name}</b><br />{city.elevation}</Popup></Marker>)}
       </MapContainer>
       <div className="map-attribution-note">Mapa © OpenStreetMap · Relieve © OpenTopoMap · Selecciona un marcador para ver la localidad</div>
