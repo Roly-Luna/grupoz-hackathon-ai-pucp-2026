@@ -1,23 +1,27 @@
-# Evaluación UX — 10 heurísticas de Nielsen
+# Evaluación UX: 10 heurísticas de Nielsen
 
-Aplicación: Andes Intelligence  
-Interfaz: dashboard meteorológico de la Cordillera Blanca.
+Producto: Andes Intelligence  
+Contexto: dashboard de consulta meteorológica para la Cordillera Blanca, Áncash.
 
-1. **Visibilidad del estado del sistema.** Los indicadores de Model API y Agent API muestran conexión o desconexión; las consultas muestran estados de cálculo, éxito y error.
-2. **Correspondencia entre el sistema y el mundo real.** Se emplean términos meteorológicos conocidos, unidades físicas, horas UTC, localidades de Áncash y referencias a la grilla WRF.
-3. **Control y libertad del usuario.** La navegación permite cambiar entre Inicio, Mapa, Pronóstico, Alertas y Asistente; el menú móvil puede cerrarse.
-4. **Consistencia y estándares.** Navegación, tarjetas, botones, formularios, iconografía y colores mantienen patrones comunes en todas las vistas.
-5. **Prevención de errores.** Los campos de fila y columna limitan la grilla WRF (0–69 y 0–34); la consulta se deshabilita si faltan datos o hay valores fuera de rango.
-6. **Reconocimiento antes que recuerdo.** Se muestran etiquetas, unidades, límites de la grilla y horas UTC junto a los controles.
-7. **Flexibilidad y eficiencia de uso.** Se ofrecen accesos directos desde el dashboard al pronóstico y al asistente, además de preguntas sugeridas.
-8. **Diseño estético y minimalista.** La jerarquía visual prioriza indicadores, mapa, resumen y acciones; los detalles técnicos secundarios quedan agrupados.
-9. **Ayuda para reconocer, diagnosticar y recuperarse de errores.** Los estados de error y desconexión indican qué servicio no responde y cuándo una consulta no se pudo completar.
-10. **Ayuda y documentación.** La interfaz identifica el modelo, variables, grilla y propósito del sistema. El panel de alertas aclara que la herramienta es experimental y no reemplaza avisos oficiales.
+## Aplicación de las heurísticas
 
-## Consideraciones de integridad de datos
+1. **Visibilidad del estado del sistema.** El dashboard diferencia el estado del Model API y Agent API. Las consultas muestran carga, éxito y error. El asistente presenta una animación de tres puntos mientras espera la respuesta y revela el texto progresivamente después de recibirlo.
+2. **Correspondencia entre el sistema y el mundo real.** La interfaz utiliza términos meteorológicos comprensibles, unidades físicas, horas UTC, localidades conocidas de Áncash y referencias explícitas a la grilla WRF.
+3. **Control y libertad del usuario.** La navegación permite cambiar de sección, cerrar el menú móvil, alternar tema e idioma, cambiar capas cartográficas y seleccionar localidades para centrar el mapa.
+4. **Consistencia y estándares.** Se mantiene un sistema común de tipografía Inter, espaciado, botones, estados, iconografía y tarjetas. Los controles cartográficos siguen patrones habituales de mapas web.
+5. **Prevención de errores.** La consulta valida la fecha, la fila (0–69) y la columna (0–34); el botón se deshabilita cuando faltan datos o los valores exceden la grilla. Enter envía el mensaje y Shift+Enter inserta una nueva línea.
+6. **Reconocimiento antes que recuerdo.** Las etiquetas de los formularios muestran unidades, límites, localidad seleccionada, atribución cartográfica y estado de servicios. Las preguntas sugeridas ayudan a iniciar el chat.
+7. **Flexibilidad y eficiencia de uso.** Se puede acceder al pronóstico desde el dashboard, cambiar entre mapa de calles y mapa topográfico, elegir idioma y enviar mensajes con teclado o botón.
+8. **Diseño estético y minimalista.** La jerarquía prioriza indicadores, mapa, resumen y acciones principales. Se ofrece tema claro y oscuro de alto contraste, con fondo casi negro en modo oscuro.
+9. **Ayuda para reconocer, diagnosticar y recuperarse de errores.** Los mensajes de error explican el problema de la consulta y los indicadores permiten distinguir servicios disponibles y no disponibles. Se aclara cuándo no hay datos.
+10. **Ayuda y documentación.** Se identifican el modelo, las variables, la resolución de la grilla y el origen cartográfico. La sección de alertas advierte que el prototipo no reemplaza las fuentes oficiales.
 
-- Los valores meteorológicos solo se muestran cuando proceden de una respuesta real de la API de predicción.
-- La vista de relieve incluida en esta iteración es esquemática; no representa un mapa GIS georreferenciado.
-- No se generan niveles de riesgo oficiales ni recomendaciones de seguridad sin umbrales validados y fuentes autorizadas.
-- El tema claro/oscuro utiliza el estado persistente existente de Zustand.
-- El diseño adapta navegación, tarjetas, formularios y paneles a pantallas móviles mediante CSS responsive.
+## Decisiones de integridad y alcance
+
+- Las variables meteorológicas solo se muestran cuando proceden de una respuesta de la API de predicción.
+- El mapa usa teselas cartográficas de OpenStreetMap y OpenTopoMap; en tema oscuro usa una capa oscura de CARTO.
+- Los marcadores de Huaraz, Caraz, Yungay y el nevado Huascarán son ubicaciones cartográficas de referencia.
+- La capa topográfica es un mapa raster de relieve, no una escena 3D con edificios o vegetación.
+- El texto del asistente se revela progresivamente en la interfaz una vez recibida la respuesta completa del endpoint actual. No se afirma que el backend transmita tokens en streaming.
+- La traducción quechua corresponde a etiquetas principales de la interfaz y se ofrece como versión inicial; requiere revisión de hablantes nativos antes de una publicación formal.
+- No se calculan niveles de riesgo oficiales ni recomendaciones de seguridad sin umbrales validados y fuentes autorizadas.
