@@ -1,0 +1,14 @@
+{
+  "python": "3.13.3",
+  "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.36",
+  "torch": "2.15.0+cu132",
+  "cuda": "13.2",
+  "cudnn": 92600,
+  "gpu": "Tesla T4",
+  "numpy": "2.5.5",
+  "pandas": "3.1.1",
+  "mlflow": "3.18.0",
+  "pydantic": "2.14.4",
+  "git_commit": "e17a1d3555e6f08b0521c8ad5442032c612ce4d2-dirty",
+  "running_on_modal": true
+}

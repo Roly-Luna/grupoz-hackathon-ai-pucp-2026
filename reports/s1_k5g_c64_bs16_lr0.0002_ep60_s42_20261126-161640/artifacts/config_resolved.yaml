@@ -1,0 +1,89 @@
+name: s1
+data:
+  train_file: train.npz
+  test_file: test.npz
+  static_file: static.npz
+  sample_submission_file: sample_submission.csv
+  context_offsets:
+  - -2
+  - -1
+  - 0
+  - 1
+  - 2
+  use_coarse_gfs: true
+  val_days: 14
+  embargo_hours: 24
+  holdout: null
+  train_end: null
+  base: ridge
+  ridge_folds: 5
+  use_static: true
+model:
+  architecture: jadnet
+  hourly_residual_prior: false
+  reinit_linear: true
+  reinit_tau_days: 45.0
+  reinit_ridge: 1.0
+  base_channels: 64
+  channel_mults:
+  - 1
+  - 2
+  - 2
+  - 4
+  num_res_blocks: 2
+  attention_levels:
+  - 2
+  - 3
+  attention_heads: 4
+  emb_dim: 256
+  dropout: 0.1
+  norm_groups: 32
+  use_doy: true
+  use_hod: true
+  coarse_channels: 64
+training:
+  epochs: 60
+  batch_size: 16
+  grad_accum_steps: 1
+  grad_clip_norm: 1.0
+  amp: true
+  num_workers: 2
+  seed: 42
+  deterministic: true
+  variable_loss_weights:
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  loss: skill
+  ema_decay: 0.999
+  train_eval_samples: 312
+  full_data: false
+  fixed_epochs: false
+  recency_tau_days: null
+optimizer:
+  name: adamw
+  lr: 0.0002
+  weight_decay: 0.0001
+  betas:
+  - 0.9
+  - 0.999
+scheduler:
+  name: cosine
+  warmup_epochs: 1.0
+  min_lr_ratio: 0.05
+early_stopping:
+  patience: 8
+  min_delta: 0.0001
+inference:
+  make_submission: true
+  clip_rh: true
+  batch_size: 64
+tracking:
+  experiment_name: jadnet-cordillera-blanca
+  log_checkpoints: false
+  num_plot_samples: 2
+  log_model: true
+  registered_model_name: jadnet-downscaler
+  log_system_metrics: true
+  step_log_interval: 10

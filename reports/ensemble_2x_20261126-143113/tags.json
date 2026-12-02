@@ -1,0 +1,9 @@
+{
+  "mlflow.user": "root",
+  "mlflow.source.name": "/pkg/modal/_container_entrypoint.py",
+  "mlflow.source.type": "LOCAL",
+  "model": "JADNet-ensemble",
+  "members": "v3_k5g_c64_bs16_lr0.0002_ep60_s42_20261126-141006,ridge_pc32_p2_a3_tau45_20261126-143100",
+  "mlflow.runName": "ensemble_2x_20261126-143113",
+  "mlflow.loggedArtifacts": "[{\"path\": \"tables/members.json\", \"type\": \"table\"}]"
+}

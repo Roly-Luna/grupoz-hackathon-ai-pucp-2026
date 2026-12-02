@@ -1,0 +1,42 @@
+{
+  "run_name": "xv3_k5g_c64_bs16_lr0.0002_ep60_s42_20261126-141536",
+  "mlflow_run_id": "a94c4a4a73f24e35ab64a4f2865a35d6",
+  "mlflow_model_id": "m-4962234959b74d499e29fb18057f5188",
+  "run_dir": "/tmp/jadnet-artifacts/runs/xv3_k5g_c64_bs16_lr0.0002_ep60_s42_20261126-141536",
+  "mode": "validation",
+  "best_epoch": 7,
+  "epochs_run": 15,
+  "stopped_early": true,
+  "best_val_skill_score": 0.4050014781203083,
+  "final": {
+    "final/train_eval_loss": 0.1638277530670166,
+    "final/train_rmse_RH": 5.429289311748322,
+    "final/train_rmse_T": 0.7396176409521965,
+    "final/train_rmse_U": 1.133009004569183,
+    "final/train_rmse_V": 1.0443117450579777,
+    "final/train_ratio_RH": 0.21408869525821458,
+    "final/train_ratio_T": 0.35813366306033145,
+    "final/train_ratio_U": 0.42314348841095867,
+    "final/train_ratio_V": 0.5002451355901407,
+    "final/train_skill_score": 0.6260972544200887,
+    "final/loss": 0.4655547331679951,
+    "final/rmse_RH": 10.206491954067507,
+    "final/rmse_T": 1.1266483606356719,
+    "final/rmse_U": 1.7295715641645195,
+    "final/rmse_V": 1.6409565719199164,
+    "final/ratio_RH": 0.4024641937723781,
+    "final/ratio_T": 0.5455395896938176,
+    "final/ratio_U": 0.6459409785496413,
+    "final/ratio_V": 0.7860493255029298,
+    "final/skill_score": 0.4050014781203083,
+    "final/best_epoch": 7,
+    "final/epochs_run": 15,
+    "duration_min": 4.6748744382666665
+  },
+  "baselines": {
+    "baseline_bilinear/skill_score": -0.12836311978940573,
+    "baseline_climatology/skill_score": 0.0247859924781334
+  },
+  "submission": null,
+  "duration_min": 4.6748744382666665
+}

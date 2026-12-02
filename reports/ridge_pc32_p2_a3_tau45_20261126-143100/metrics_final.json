@@ -1,0 +1,13 @@
+{
+  "baseline_bilinear/skill_score": -0.13637665195990056,
+  "duration_min": 0.1949245758,
+  "final/ratio_RH": 0.36580318319103067,
+  "final/ratio_T": 0.46106858417880725,
+  "final/ratio_U": 0.6356291782588221,
+  "final/ratio_V": 0.7662704989319296,
+  "final/rmse_RH": 9.276768725724537,
+  "final/rmse_T": 0.9521988400460727,
+  "final/rmse_U": 1.7019606877058222,
+  "final/rmse_V": 1.5996662935702963,
+  "final/skill_score": 0.44280713885985257
+}

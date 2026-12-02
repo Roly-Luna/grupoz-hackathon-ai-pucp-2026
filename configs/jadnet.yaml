@@ -1,0 +1,72 @@
+# JADNet adaptado a la Cordillera Blanca (GFS 27 km -> WRF 3 km).
+# Cualquier valor se puede sobreescribir sin editar el archivo:
+#   --set training.epochs=1 'data.context_offsets=[0]'
+name: jadnet
+
+data:
+  train_file: train.npz
+  test_file: test.npz
+  static_file: static.npz
+  sample_submission_file: sample_submission.csv
+  context_offsets: [-2, -1, 0, 1, 2]   # horas GFS relativas a t ([0] = JADNet original). t+o es un pronóstico GFS, disponible en operación
+  use_coarse_gfs: true       # codifica el dominio GFS completo 17x13 (no solo el recorte interpolado) -> FiLM
+  val_days: 14               # validación = últimos 14 días de train (17-30 jun 2024)
+  embargo_hours: 24          # horas descartadas entre train y val (evita fuga por autocorrelación)
+  use_static: true           # DEM + lat + lon como canales estáticos
+
+model:
+  base_channels: 64
+  channel_mults: [1, 2, 2, 4]   # 72x40 -> 36x20 -> 18x10 -> 9x5 (entrada 70x35 con padding)
+  num_res_blocks: 2
+  attention_levels: [2, 3]      # self-attention en resoluciones intermedias (18x10, 9x5) + bottleneck
+  attention_heads: 4
+  emb_dim: 256
+  dropout: 0.1
+  norm_groups: 32
+  use_doy: true                 # FiLM con día del año
+  use_hod: true                 # FiLM con hora del día
+  coarse_channels: 64           # ancho del encoder del dominio GFS completo
+
+training:
+  epochs: 60
+  batch_size: 16
+  grad_accum_steps: 1
+  grad_clip_norm: 1.0
+  amp: true                     # fp16 mixed precision (solo CUDA)
+  num_workers: 2
+  seed: 42
+  deterministic: true
+  variable_loss_weights: [1.0, 1.0, 1.0, 1.0]   # RH, T, U, V (solo loss=mse)
+  loss: mse                     # mse (residuo normalizado) | skill (aproxima la métrica de Kaggle)
+  ema_decay: 0.999              # pesos EMA para validar / checkpoint / inferencia (null = desactivado)
+  train_eval_samples: 312       # horas de train evaluadas cada época (curva train vs val comparable)
+  full_data: false              # true = entrena con todo train.npz sin validación (fit final)
+
+optimizer:
+  name: adamw
+  lr: 2.0e-4
+  weight_decay: 1.0e-4
+  betas: [0.9, 0.999]
+
+scheduler:
+  name: cosine                  # cosine | constant
+  warmup_epochs: 1.0
+  min_lr_ratio: 0.05
+
+early_stopping:                 # monitorea val/skill_score (métrica oficial de Kaggle)
+  patience: 8
+  min_delta: 1.0e-4
+
+inference:
+  make_submission: true
+  clip_rh: true
+  batch_size: 64
+
+tracking:
+  experiment_name: jadnet-cordillera-blanca
+  log_checkpoints: false        # los pesos ya van dentro del modelo MLflow (pyfunc)
+  log_model: true               # registra el modelo pyfunc GFS -> WRF
+  registered_model_name: jadnet-downscaler
+  log_system_metrics: true      # CPU / RAM / GPU en la pestaña System metrics
+  step_log_interval: 10
+  num_plot_samples: 2

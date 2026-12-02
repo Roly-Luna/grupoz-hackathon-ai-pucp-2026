@@ -1,0 +1,42 @@
+{
+  "run_name": "xthermo_k5g_c64_bs16_lr0.0002_ep60_s42_20261126-170425",
+  "mlflow_run_id": "400f9404e0c04a9793f2402b3eff053a",
+  "mlflow_model_id": "m-24d17066a1904f539763cc69dca0c5f3",
+  "run_dir": "/tmp/jadnet-artifacts/runs/xthermo_k5g_c64_bs16_lr0.0002_ep60_s42_20261126-170425",
+  "mode": "validation",
+  "best_epoch": 7,
+  "epochs_run": 15,
+  "stopped_early": true,
+  "best_val_skill_score": 0.2417178249450317,
+  "final": {
+    "final/train_eval_loss": 0.1027406707406044,
+    "final/train_rmse_RH": 5.358753970190255,
+    "final/train_rmse_T": 0.6996070417582625,
+    "final/train_rmse_U": 2.383626131506058,
+    "final/train_rmse_V": 2.253995395151857,
+    "final/train_ratio_RH": 0.21130733320939493,
+    "final/train_ratio_T": 0.3387599466193407,
+    "final/train_ratio_U": 0.8902099385666485,
+    "final/train_ratio_V": 1.0797065506571455,
+    "final/train_skill_score": 0.3700040577368676,
+    "final/loss": 0.3666950897736983,
+    "final/rmse_RH": 10.287788130764774,
+    "final/rmse_T": 1.0734259687765104,
+    "final/rmse_U": 2.4884990116744783,
+    "final/rmse_V": 2.459847483836509,
+    "final/ratio_RH": 0.40566987897337436,
+    "final/ratio_T": 0.5197685303004602,
+    "final/ratio_U": 0.9293766849695542,
+    "final/ratio_V": 1.1783136059764845,
+    "final/skill_score": 0.2417178249450317,
+    "final/best_epoch": 7,
+    "final/epochs_run": 15,
+    "duration_min": 5.39033059325
+  },
+  "baselines": {
+    "baseline_bilinear/skill_score": -0.12836311978940573,
+    "baseline_climatology/skill_score": 0.0247859924781334
+  },
+  "submission": null,
+  "duration_min": 5.39033059325
+}

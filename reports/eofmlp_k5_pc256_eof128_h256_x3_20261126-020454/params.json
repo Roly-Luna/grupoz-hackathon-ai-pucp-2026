@@ -1,0 +1,22 @@
+{
+  "batch_size": "64",
+  "context_offsets": "[-2, -1, 0, 1, 2]",
+  "depth": "2",
+  "dropout": "0.5",
+  "embargo_hours": "24",
+  "epochs": "150",
+  "eval_every": "10",
+  "experiment_name": "jadnet-cordillera-blanca",
+  "full_data": "False",
+  "hidden": "256",
+  "input_noise": "0.1",
+  "input_pcs": "256",
+  "max_lr": "0.002",
+  "n_train": "2599",
+  "n_val_eval_hours": "104",
+  "name": "eofmlp",
+  "seeds": "[0, 1, 2]",
+  "target_eofs": "128",
+  "val_days": "14",
+  "weight_decay": "0.1"
+}

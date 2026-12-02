@@ -1,0 +1,22 @@
+{
+  "run_name": "ridge_pc32_p2_a3_tau45_20261126-143100",
+  "mlflow_run_id": "b352d9dbc54c4d4f92a2b3a1fda51d84",
+  "run_dir": "/tmp/jadnet-artifacts/runs/ridge_pc32_p2_a3_tau45_20261126-143100",
+  "mode": "validation",
+  "train_period": "2024-02-18 00:00:00 -> 2024-06-15 23:00:00",
+  "val_period": "2024-06-17 00:00:00 -> 2024-06-30 23:00:00",
+  "final": {
+    "final/rmse_RH": 9.276768725724537,
+    "final/rmse_T": 0.9521988400460727,
+    "final/rmse_U": 1.7019606877058222,
+    "final/rmse_V": 1.5996662935702963,
+    "final/ratio_RH": 0.36580318319103067,
+    "final/ratio_T": 0.46106858417880725,
+    "final/ratio_U": 0.6356291782588221,
+    "final/ratio_V": 0.7662704989319296,
+    "final/skill_score": 0.44280713885985257,
+    "baseline_bilinear/skill_score": -0.13637665195990056,
+    "duration_min": 0.1949245758
+  },
+  "submission": "/tmp/jadnet-artifacts/runs/ridge_pc32_p2_a3_tau45_20261126-143100/submission.csv"
+}

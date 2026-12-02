@@ -1,0 +1,10 @@
+{
+  "mlflow.user": "root",
+  "mlflow.source.name": "/pkg/modal/_container_entrypoint.py",
+  "mlflow.source.type": "LOCAL",
+  "model": "CorrDiff",
+  "mode": "validation",
+  "seed": "42",
+  "mlflow.note.content": "CorrDiff step 2 (EDM residual diffusion) on top of the regression mean; diffusion trained on cross-fitted residuals; prediction = ensemble mean",
+  "mlflow.runName": "corrdiff_m16_st18_ep50_20261126-150052"
+}

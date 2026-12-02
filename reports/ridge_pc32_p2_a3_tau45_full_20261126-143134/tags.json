@@ -1,0 +1,9 @@
+{
+  "mlflow.user": "root",
+  "mlflow.source.name": "/pkg/modal/_container_entrypoint.py",
+  "mlflow.source.type": "LOCAL",
+  "model": "ridge",
+  "mode": "full_data",
+  "mlflow.note.content": "Per-hour ridge on GFS principal components (recency-weighted); predicts the residual WRF - bilinear GFS",
+  "mlflow.runName": "ridge_pc32_p2_a3_tau45_full_20261126-143134"
+}

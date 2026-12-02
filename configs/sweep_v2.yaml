@@ -1,0 +1,157 @@
+# Sweeps (modal run --detach -m modal_app.sweep --phase <phase>). Base = configs/jadnet.yaml
+# (GFS t-2..t+2, full-domain GFS encoder, EMA 0.999, loss mse). Each variant = name + overrides.
+#
+# phase1 (done, val = last 14 days, seed 42) -> val skill:
+#   v2 0.4682 | v2skill 0.4696 | ctx 0.4667 | v2nodoy 0.4655 | control 0.4557
+# Input/loss ablations are within +-0.005 of each other: not worth more GPU. Not re-run.
+
+# phase2: final fit on all data + a smaller, more regularized U-Net.
+#   "extrapolation fold" = val_days=30, embargo_hours=408: train < ~15 May, validate on June
+#   (mimics the train -> July test shift; v2 scores 0.3790 there).
+phase2:
+  v2full:             # v2 trained on ALL of train.npz (adds 16-30 Jun, the hours closest to the test period)
+    - training.full_data=true
+    - training.epochs=20
+  small:              # less capacity + more regularization, standard fold (comparable with phase1)
+    - model.base_channels=32
+    - model.norm_groups=16
+    - model.dropout=0.25
+    - optimizer.weight_decay=0.01
+  smallx:             # same model on the extrapolation fold (compare with v2 = 0.3790); diagnostic only
+    - model.base_channels=32
+    - model.norm_groups=16
+    - model.dropout=0.25
+    - optimizer.weight_decay=0.01
+    - data.val_days=30
+    - data.embargo_hours=408
+    - inference.make_submission=false
+
+# phase6 result: s1 0.4658 (near), xs1 0.3894 (far) -> worse than v3 / xv3. Discarded.
+#
+# phase7 (far fold, reference xv3 = 0.4050, ratios RH 0.4025 T 0.5455 U 0.6459 V 0.7860; LB probes: wind is the limit).
+#   Ideas from recent papers: variable-specific models (Merizzi & Loukos 2026, shared encoder / separate decoders)
+#   and terrain-aware wind inputs (Lin et al. 2025, FuXi-CFD).
+phase7:
+  xwind:              # wind specialist: the whole network only learns U and V
+    - model.reinit_linear=true
+    - training.variable_loss_weights=[0.0,0.0,1.0,1.0]
+    - data.val_days=30
+    - data.embargo_hours=408
+    - inference.make_submission=false
+  xthermo:            # RH and T specialist
+    - model.reinit_linear=true
+    - training.variable_loss_weights=[1.0,1.0,0.0,0.0]
+    - data.val_days=30
+    - data.embargo_hours=408
+    - inference.make_submission=false
+  xterr:              # DEM slopes + upslope GFS wind as inputs
+    - model.reinit_linear=true
+    - data.terrain_features=true
+    - data.val_days=30
+    - data.embargo_hours=408
+    - inference.make_submission=false
+
+# phase7 partial result: xwind U 0.6412 V 0.7698 (better than xv3). phase7b = the two variants that did not finish.
+phase7b:
+  xthermo:
+    - model.reinit_linear=true
+    - training.variable_loss_weights=[1.0,1.0,0.0,0.0]
+    - data.val_days=30
+    - data.embargo_hours=408
+    - inference.make_submission=false
+  xterr:
+    - model.reinit_linear=true
+    - data.terrain_features=true
+    - data.val_days=30
+    - data.embargo_hours=408
+    - inference.make_submission=false
+
+# phase7 result (far, 232 h): specialists (RH,T from xthermo + U,V from xwind) 0.4159, xterr 0.4123 vs xv3 0.4050.
+#   With 0.4 ridge: xv3 0.4346, mean(xv3, specialists, xterr) 0.4427 (+0.0081, day bootstrap [+0.0070, +0.0092]).
+# phase8: the same three on ALL of train.npz as extra members of the blend (no validation by construction).
+phase8:
+  xwindfull:
+    - model.reinit_linear=true
+    - training.variable_loss_weights=[0.0,0.0,1.0,1.0]
+    - training.full_data=true
+    - training.epochs=20
+  xthermofull:
+    - model.reinit_linear=true
+    - training.variable_loss_weights=[1.0,1.0,0.0,0.0]
+    - training.full_data=true
+    - training.epochs=20
+  xterrfull:
+    - model.reinit_linear=true
+    - data.terrain_features=true
+    - training.full_data=true
+    - training.epochs=20
+
+# phase3: what helps when the target period is FAR from the training data (the situation of most of the test)?
+#   Extrapolation fold (train < 15 May, validate 1-30 Jun). Reference: extrapv2 = 0.3790 (same config, no changes).
+phase3:
+  xrecw:              # training hours sampled with exp(-age/45 d): emphasize the regime closest to the target
+    - data.val_days=30
+    - data.embargo_hours=408
+    - inference.make_submission=false
+    - training.recency_tau_days=45
+  xnodoy:             # no day-of-year embedding (the target DoY is outside the training range)
+    - data.val_days=30
+    - data.embargo_hours=408
+    - inference.make_submission=false
+    - model.use_doy=false
+
+# phase3 result (far fold, reference 0.3790): xrecw 0.3785, xnodoy 0.3822 -> neither recency sampling nor
+# dropping DoY changes the U-Net when the target is weeks away from the training data.
+#
+# phase4: 00 UTC handled by the closed-form WRF-initial-condition map (model.reinit_linear), network for 01-23 UTC.
+#   Local analysis: at 00 UTC the far-fold U-Net scores 0.541 vs 0.858 for the closed-form map (near fold 0.854 vs 0.886).
+phase4:
+  v3:                 # near fold (17-30 Jun); compare with v2skill = 0.4696
+    - model.reinit_linear=true
+    - training.loss=skill
+  xv3:                # far fold (train < 15 May, validate June); compare with extrapv2 = 0.3790
+    - model.reinit_linear=true
+    - data.val_days=30
+    - data.embargo_hours=408
+    - inference.make_submission=false
+  v3full:             # final fit on ALL of train.npz (no validation by construction; 20 epochs = best epoch of v2skill)
+    - model.reinit_linear=true
+    - training.loss=skill
+    - training.full_data=true
+    - training.epochs=20
+
+# phase4 result: v3 0.4762 (near), xv3 0.4050 (far). Kaggle public: 0.6 v3full + 0.4 ridge full = 0.50349.
+# Averaging U-Net variants (saved predictions, 00 UTC from v3): near 0.4831 -> 0.4908 (3 U-Nets + ridge),
+# far 0.4346 -> 0.4411 (4 U-Nets + ridge).
+# phase5: two more full-data U-Net members for that average (no validation by construction).
+phase5:
+  v3nodoyfull:
+    - model.reinit_linear=true
+    - model.use_doy=false
+    - training.loss=skill
+    - training.full_data=true
+    - training.epochs=20
+  v3s7full:
+    - model.reinit_linear=true
+    - training.loss=mse
+    - training.seed=7
+    - training.full_data=true
+    - training.epochs=20
+
+# phase5 result: Kaggle public 0.6 * mean(v3full, v2full, v3nodoyfull, v3s7full) + 0.4 ridge full = 0.50570.
+# Blend weights are exhausted (per-variable weights: +-0.002 across folds).
+#
+# phase6: ONE stacked model. The U-Net corrects the per-hour ridge (cross-fitted on the training hours) instead of
+# the bilinear GFS, and also receives the ridge prediction as input (data.base=ridge).
+#   Compare single models: s1 vs v3 = 0.4762 (near); xs1 vs xv3 = 0.4050 (far). Blends: 0.4912 near / 0.4411 far.
+phase6:
+  s1:
+    - data.base=ridge
+    - model.reinit_linear=true
+    - training.loss=skill
+  xs1:
+    - data.base=ridge
+    - model.reinit_linear=true
+    - data.val_days=30
+    - data.embargo_hours=408
+    - inference.make_submission=false
