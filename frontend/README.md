@@ -26,11 +26,11 @@ Aplicacion web para explorar el modelo de downscaling GFS -> WRF de la Cordiller
 
 Requiere Node.js 22 o superior.
 
-~~~bash
+```bash
 cd frontend
 npm install
 npm run dev
-~~~
+```
 
 Vite configura proxies locales hacia http://localhost:8000 (modelo) y http://localhost:8001 (agente). Se pueden cambiar con MODEL_API_TARGET y AGENT_API_TARGET.
 
@@ -38,10 +38,10 @@ Vite configura proxies locales hacia http://localhost:8000 (modelo) y http://loc
 
 Desde la raiz:
 
-~~~bash
+```bash
 docker compose -f docker/docker-compose.yaml config
 docker compose -f docker/docker-compose.yaml up --build
-~~~
+```
 
 Abre http://localhost:8080. Nginx enruta /api/model/* a inferencia y /api/agent/* al asistente. No se requiere CORS.
 
