@@ -10,12 +10,12 @@ export default defineConfig({
       "/api/model": {
         target: process.env.MODEL_API_TARGET || "http://localhost:8000",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\\/api\\/model/, ""),
+        rewrite: (path) => path.replace(/^\/api\/model/, ""),
       },
       "/api/agent": {
         target: process.env.AGENT_API_TARGET || "http://localhost:8001",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\\/api\\/agent/, ""),
+        rewrite: (path) => path.replace(/^\/api\/agent/, ""),
       },
     },
   },
