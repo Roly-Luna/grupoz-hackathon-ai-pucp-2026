@@ -14,6 +14,6 @@ export const api={
  modelHealth:()=>request<Health>(modelBase+"/health"),
  agentHealth:()=>request<Health>(agentBase+"/health"),
  modelInfo:()=>request<ModelInfo>(modelBase+"/v1/model"),
- predict:(time:string,row:number,col:number)=>request<PredictionResponse>(modelBase+"/v1/predictions",{method:"POST",body:JSON.stringify({valid_times:[time],cells:[{row,col}]})}),
+ predict:(times:string[],row:number,col:number)=>request<PredictionResponse>(modelBase+"/v1/predictions",{method:"POST",body:JSON.stringify({valid_times:times,cells:[{row,col}]})}),
  chat:(thread:string,message:string)=>request<{answer:string;created_at:string}>(agentBase+"/v1/chat",{method:"POST",body:JSON.stringify({thread_id:thread,message})})
 };

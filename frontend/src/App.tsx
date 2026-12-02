@@ -52,14 +52,14 @@ function Metric({icon:Icon,label,value,unit}:{icon:typeof Gauge;label:string;val
 
 function Forecast({model}:{model?:ModelInfo}){
  const latest=useStore(s=>s.latest);const setLatest=useStore(s=>s.setLatest);
- const [date,setDate]=useState("2024-07-02");const [hour,setHour]=useState("03");const [row,setRow]=useState("35");const [col,setCol]=useState("17");
- const mutation=useMutation({mutationFn:()=>api.predict(new Date(date+"T"+hour+":00:00Z").toISOString(),Number(row),Number(col)),onSuccess:setLatest});
- const hours=model?.evaluation_hours_utc||[0,3,6,9,12,15,18,21];
+ const [date,setDate]=useState("");const [hour,setHour]=useState("all");const [row,setRow]=useState("35");const [col,setCol]=useState("17");
+ const mutation=useMutation({mutationFn:()=>api.predict((hour==="all"?hours:[Number(hour)]).map(h=>new Date(date+"T"+String(h).padStart(2,"0")+":00:00Z").toISOString()),Number(row),Number(col)),onSuccess:setLatest});
+ const hours=model?.evaluation_hours_utc||[0,3,6,9,12,15,18,21];useEffect(()=>{if(model?.available_from)setDate(model.available_from.slice(0,10))},[model?.available_from]);
  const download=()=>{if(!latest)return;const keys=["id","valid_time","row","col","RH","T","U","V"];const rows=[keys.join(","),...latest.predictions.map(p=>keys.map(k=>String(p[k as keyof Prediction])).join(","))];const url=URL.createObjectURL(new Blob([rows.join("\n")],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="andes-prediccion-"+latest.prediction_id.slice(0,8)+".csv";a.click();URL.revokeObjectURL(url);};
  return <div className="stack"><PageTitle eyebrow="MOTOR DE INFERENCIA" title="Prediccion local." description="Consulta las variables meteorologicas estimadas sobre la grilla WRF."/>
-  <div className="forecast-layout"><section className="panel form-panel"><div className="panel-title"><span className="panel-icon"><MapPin size={17}/></span><div><b>Configurar consulta</b><small>Fecha, hora UTC y celda de grilla.</small></div></div>
+  <div className="forecast-layout"><section className="panel form-panel"><div className="panel-title"><span className="panel-icon"><MapPin size={17}/></span><div><b>Configurar consulta</b><small>Fecha, horas UTC y celda de grilla.</small></div></div>
    <label>FECHA DE PRONOSTICO (UTC)<input type="date" value={date} min={model?.available_from.slice(0,10)} max={model?.available_to.slice(0,10)} onChange={e=>setDate(e.target.value)}/></label>
-   <label>HORA DE PRONOSTICO<div className="select-box"><select value={hour} onChange={e=>setHour(e.target.value)}>{hours.map(h=><option key={h} value={String(h).padStart(2,"0")}>{String(h).padStart(2,"0")}:00 UTC</option>)}</select><ChevronDown size={15}/></div></label>
+   <label>HORA DE PRONOSTICO<div className="select-box"><select value={hour} onChange={e=>setHour(e.target.value)}><option value="all">Todas las horas disponibles</option>{hours.map(h=><option key={h} value={String(h)}>{String(h).padStart(2,"0")}:00 UTC</option>)}</select><ChevronDown size={15}/></div></label>
    <div className="form-separator"/><div className="grid-label"><b>CELDA DE LA GRILLA WRF</b><span>70 × 35</span></div>
    <div className="coord-grid"><label>FILA<input type="number" min="0" max="69" value={row} onChange={e=>setRow(e.target.value)}/></label><label>COLUMNA<input type="number" min="0" max="34" value={col} onChange={e=>setCol(e.target.value)}/></label></div><small className="field-note">Fila 0 = sur · Columna 0 = oeste</small>
    <button className="btn primary full" disabled={mutation.isPending||!date||Number(row)<0||Number(row)>69||Number(col)<0||Number(col)>34} onClick={()=>mutation.mutate()}>{mutation.isPending?<LoaderCircle className="spin" size={16}/>:<Play size={15}/>}{mutation.isPending?"Calculando...":"Ejecutar prediccion"}</button>
