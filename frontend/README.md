@@ -1,48 +1,45 @@
-# Andes Intelligence — Frontend
+# Frontend · CORDILLERA (Downscaling 3 km & Agente Climático)
 
-Aplicacion web para explorar el modelo de downscaling GFS -> WRF de la Cordillera Blanca.
+Interfaz web construida en **HTML5, CSS3 (tema claro y oscuro) y JavaScript (ES Modules + Three.js)** que conecta los microservicios FastAPI (`model-api` en `:8000` y `agent-api` en `:8001`) y su persistencia en **Supabase PostgreSQL**.
 
-## Stack
+## Estructura de la carpeta `frontend/`
 
-- React 19 + TypeScript + Vite.
-- Tailwind CSS v4 y CSS propio con tokens de diseno.
-- TanStack Query para consultas, cache y estados de carga.
-- Zustand para tema y estado persistente de sesion.
-- Recharts para graficos meteorologicos.
-- Lucide React para iconografia.
-- Nginx para servir el build y enrutar las APIs.
-
-## Funcionalidades
-
-- Dashboard con estado de Model API, Agent API y base de datos.
-- Consulta de inferencia por fecha, hora UTC y celda de la grilla WRF.
-- Visualizacion de RH, temperatura y componentes del viento.
-- Exportacion de resultados a CSV.
-- Chat conectado al agente mediante POST /v1/chat.
-- Modo claro/oscuro persistente y adaptable al tema del sistema.
-- Diseno responsive para escritorio, tablet y movil.
-
-## Desarrollo local
-
-Requiere Node.js 22 o superior.
-
-```bash
-cd frontend
-npm install
-npm run dev
+```text
+frontend/
+├── Dockerfile        # Imagen ligera nginx:1.27-alpine con HEALTHCHECK (/health)
+├── nginx.conf        # Servidor estático + Proxy inverso (/api/model/* y /api/agent/*)
+├── index.html        # Interfaz principal con visualización 3D, tema claro/oscuro y copiloto IA
+├── css/
+│   └── styles.css    # Tokens visuales para tema claro y tema oscuro
+├── js/
+│   ├── api.js        # Cliente HTTP hacia FastAPI + modo respaldo opcional
+│   ├── terrain3d.js  # Renderizado 3D interactivo de la malla WRF (70 × 35) y vectores U/V
+│   └── app.js        # Lógica de estado, historial de Supabase y cambio de tema
+└── README.md
 ```
 
-Vite configura proxies locales hacia http://localhost:8000 (modelo) y http://localhost:8001 (agente). Se pueden cambiar con MODEL_API_TARGET y AGENT_API_TARGET.
+## Conexión con las APIs y Supabase
 
-## Docker
+Nginx actúa como *reverse proxy* en el puerto `8080` dentro de la red `backend` de `docker/docker-compose.yaml`:
 
-Desde la raiz:
+| Ruta en Frontend | Destino Interno Docker | Función |
+| :--- | :--- | :--- |
+| `GET /api/model/health` | `http://model-api:8000/health` | Verifica disponibilidad del modelo y conexión a Supabase |
+| `GET /api/model/v1/model` | `http://model-api:8000/v1/model` | Obtiene rango de fechas válidas y metadata del modelo |
+| `POST /api/model/v1/predictions` | `http://model-api:8000/v1/predictions` | Ejecuta el blend (6 U-Net + Ridge), persiste en Supabase y renderiza la malla `70 × 35` |
+| `GET /api/model/v1/predictions/{id}` | `http://model-api:8000/v1/predictions/{id}` | Recupera predicciones previas guardadas en `prediction_requests` |
+| `POST /api/agent/v1/chat` | `http://agent-api:8001/v1/chat` | Envía consultas al agente LangGraph con memoria persistente (`thread_id`) en Supabase |
+
+## Comandos para ejecutar
+
+Desde la raíz del repositorio:
 
 ```bash
-docker compose -f docker/docker-compose.yaml config
-docker compose -f docker/docker-compose.yaml up --build
+# Levantar todo el stack (Model API + Agent API + Frontend)
+docker compose -f docker/docker-compose.yaml up --build -d
+
+# Reconstruir únicamente el contenedor frontend tras editar HTML/CSS/JS
+docker compose -f docker/docker-compose.yaml up --build -d --no-deps frontend
 ```
 
-Abre http://localhost:8080. Nginx enruta /api/model/* a inferencia y /api/agent/* al asistente. No se requiere CORS.
-
-No colocar claves privadas en variables VITE_: se incluyen en el bundle del navegador.
+Abrir en el navegador: **http://localhost:8080**

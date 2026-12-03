@@ -1,35 +1,316 @@
-<!doctype html>
-<html lang="es">
-  <head>
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f3f6fa" />
-    <meta
-      name="description"
-      content="Andes Intelligence: meteorologia de alta resolucion para la Cordillera Blanca."
-    />
-    <title>Andes Intelligence | Monitoreo</title>
+    <title>CORDILLERA · Downscaling 3 km &amp; Agente Climático — Áncash</title>
     <script>
-      (() => {
-        try {
-          const saved = JSON.parse(localStorage.getItem("andes-ui") || "null");
-          const theme = saved?.state?.theme;
-          const prefersDark = matchMedia(
-            "(prefers-color-scheme: dark)",
-          ).matches;
-
-          document.documentElement.classList.toggle(
-            "dark",
-            theme === "dark" || (!theme && prefersDark),
-          );
-        } catch {
-          // El tema por defecto se aplica si no existe una preferencia valida.
-        }
-      })();
+        (function () {
+            try {
+                var saved = localStorage.getItem('cordillera-theme');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var theme = saved === 'dark' || saved === 'light' ? saved : (prefersDark ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {}
+        })();
     </script>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/styles.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" defer></script>
+    <script type="module" src="js/app.js" defer></script>
+</head>
+<body>
+    <!-- Barra superior: Heurística 1 (Visibilidad del estado del sistema) & Heurística 4 (Consistencia) -->
+    <header class="topbar">
+        <div class="topbar__brand">
+            <div class="brand-mark" aria-hidden="true"></div>
+            <div>
+                <h1 class="topbar__title">CORDILLERA <span class="badge-tag" id="model-badge">WRF 3 km</span></h1>
+                <p class="topbar__subtitle" id="model-subtitle">Downscaling JADNet Blend · Cordillera Blanca, Áncash</p>
+            </div>
+        </div>
+
+        <div class="topbar__controls">
+            <!-- Heurística 7: Flexibilidad (Cambio de rol/usuario objetivo) -->
+            <div class="role-switcher" role="group" aria-label="Perfil operativo">
+                <button type="button" class="role-btn is-active" data-role="agricultor">Agricultor</button>
+                <button type="button" class="role-btn" data-role="montanista">Alta Montaña</button>
+                <button type="button" class="role-btn" data-role="defensa">Defensa Civil</button>
+            </div>
+
+            <!-- Heurística 1: Estado en vivo de model-api, agent-api y Supabase -->
+            <div class="status-cluster" id="status-cluster" title="Estado de microservicios y base de datos Supabase">
+                <span class="status-pill" id="status-model">
+                    <span class="dot"></span> Model API
+                </span>
+                <span class="status-pill" id="status-agent">
+                    <span class="dot"></span> Agent API
+                </span>
+                <span class="status-pill" id="status-db">
+                    <span class="dot"></span> Supabase
+                </span>
+            </div>
+
+            <!-- Selector de tema claro / oscuro -->
+            <button type="button" class="theme-toggle" id="btn-theme" aria-label="Cambiar entre tema claro y oscuro" aria-pressed="false" title="Alternar fondo claro / oscuro">
+                <span class="theme-toggle__icon" id="theme-icon" aria-hidden="true"></span>
+                <span id="theme-label">Oscuro</span>
+            </button>
+
+            <!-- Heurística 10: Ayuda y documentación accesible -->
+            <button type="button" class="icon-btn" id="btn-help" aria-label="Guía de uso y heurísticas" title="¿Cómo funciona este sistema?">
+                ?
+            </button>
+        </div>
+    </header>
+
+    <!-- Banner de recuperación ante errores (Heurística 9) -->
+    <div class="alert-banner is-hidden" id="error-banner" role="alert">
+        <div class="alert-banner__content">
+            <strong id="error-title">Aviso de conexión</strong>
+            <span id="error-message">No se pudo conectar con la API.</span>
+        </div>
+        <div class="alert-banner__actions">
+            <button type="button" class="btn btn--ghost btn--sm" id="btn-retry">Reintentar</button>
+            <button type="button" class="btn btn--primary btn--sm" id="btn-demo-fallback">Activar Modo Simulación</button>
+        </div>
+    </div>
+
+    <!-- Layout principal en 3 columnas limpias -->
+    <main class="workspace">
+        <!-- Panel Izquierdo: Parámetros de consulta (Heurística 5: Prevención de errores & 6: Reconocimiento) -->
+        <aside class="panel panel--controls" aria-label="Parámetros de predicción">
+            <div class="panel__header">
+                <h2>1. Selección Espacial y Horaria</h2>
+                <span class="hint-chip" title="Malla WRF de 70 filas (Sur-Norte) × 35 columnas (Oeste-Este)">70 × 35</span>
+            </div>
+
+            <form id="prediction-form" class="control-form">
+                <!-- Heurística 6: Reconocimiento antes que recuerdo (Puntos clave con altitud) -->
+                <div class="field">
+                    <label for="preset-location">Localidad / Punto de Referencia</label>
+                    <select id="preset-location" name="preset">
+                        <option value="32,16">Huaraz · Valle del Santa (3,052 m)</option>
+                        <option value="54,19">Laguna 69 · Quebrada Demanda (4,604 m)</option>
+                        <option value="18,22">Nevado Pastoruri · Glaciar (5,240 m)</option>
+                        <option value="48,12">Caraz · Huaylas Norte (2,256 m)</option>
+                        <option value="41,25">Chavín de Huántar · Conchucos (3,180 m)</option>
+                        <option value="10,20">Punto Benchmark API (row 10, col 20)</option>
+                    </select>
+                </div>
+
+                <!-- Coordenadas exactas con validación estricta (Heurística 5) -->
+                <div class="field-row">
+                    <div class="field">
+                        <label for="input-row">Fila Sur→Norte <small>(0–69)</small></label>
+                        <input type="number" id="input-row" name="row" min="0" max="69" value="32" required />
+                    </div>
+                    <div class="field">
+                        <label for="input-col">Col Oeste→Este <small>(0–34)</small></label>
+                        <input type="number" id="input-col" name="col" min="0" max="34" value="16" required />
+                    </div>
+                </div>
+
+                <div class="field-row">
+                    <div class="field">
+                        <label for="input-date">Fecha <small>(Jul–Ago 2024)</small></label>
+                        <input type="date" id="input-date" name="date" min="2024-07-02" max="2024-08-04" value="2024-07-02" required />
+                    </div>
+                    <div class="field">
+                        <label for="input-hour">Hora UTC <small>(Perú = −5h)</small></label>
+                        <select id="input-hour" name="hour">
+                            <option value="00">00:00 UTC (19:00 PE)</option>
+                            <option value="03">03:00 UTC (22:00 PE)</option>
+                            <option value="06">06:00 UTC (01:00 PE)</option>
+                            <option value="09">09:00 UTC (04:00 PE)</option>
+                            <option value="12" selected>12:00 UTC (07:00 PE)</option>
+                            <option value="15">15:00 UTC (10:00 PE)</option>
+                            <option value="18">18:00 UTC (13:00 PE)</option>
+                            <option value="21">21:00 UTC (16:00 PE)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="chk-full-grid" checked />
+                        <span>Inferir malla completa (2,450 celdas) para mapa 3D</span>
+                    </label>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn--primary btn--full" id="btn-predict">
+                        Ejecutar Downscaling 3 km
+                    </button>
+                </div>
+            </form>
+
+            <!-- Heurística 2: Coincidencia con el mundo real (Unidades humanas + métricas) -->
+            <section class="metrics-section" aria-label="Resultados de la celda seleccionada">
+                <div class="metrics-header">
+                    <span class="mono-id" id="current-submission-id">2024070212_32_16</span>
+                    <span class="risk-badge risk-badge--ok" id="risk-badge">Condición Estable</span>
+                </div>
+
+                <div class="kpi-grid">
+                    <article class="kpi-card" title="Temperatura a 2m convertida de Kelvin a Celsius">
+                        <span class="kpi-card__label">Temperatura</span>
+                        <strong class="kpi-card__value" id="kpi-temp">-- °C</strong>
+                        <span class="kpi-card__sub" id="kpi-temp-k">-- K</span>
+                    </article>
+
+                    <article class="kpi-card" title="Humedad relativa superficial (0–100%)">
+                        <span class="kpi-card__label">Humedad Relativa</span>
+                        <strong class="kpi-card__value" id="kpi-rh">-- %</strong>
+                        <span class="kpi-card__sub" id="kpi-rh-desc">Aire superficial</span>
+                    </article>
+
+                    <article class="kpi-card" title="Magnitud resultante sqrt(U² + V²) en km/h">
+                        <span class="kpi-card__label">Viento Resultante</span>
+                        <strong class="kpi-card__value" id="kpi-wind">-- km/h</strong>
+                        <span class="kpi-card__sub" id="kpi-wind-dir">Dir: --</span>
+                    </article>
+
+                    <article class="kpi-card" title="Componentes vectoriales U (Oeste-Este) y V (Sur-Norte)">
+                        <span class="kpi-card__label">Vectores U / V</span>
+                        <strong class="kpi-card__value kpi-card__value--sm" id="kpi-uv">-- / --</strong>
+                        <span class="kpi-card__sub">m/s (WRF 3 km)</span>
+                    </article>
+                </div>
+            </section>
+
+            <!-- Heurística 3: Control y libertad (Historial y exportación) -->
+            <section class="history-section">
+                <div class="panel__header">
+                    <h3>Consultas en Supabase</h3>
+                    <button type="button" class="btn btn--ghost btn--xs" id="btn-export-csv" disabled>
+                        Exportar CSV
+                    </button>
+                </div>
+                <ul class="history-list" id="history-list">
+                    <li class="history-empty">Ejecuta una predicción para registrar su UUID.</li>
+                </ul>
+            </section>
+        </aside>
+
+        <!-- Panel Central: Renderizado 3D Interactivo (Three.js) -->
+        <section class="panel panel--viewport" aria-label="Visualización 3D del relieve y campo climático">
+            <div class="viewport-toolbar">
+                <div class="segmented" role="group" aria-label="Variable a proyectar en 3D">
+                    <button type="button" class="seg-btn is-active" data-var="T">Temperatura (°C)</button>
+                    <button type="button" class="seg-btn" data-var="RH">Humedad (%)</button>
+                    <button type="button" class="seg-btn" data-var="WIND">Viento (m/s)</button>
+                    <button type="button" class="seg-btn" data-var="DEM">Relieve (DEM)</button>
+                </div>
+
+                <div class="viewport-actions">
+                    <button type="button" class="btn btn--ghost btn--xs" id="btn-toggle-vectors" title="Mostrar u ocultar flechas de viento U/V">
+                        Vectores: ON
+                    </button>
+                    <button type="button" class="btn btn--ghost btn--xs" id="btn-reset-camera" title="Restaurar vista 3D">
+                        Centrar
+                    </button>
+                </div>
+            </div>
+
+            <div class="canvas-wrapper" id="canvas-wrapper">
+                <canvas id="terrain-canvas"></canvas>
+
+                <!-- Indicador de carga no intrusivo (Heurística 1) -->
+                <div class="loader-overlay is-hidden" id="viewport-loader">
+                    <div class="spinner"></div>
+                    <span>Calculando malla 70 × 35 (6 U-Net + Ridge)...</span>
+                </div>
+
+                <!-- Leyenda minimalista -->
+                <div class="legend-card" id="legend-card">
+                    <div class="legend-card__title" id="legend-title">Temperatura (°C)</div>
+                    <div class="legend-bar" id="legend-bar"></div>
+                    <div class="legend-labels">
+                        <span id="legend-min">-4 °C</span>
+                        <span id="legend-mid">10 °C</span>
+                        <span id="legend-max">24 °C</span>
+                    </div>
+                </div>
+
+                <!-- Tooltip flotante al hacer hover/clic en el terreno 3D -->
+                <div class="cell-inspector" id="cell-inspector">
+                    <span class="cell-inspector__tag">Celda Activa</span>
+                    <strong id="inspector-coords">Fila 32, Col 16</strong>
+                    <span id="inspector-elev">Altitud est.: 3,052 m</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Panel Derecho: Agente Conversacional LangGraph (app_agent / agent-api) -->
+        <aside class="panel panel--chat" aria-label="Agente Climático IA">
+            <div class="panel__header">
+                <div>
+                    <h2>2. Copiloto Climático IA</h2>
+                    <span class="thread-tag" id="thread-label">Hilo: session-ancash</span>
+                </div>
+                <!-- Heurística 3: Control y libertad (Nuevo hilo) -->
+                <button type="button" class="btn btn--ghost btn--xs" id="btn-new-thread" title="Iniciar nueva memoria en Supabase">
+                    Nuevo Hilo
+                </button>
+            </div>
+
+            <!-- Heurística 6: Prompts sugeridos context-aware -->
+            <div class="quick-prompts" id="quick-prompts">
+                <button type="button" class="chip-btn" data-prompt="Analiza el riesgo de helada en esta celda y dame recomendaciones prácticas.">
+                    ¿Hay riesgo de helada?
+                </button>
+                <button type="button" class="chip-btn" data-prompt="Evalúa las condiciones de viento y temperatura para actividad en altura.">
+                    ¿Es seguro subir hoy?
+                </button>
+                <button type="button" class="chip-btn" data-prompt="Consulta la metadata del modelo disponible y explica el rango horario.">
+                    Info del modelo
+                </button>
+            </div>
+
+            <div class="chat-feed" id="chat-feed" aria-live="polite">
+                <div class="msg msg--assistant">
+                    <div class="msg__bubble">
+                        Hola. Estoy conectado al modelo <strong>JADNet Blend (3 km)</strong> y a la memoria persistente en <strong>Supabase</strong>. Selecciona una celda en el mapa 3D o pregúntame por cualquier ID <code>YYYYMMDDHH_row_col</code>.
+                    </div>
+                </div>
+            </div>
+
+            <form class="chat-compose" id="chat-form">
+                <input
+                    type="text"
+                    id="chat-input"
+                    placeholder="Pregunta al agente sobre el microclima..."
+                    maxlength="4000"
+                    autocomplete="off"
+                    required
+                />
+                <button type="submit" class="btn btn--primary" id="btn-send-chat" aria-label="Enviar mensaje">
+                    Enviar
+                </button>
+            </form>
+        </aside>
+    </main>
+
+    <!-- Modal de Ayuda (Heurística 10) -->
+    <dialog class="help-modal" id="help-modal">
+        <div class="help-modal__inner">
+            <div class="panel__header">
+                <h2>Guía Rápida · Downscaling Cordillera Blanca</h2>
+                <button type="button" class="btn btn--ghost btn--xs" id="btn-close-help">Cerrar</button>
+            </div>
+            <div class="help-modal__body">
+                <p>Este sistema transforma pronósticos globales gruesos (<strong>GFS ~27 km</strong>) en mapas locales de alta resolución (<strong>WRF 3 km</strong>) mediante un ensamble de 6 redes residuales U-Net + regresión Ridge.</p>
+                <ul>
+                    <li><strong>Interacción 3D:</strong> Arrastra para rotar la Cordillera Blanca, usa la rueda para acercar y haz <strong>clic sobre cualquier celda</strong> para consultar su microclima exacto.</li>
+                    <li><strong>Agente con Memoria:</strong> El copiloto derecho invoca automáticamente las tools <code>get_predictions_from_model</code> y <code>get_model_info</code> sobre FastAPI y guarda el historial en PostgreSQL (Supabase).</li>
+                    <li><strong>Trazabilidad:</strong> Cada inferencia genera un <code>prediction_id</code> recuperable mediante <code>GET /v1/predictions/{id}</code>.</li>
+                </ul>
+            </div>
+        </div>
+    </dialog>
+</body>
 </html>
