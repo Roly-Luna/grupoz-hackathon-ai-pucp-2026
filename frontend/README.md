@@ -23,8 +23,8 @@ frontend/
 │   └── styles.css        # Tema claro/oscuro y diseño adaptable
 └── js/
     ├── api.js            # Cliente HTTP para las APIs
-    ├── terrain3d.js      # Explorador Canvas 2D de la grilla WRF
-    └── app.js             # Estado, formulario, historial, chat y accesibilidad
+    ├── climate-grid.js       # Explorador Canvas 2D de la grilla WRF
+    └── app.js              # Estado, formulario, historial, chat y accesibilidad
 ```
 
 ## APIs

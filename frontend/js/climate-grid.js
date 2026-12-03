@@ -105,13 +105,13 @@ export class CordilleraGridMap {
         this.render();
     }
 
-    toggleVectors() {
+    toggleWindVectors() {
         this.showVectors = !this.showVectors;
         this.render();
         return this.showVectors;
     }
 
-    resetCamera() {
+    focusSelectedCell() {
         this.selectCell(this.selectedCell.row, this.selectedCell.col);
     }
 

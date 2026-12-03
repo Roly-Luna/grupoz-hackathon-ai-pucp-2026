@@ -6,7 +6,7 @@ import {
     getPredictionById,
     sendChatMessage,
 } from './api.js';
-import { CordilleraGridMap } from './terrain3d.js';
+import { CordilleraGridMap } from './climate-grid.js';
 
 const THEME_KEY = 'cordillera-theme';
 
@@ -71,8 +71,8 @@ const dom = {
     legendMax: document.getElementById('legend-max'),
     inspectorCoords: document.getElementById('inspector-coords'),
     inspectorElev: document.getElementById('inspector-elev'),
-    btnToggleVectors: document.getElementById('btn-toggle-vectors'),
-    btnResetCamera: document.getElementById('btn-reset-camera'),
+    btnToggleWind: document.getElementById('btn-toggle-wind'),
+    btnFocusCell: document.getElementById('btn-focus-cell'),
 
     threadLabel: document.getElementById('thread-label'),
     btnNewThread: document.getElementById('btn-new-thread'),
@@ -86,7 +86,7 @@ const dom = {
     btnCloseHelp: document.getElementById('btn-close-help'),
 };
 
-let terrain = null;
+let climateGrid = null;
 
 const SUN_SVG =
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
@@ -107,8 +107,8 @@ function applyTheme(theme) {
     dom.themeIcon.innerHTML = isDark ? SUN_SVG : MOON_SVG;
     dom.themeLabel.textContent = isDark ? 'Claro' : 'Oscuro';
 
-    if (terrain) {
-        terrain.setTheme(state.theme);
+    if (climateGrid) {
+        climateGrid.setTheme(state.theme);
     }
 }
 
@@ -164,9 +164,9 @@ function syncCellSelection(row, col, fromMap = false) {
 
     dom.submissionId.textContent = buildSubmissionId();
     dom.inspectorCoords.textContent = `Fila ${state.row}, columna ${state.col}`;
-    if (terrain) {
+    if (climateGrid) {
         dom.inspectorElev.textContent = 'Malla del modelo · sin coordenadas geográficas';
-        if (!fromMap) terrain.selectCell(state.row, state.col);
+        if (!fromMap) climateGrid.selectCell(state.row, state.col);
     }
 
     const cell = state.cellMap.get(`${state.row}_${state.col}`);
@@ -256,8 +256,8 @@ function applyPredictionResponse(data, recordInHistory = true) {
         dom.inputHour.value = state.hour;
     }
 
-    if (terrain) {
-        terrain.updatePredictions(data.predictions);
+    if (climateGrid) {
+        climateGrid.updatePredictions(data.predictions);
     }
 
     const activeCell = state.cellMap.get(`${state.row}_${state.col}`) || data.predictions[0];
@@ -420,8 +420,8 @@ function init() {
     applyTheme(state.theme);
 
     try {
-        terrain = new CordilleraGridMap(
-            document.getElementById('terrain-canvas'),
+        climateGrid = new CordilleraGridMap(
+            document.getElementById('climate-grid-canvas'),
             (r, c) => syncCellSelection(r, c, true),
             state.theme
         );
@@ -446,7 +446,7 @@ function init() {
         });
     });
 
-    // Presets geográficos y campos
+    // Puntos de referencia y campos de la grilla
     dom.presetLocation.addEventListener('change', (e) => {
         const [r, c] = e.target.value.split(',').map(Number);
         syncCellSelection(r, c, false);
@@ -474,19 +474,20 @@ function init() {
             btn.classList.add('is-active');
             btn.setAttribute('aria-pressed', 'true');
             const mode = btn.dataset.var;
-            if (terrain) terrain.setVariable(mode);
+            if (climateGrid) climateGrid.setVariable(mode);
             updateLegend(mode);
         });
     });
 
-    dom.btnToggleVectors.addEventListener('click', () => {
-        if (!terrain) return;
-        const visible = terrain.toggleVectors();
-        dom.btnToggleVectors.textContent = `Viento: ${visible ? 'ON' : 'OFF'}`;
+    dom.btnToggleWind.addEventListener('click', () => {
+        if (!climateGrid) return;
+        const visible = climateGrid.toggleWindVectors();
+        dom.btnToggleWind.textContent = `Flechas: ${visible ? 'ON' : 'OFF'}`;
+        dom.btnToggleWind.setAttribute('aria-pressed', String(visible));
     });
 
-    dom.btnResetCamera.addEventListener('click', () => {
-        if (terrain) terrain.resetCamera();
+    dom.btnFocusCell.addEventListener('click', () => {
+        if (climateGrid) climateGrid.focusSelectedCell();
     });
 
     // Chat y prompts sugeridos

@@ -202,10 +202,10 @@
                 </div>
 
                 <div class="viewport-actions">
-                    <button type="button" class="btn btn--ghost btn--xs" id="btn-toggle-vectors" title="Mostrar u ocultar dirección estimada del viento">
-                        Viento: OFF
+                    <button type="button" class="btn btn--ghost btn--xs" id="btn-toggle-wind" aria-pressed="false" title="Mostrar u ocultar dirección estimada del viento">
+                        Flechas: OFF
                     </button>
-                    <button type="button" class="btn btn--ghost btn--xs" id="btn-reset-camera" title="Volver a la celda seleccionada">
+                    <button type="button" class="btn btn--ghost btn--xs" id="btn-focus-cell" title="Volver a la celda seleccionada">
                         Celda activa
                     </button>
                 </div>
@@ -213,7 +213,7 @@
 
             <div class="canvas-wrapper" id="canvas-wrapper">
                 <div class="map-context"><span class="map-context__eyebrow">CORDILLERA BLANCA · ÁNCASH</span><strong>Grilla de estimaciones</strong><span>Selecciona una celda para explorarla</span></div>
-                <canvas id="terrain-canvas" role="application" tabindex="0" aria-label="Grilla de predicción climática. Usa las flechas para cambiar de celda."></canvas>
+                <canvas id="climate-grid-canvas" role="application" tabindex="0" aria-label="Grilla de predicción climática. Usa las flechas para cambiar de celda."></canvas>
 
                 <!-- Indicador de carga no intrusivo (Heurística 1) -->
                 <div class="loader-overlay is-hidden" id="viewport-loader">
