@@ -1348,7 +1348,8 @@ html[data-theme="dark"] .risk-badge--info {
 }
 
 .canvas-wrapper {
-    min-height: 510px;
+    min-height: clamp(460px, 65vh, 800px);
+    flex: 1 1 auto;
     background: var(--canvas-bg);
 }
 
@@ -1360,6 +1361,17 @@ html[data-theme="dark"] .risk-badge--info {
     cursor: crosshair;
     touch-action: manipulation;
 }
+
+#terrain-3d-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+}
+
+#terrain-3d-canvas:active { cursor: grabbing; }
 
 .map-context {
     position: absolute;
@@ -1409,6 +1421,42 @@ html[data-theme="dark"] .risk-badge--info {
 
 .legend-labels {
     font-size: 0.72rem;
+}
+
+.viewport-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 0.7rem 1rem;
+    border-bottom: 1px solid var(--border-hairline);
+    background: var(--canvas-bg);
+}
+
+.viewport-info .map-context {
+    position: static;
+    inset: auto;
+    display: flex;
+    flex: 1 1 250px;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    pointer-events: auto;
+}
+
+.viewport-info .legend-card {
+    position: static;
+    flex: 0 1 230px;
+    width: min(230px, 100%);
+    padding: 0.25rem 0.4rem;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
 }
 
 .cell-inspector {
@@ -1543,6 +1591,8 @@ html[data-theme="dark"] .risk-badge--info {
     .panel--viewport {
         min-height: 490px;
     }
+    .viewport-info { align-items: flex-start; }
+    .viewport-info .legend-card { flex-basis: 100%; width: 100%; }
     .map-context {
         left: 2.9rem;
         max-width: 145px;
