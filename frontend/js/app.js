@@ -191,7 +191,7 @@ function syncCellSelection(row, col, fromMap = false) {
 }
 
 function formatCellLocation(row, col) {
-    if (!gridMetadata) return 'Coordenadas y relieve: cargando datos del terreno';
+    if (!gridMetadata) return 'Relieve y coordenadas no disponibles · malla del modelo';
     const lat = gridMetadata.latitudes?.[row];
     const lon = gridMetadata.longitudes?.[col];
     const elevation = gridMetadata.elevation_m?.[row]?.[col];
@@ -511,92 +511,32 @@ async function exportDecisionReport() {
     const localDate = new Intl.DateTimeFormat('es-PE', {
         dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Lima',
     }).format(date);
-    const download = (blob) => {
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `SALLQA_informe_${state.date.replaceAll('-', '')}_${state.hour}UTC.pdf`;
-        link.click();
-        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    };
-
-    // PDF 1.4 autocontenido, con una fuente Unicode CID para conservar tildes.
-    const escapePdf = (value) => {
-        const bytes = [0xfe, 0xff];
-        for (const char of String(value)) {
-            const code = char.codePointAt(0);
-            if (code <= 0xffff) bytes.push(code >> 8, code & 0xff);
-            else {
-                const point = code - 0x10000;
-                const high = 0xd800 + (point >> 10);
-                const low = 0xdc00 + (point & 0x3ff);
-                bytes.push(high >> 8, high & 0xff, low >> 8, low & 0xff);
-            }
-        }
-        return `<${bytes.map((byte) => byte.toString(16).padStart(2, '0')).join('')}>`;
-    };
-    const lines = [
-        ['SALLQA · Informe de exploración climática', 20, true],
-        [`Cordillera Blanca, Áncash · ${localDate} (hora Perú)`, 10, false],
-        [`Periodo del conjunto: ${state.date} ${state.hour}:00 UTC · modelo ${state.latestResponse.model?.name ?? 'SALLQA'} ${state.latestResponse.model?.version ?? ''}`, 9, false],
-        [`Cobertura: ${selectedOnly ? 'solo celda seleccionada; los rangos de abajo no representan toda la zona' : 'grilla completa de 70 × 35 celdas'}.`, 10, true],
-        ['', 8, false],
-        ['Lectura rápida de la grilla', 14, true],
-        [`Temperatura · min ${stats.temp.min.toFixed(1)} °C · promedio ${stats.temp.mean.toFixed(1)} °C · max ${stats.temp.max.toFixed(1)} °C`, 10, false],
-        [`Humedad relativa · min ${stats.rh.min.toFixed(1)} % · promedio ${stats.rh.mean.toFixed(1)} % · max ${stats.rh.max.toFixed(1)} %`, 10, false],
-        [`Viento resultante · min ${stats.wind.min.toFixed(1)} m/s · promedio ${stats.wind.mean.toFixed(1)} m/s · max ${stats.wind.max.toFixed(1)} m/s`, 10, false],
-        ...(cell ? [
-            ['', 6, false],
-            [`Celda seleccionada · fila ${state.row}, columna ${state.col}`, 12, true],
-            [`Temperatura ${((cell.T - 273.15)).toFixed(1)} °C · humedad ${cell.RH.toFixed(1)} % · viento ${Math.hypot(cell.U, cell.V).toFixed(1)} m/s`, 10, false],
-            [formatCellLocation(state.row, state.col), 9, false],
-        ] : []),
-        ['', 8, false],
-        ['¿Qué aporta esta vista?', 14, true],
-        [selectedOnly ? 'Esta lectura resume una sola celda. Ejecuta la consulta para toda la grilla si necesitas comparar la variación espacial.' : 'La grilla revela diferencias espaciales que quedan ocultas en un pronóstico global de aproximadamente 27 km.', 10, false],
-        ['Usa estos valores para explorar y priorizar preguntas de campo; confirma cualquier decisión con observaciones locales.', 10, false],
-        ['', 7, false],
-        ['Alcance y cautela', 14, true],
-        ['Son estimaciones históricas del periodo de evaluación 2024, no un pronóstico en tiempo real ni una alerta.', 10, false],
-        ['La malla representa celdas del modelo de ~3 km; no identifica parcelas ni incorpora umbrales validados por cultivo.', 10, false],
-        ['Fuente: modelo de downscaling SALLQA (GFS → WRF 3 km), datos del proyecto de investigación IA-PUCP.', 9, false],
-    ];
-    let y = 780;
-    const commands = ['BT /F2 22 Tf 0.04 0.28 0.30 rg 1 0 0 1 48 800 Tm (SALLQA) Tj ET'];
-    for (const [text, size, bold] of lines) {
-        if (!text) { y -= Number(size); continue; }
-        if (y < 48) break;
-        commands.push(`BT /${bold ? 'F2' : 'F1'} ${size} Tf 0.08 0.14 0.16 rg 1 0 0 1 48 ${y} Tm ${escapePdf(text)} Tj ET`);
-        y -= Number(size) + (bold ? 9 : 7);
+    const reportWindow = window.open('', '_blank');
+    if (!reportWindow) {
+        appendMessage('assistant', 'El navegador bloqueó el informe. Permite ventanas emergentes para esta página y vuelve a pulsar “Informe PDF”.');
+        return;
     }
-    commands.push('0.2 0.55 0.52 RG 1 w 48 38 m 547 38 l S');
-    commands.push(`BT /F1 8 Tf 0.25 0.32 0.34 rg 1 0 0 1 48 24 Tm ${escapePdf('SALLQA · Exploración informativa · No reemplaza una fuente meteorológica operativa')} Tj ET`);
-    const stream = commands.join('\n');
-    const streamBytes = new TextEncoder().encode(stream);
-    const objects = [
-        '<< /Type /Catalog /Pages 2 0 R >>',
-        '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>',
-        '<< /Type /Font /Subtype /Type0 /BaseFont /STSong-Light /Encoding /UniGB-UCS2-H /DescendantFonts [7 0 R] >>',
-        '<< /Type /Font /Subtype /Type0 /BaseFont /STSong-Light /Encoding /UniGB-UCS2-H /DescendantFonts [7 0 R] >>',
-        `<< /Length ${streamBytes.length} >>\nstream\n${stream}\nendstream`,
-        '<< /Type /Font /Subtype /CIDFontType0 /BaseFont /STSong-Light /CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 2 >> >>',
-    ];
-    const chunks = [new TextEncoder().encode('%PDF-1.4\n')];
-    const offsets = [0];
-    let byteOffset = chunks[0].length;
-    objects.forEach((object, index) => {
-        offsets.push(byteOffset);
-        const chunk = new TextEncoder().encode(`${index + 1} 0 obj\n${object}\nendobj\n`);
-        chunks.push(chunk);
-        byteOffset += chunk.length;
-    });
-    const xref = byteOffset;
-    const index = [`xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`];
-    offsets.slice(1).forEach((offset) => { index.push(`${String(offset).padStart(10, '0')} 00000 n \n`); });
-    index.push(`trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
-    chunks.push(new TextEncoder().encode(index.join('')));
-    download(new Blob(chunks, { type: 'application/pdf' }));
+    reportWindow.opener = null;
+
+    const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[character]);
+    const image = (activeView === '3d' ? dom.canvas3d : dom.canvas2d).toDataURL('image/png');
+    const modelName = escapeHtml(state.latestResponse.model?.name ?? 'SALLQA');
+    const modelVersion = escapeHtml(state.latestResponse.model?.version ?? '');
+    const metricCard = (label, summary, unit) => `<article class="metric"><span>${label}</span><strong>${summary.mean.toFixed(1)} ${unit}</strong><small>mín. ${summary.min.toFixed(1)} · máx. ${summary.max.toFixed(1)}</small></article>`;
+    const selectedCell = cell ? `<section class="selected"><h2>Celda seleccionada</h2><p>Fila ${state.row}, columna ${state.col}${gridMetadata?.latitudes?.[state.row] != null ? ` · ${gridMetadata.latitudes[state.row].toFixed(3)}°, ${gridMetadata.longitudes[state.col].toFixed(3)}° · ${gridMetadata.elevation_m[state.row][state.col].toFixed(0)} m s. n. m.` : ''}</p><p><b>${(cell.T - 273.15).toFixed(1)} °C</b> temperatura · <b>${cell.RH.toFixed(1)} %</b> humedad · <b>${Math.hypot(cell.U, cell.V).toFixed(1)} m/s</b> viento</p></section>` : '';
+    const scopeText = selectedOnly
+        ? 'Lectura de una celda de la malla. Estos valores no describen toda la Cordillera Blanca.'
+        : 'Resumen estadístico de las 2,450 celdas de la malla de estimación (~3 km).';
+    const title = `SALLQA — Informe ${state.date.replaceAll('-', '')}_${state.hour}UTC`;
+    const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>
+        @page{size:A4;margin:15mm}*{box-sizing:border-box}body{margin:0;background:#fff;color:#172d30;font:11pt/1.5 Arial,Helvetica,sans-serif}.report{max-width:180mm;margin:0 auto}.hero{background:#123e45;color:#fff;padding:22px 26px;border-radius:14px}.brand{font-size:12px;font-weight:700;letter-spacing:.18em;color:#8be0ce}.hero h1{font-size:26px;line-height:1.15;margin:10px 0 6px}.hero p{margin:0;color:#d9eeeb}.meta{display:flex;justify-content:space-between;gap:16px;padding:13px 2px;border-bottom:1px solid #dce5e1;color:#52696a;font-size:9.5pt}.notice{margin:16px 0;padding:12px 15px;border-radius:9px;background:#fff4df;border-left:4px solid #d88a35;color:#694a22}.section-title{font-size:15px;margin:20px 0 10px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metric{padding:14px;border:1px solid #dce5e1;border-radius:10px;background:#f5f7f3}.metric span,.metric small{display:block;color:#587071}.metric strong{display:block;font-size:18px;margin:4px 0}.visual{margin:14px 0 4px;border:1px solid #dce5e1;border-radius:10px;overflow:hidden;text-align:center}.visual img{display:block;width:100%;height:260px;object-fit:contain;background:#f4f6f2}.visual figcaption{padding:7px;color:#587071;font-size:9pt}.selected{padding:13px 16px;border-left:4px solid #168d83;background:#eef6f2;border-radius:5px}.selected h2{margin:0 0 6px;font-size:14px}.selected p{margin:4px 0}.guidance{margin-top:15px}.guidance li{margin:5px 0}.footer{margin-top:24px;padding-top:10px;border-top:1px solid #dce5e1;color:#607577;font-size:8.5pt}.actions{margin:18px 0;text-align:center}.actions button{padding:10px 18px;border:0;border-radius:8px;background:#087f78;color:white;font-weight:700;font-size:11pt;cursor:pointer}@media print{.actions{display:none}.hero,.notice,.selected,.metric{-webkit-print-color-adjust:exact;print-color-adjust:exact}.visual img{height:230px}}
+        </style></head><body><main class="report"><header class="hero"><div class="brand">SALLQA · CORDILLERA BLANCA</div><h1>Informe de exploración climática</h1><p>Una lectura clara de la estimación para Áncash</p></header><div class="meta"><span>${escapeHtml(localDate)} · hora Perú (UTC−5)</span><span>${escapeHtml(state.date)} · ${escapeHtml(state.hour)}:00 UTC</span></div><div class="notice"><b>Exploración histórica:</b> datos del periodo de evaluación 2024. No es un pronóstico en tiempo real ni una alerta.</div><h2 class="section-title">Resumen de ${selectedOnly ? 'la celda consultada' : 'la zona modelada'}</h2><p>${scopeText}</p><div class="metrics">${metricCard('Temperatura', stats.temp, '°C')}${metricCard('Humedad relativa', stats.rh, '%')}${metricCard('Viento resultante', stats.wind, 'm/s')}</div>${selectedCell}<figure class="visual"><img src="${image}" alt="Visualización de ${activeVariable === 'T' ? 'temperatura' : activeVariable === 'RH' ? 'humedad' : 'viento'} sobre la malla de la Cordillera Blanca"><figcaption>${activeView === '3d' ? (gridMetadata ? 'Vista 3D con relieve del DEM.' : 'Superficie 3D de la variable; el relieve real no está disponible.') : 'Vista de la variable estimada sobre la grilla 70 × 35.'}</figcaption></figure><h2 class="section-title">Cómo usar esta información</h2><ul class="guidance"><li>Compara las diferencias entre celdas para identificar zonas que merecen observación.</li><li>Confirma cualquier decisión operativa con estaciones, observaciones locales y asesoría técnica.</li><li>La grilla representa celdas del modelo de aproximadamente 3 km; no identifica parcelas ni usa umbrales validados por cultivo.</li></ul><footer class="footer">Modelo ${modelName} ${modelVersion} · Downscaling GFS → WRF 3 km · Proyecto de investigación IA-PUCP. Este material es informativo y no reemplaza mediciones meteorológicas locales.</footer><div class="actions"><button onclick="window.print()">Imprimir o guardar como PDF</button></div></main></body></html>`;
+    reportWindow.document.open();
+    reportWindow.document.write(html);
+    reportWindow.document.close();
+    reportWindow.setTimeout(() => reportWindow.print(), 450);
 }
 
 function setActiveView(view) {
@@ -608,16 +548,25 @@ function setActiveView(view) {
     dom.btnView3d.classList.toggle('is-active', is3d);
     dom.btnView2d.setAttribute('aria-pressed', String(!is3d));
     dom.btnView3d.setAttribute('aria-pressed', String(is3d));
-    dom.mapTitle.textContent = is3d ? 'Relieve 3D · modelo digital de elevación' : 'Grilla de estimaciones';
+    const hasTerrain = Boolean(gridMetadata);
+    dom.mapTitle.textContent = is3d
+        ? (hasTerrain ? 'Relieve 3D · terreno real' : 'Superficie 3D · campo estimado')
+        : 'Grilla de estimaciones';
     dom.mapHint.textContent = is3d
-        ? 'Relieve real de la zona · arrastra para girar, rueda para acercar'
+        ? (hasTerrain
+            ? 'Altura = relieve del DEM · arrastra para girar, rueda para acercar'
+            : 'Altura = valor de la variable · sin DEM · arrastra para girar, rueda para acercar')
         : 'Selecciona una celda para explorarla';
     dom.btnToggleWind.disabled = is3d;
     dom.legendTitle.textContent = is3d
-        ? `${dom.legendTitle.textContent.replace(' · relieve real', '')} · relieve real`
-        : dom.legendTitle.textContent.replace(' · relieve real', '');
-    if (is3d && !terrain3d && gridMetadata) {
+        ? `${dom.legendTitle.textContent.replace(/ · (relieve real|superficie 3D)$/, '')} · ${hasTerrain ? 'relieve real' : 'superficie 3D'}`
+        : dom.legendTitle.textContent.replace(/ · (relieve real|superficie 3D)$/, '');
+    dom.canvas3d.setAttribute('aria-label', hasTerrain
+        ? 'Relieve 3D con elevación del modelo digital del terreno. Arrastra para girar y usa la rueda para acercar.'
+        : 'Superficie 3D del campo estimado. La altura representa el valor de la variable, no la elevación del terreno.');
+    if (is3d && !terrain3d) {
         terrain3d = new CordilleraTerrain3D(dom.canvas3d, gridMetadata, state.theme, (row, col) => syncCellSelection(row, col, true));
+        terrain3d.setVariable(activeVariable);
         if (state.latestResponse) terrain3d.updatePredictions(state.latestResponse.predictions);
     }
     if (terrain3d && is3d) terrain3d.resize();
@@ -733,10 +682,6 @@ function init() {
     });
     dom.btnView2d.addEventListener('click', () => setActiveView('2d'));
     dom.btnView3d.addEventListener('click', () => {
-        if (!gridMetadata) {
-            appendMessage('assistant', 'El relieve real todavía no está disponible. Verifica que los artefactos del modelo estén montados en Docker.');
-            return;
-        }
         try {
             setActiveView('3d');
         } catch (error) {
@@ -779,24 +724,29 @@ function init() {
 
     // Arranque inicial
     refreshHealth();
-    Promise.all([fetchModelMetadata(), fetchGridMetadata()])
-        .then(([meta, grid]) => {
-            gridMetadata = grid;
-            syncGridLocation();
+    Promise.allSettled([fetchModelMetadata(), fetchGridMetadata()]).then(([modelResult, gridResult]) => {
+        if (modelResult.status === 'fulfilled') {
+            const meta = modelResult.value;
             if (meta?.available_from) {
                 dom.inputDate.min = meta.available_from.slice(0, 10);
                 dom.inputDate.max = meta.available_to.slice(0, 10);
             }
             if (meta?.name && meta?.version) {
                 dom.modelBadge.textContent = `${meta.grid?.rows ?? 70}×${meta.grid?.cols ?? 35} · v${meta.version}`;
-                dom.modelSubtitle.textContent = `Estimación histórica · Cordillera Blanca, Áncash`;
+                dom.modelSubtitle.textContent = 'Estimación histórica · Cordillera Blanca, Áncash';
             }
-        })
-        .catch(() => {
-            dom.inspectorElev.textContent = 'Relieve y coordenadas no disponibles';
-            dom.btnView3d.disabled = true;
-            dom.btnView3d.title = 'El modelo debe tener el archivo static.npz';
-        });
+        }
+        if (gridResult.status === 'fulfilled') {
+            gridMetadata = gridResult.value;
+            if (terrain3d && !terrain3d.hasTerrain) terrain3d.updateTerrainMetadata(gridMetadata);
+            if (activeView === '3d') setActiveView('3d');
+        } else {
+            gridMetadata = null;
+            dom.inspectorElev.textContent = 'DEM no disponible · vista 3D usa la variable estimada';
+            dom.btnView3d.title = 'Ver superficie 3D de la variable estimada (sin relieve real)';
+        }
+        syncGridLocation();
+    });
 
     // Cargar malla inicial
     updateLegend('T');
