@@ -125,7 +125,13 @@ function calculateNormals(positions, indices) {
 export class CordilleraTerrain3D {
     constructor(canvas, metadata, theme, onCellSelect) {
         this.canvas = canvas;
-        this.metadata = metadata;
+        this.hasTerrain = Boolean(
+            metadata?.latitudes?.length === ROWS
+            && metadata?.longitudes?.length === COLS
+            && metadata?.elevation_m?.length === ROWS
+            && metadata.elevation_m.every((row) => row?.length === COLS && row.every(Number.isFinite))
+        );
+        this.metadata = this.hasTerrain ? metadata : null;
         this.theme = theme;
         this.onCellSelect = onCellSelect;
         this.gridData = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
@@ -164,32 +170,31 @@ export class CordilleraTerrain3D {
     }
 
     _createMesh() {
-        const latitudes = this.metadata.latitudes;
-        const longitudes = this.metadata.longitudes;
-        const elevations = this.metadata.elevation_m;
-        if (latitudes?.length !== ROWS || longitudes?.length !== COLS || elevations?.length !== ROWS || elevations.some((row) => row.length !== COLS)) {
-            throw new Error('El API devolvió una forma de grilla distinta a 70 × 35');
-        }
-        const meanLatitude = (latitudes[0] + latitudes.at(-1)) / 2;
-        const xScale = Math.cos((meanLatitude * Math.PI) / 180);
         this.positions = new Float32Array(ROWS * COLS * 3);
         let minimum = Infinity;
         let maximum = -Infinity;
-        for (const rowValues of elevations) {
-            for (const value of rowValues) {
-                if (!Number.isFinite(value)) throw new Error('El DEM contiene elevaciones no válidas');
-                minimum = Math.min(minimum, value);
-                maximum = Math.max(maximum, value);
+        if (this.hasTerrain) {
+            for (const rowValues of this.metadata.elevation_m) {
+                for (const value of rowValues) {
+                    minimum = Math.min(minimum, value);
+                    maximum = Math.max(maximum, value);
+                }
             }
         }
-        this.minElevation = minimum;
-        this.maxElevation = maximum;
+        this.minElevation = this.hasTerrain ? minimum : 0;
+        this.maxElevation = this.hasTerrain ? maximum : 1;
         for (let row = 0; row < ROWS; row += 1) {
             for (let col = 0; col < COLS; col += 1) {
                 const index = (row * COLS + col) * 3;
-                const x = (longitudes[col] - longitudes[17]) * 111 * xScale;
-                const z = (latitudes[row] - latitudes[35]) * 111;
-                const y = ((elevations[row][col] - minimum) / Math.max(1, maximum - minimum)) * 10;
+                const x = this.hasTerrain
+                    ? (this.metadata.longitudes[col] - this.metadata.longitudes[17]) * 111 * Math.cos((((this.metadata.latitudes[0] + this.metadata.latitudes.at(-1)) / 2) * Math.PI) / 180)
+                    : (col - 17) * 3;
+                const z = this.hasTerrain
+                    ? (this.metadata.latitudes[row] - this.metadata.latitudes[35]) * 111
+                    : (row - 35) * 3;
+                const y = this.hasTerrain
+                    ? ((this.metadata.elevation_m[row][col] - minimum) / Math.max(1, maximum - minimum)) * 10
+                    : 0;
                 this.positions.set([x, y, z], index);
             }
         }
@@ -232,14 +237,26 @@ export class CordilleraTerrain3D {
                 const offset = (row * COLS + col) * 3;
                 const selectedOffset = row * COLS + col;
                 this.selectedValues[selectedOffset] = row === this.selected.row && col === this.selected.col ? 1 : 0;
-                const elevation = this.metadata.elevation_m[row][col];
                 let color = [0.18, 0.38, 0.39];
-                if (cell) color = mixColor(config.palette, (config.value(cell) - config.min) / (config.max - config.min));
-                const heightAccent = 0.9 + 0.1 * ((elevation - this.minElevation) / Math.max(1, this.maxElevation - this.minElevation));
+                if (cell) {
+                    const normalized = (config.value(cell) - config.min) / (config.max - config.min);
+                    color = mixColor(config.palette, normalized);
+                    if (!this.hasTerrain) this.positions[offset + 1] = normalized * 11;
+                }
+                const heightAccent = this.hasTerrain
+                    ? 0.9 + 0.1 * ((this.metadata.elevation_m[row][col] - this.minElevation) / Math.max(1, this.maxElevation - this.minElevation))
+                    : 1;
                 this.colors.set(color.map((channel) => channel * heightAccent), offset);
             }
         }
 
+        if (!this.hasTerrain && this.positionBuffer && this.normalBuffer) {
+            this.normals = calculateNormals(this.positions, this.indices);
+            this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.positionBuffer);
+            this.gl.bufferSubData(this.gl.ARRAY_BUFFER, 0, this.positions);
+            this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.normalBuffer);
+            this.gl.bufferSubData(this.gl.ARRAY_BUFFER, 0, this.normals);
+        }
         this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.colorBuffer);
         this.gl.bufferSubData(this.gl.ARRAY_BUFFER, 0, this.colors);
         this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.selectedBuffer);
@@ -308,8 +325,31 @@ export class CordilleraTerrain3D {
         this._updateColors();
     }
 
+    updateTerrainMetadata(metadata) {
+        const valid = Boolean(
+            metadata?.latitudes?.length === ROWS
+            && metadata?.longitudes?.length === COLS
+            && metadata?.elevation_m?.length === ROWS
+            && metadata.elevation_m.every((row) => row?.length === COLS && row.every(Number.isFinite))
+        );
+        if (!valid) return;
+        for (const buffer of [this.positionBuffer, this.normalBuffer, this.colorBuffer, this.selectedBuffer, this.indexBuffer]) {
+            this.gl.deleteBuffer(buffer);
+        }
+        this.metadata = metadata;
+        this.hasTerrain = true;
+        this._createMesh();
+        this.updatePredictions(this.gridData.flat().filter(Boolean));
+    }
+
     setVariable(variable) {
         if (CONFIG[variable]) { this.variable = variable; this._updateColors(); }
+    }
+
+    destroy() {
+        if (this.frame) cancelAnimationFrame(this.frame);
+        this.resizeObserver?.disconnect();
+        this.gl?.getExtension('WEBGL_lose_context')?.loseContext();
     }
 
     setTheme(theme) { this.theme = theme; }
