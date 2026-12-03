@@ -416,6 +416,14 @@ function appendMessage(role, text, toolCalls = []) {
     const wrapper = document.createElement('div');
     wrapper.className = `msg msg--${role}`;
 
+    if (role === 'assistant') {
+        const avatar = document.createElement('span');
+        avatar.className = 'assistant-avatar';
+        avatar.setAttribute('aria-hidden', 'true');
+        avatar.innerHTML = '<svg viewBox="0 0 32 32" focusable="false"><path d="M4 24 12 12l4 6 4-7 8 13H4Z" fill="currentColor"/><path d="m24 5 .9 2.4L27 8.5l-2.1.9L24 12l-.9-2.6-2.1-.9 2.1-1.1L24 5Z" fill="#ffe29a"/></svg>';
+        wrapper.appendChild(avatar);
+    }
+
     const bubble = document.createElement('div');
     bubble.className = 'msg__bubble';
     if (role === 'assistant') renderChatMarkdown(bubble, text);
@@ -447,6 +455,11 @@ async function handleChatSubmit(rawPrompt) {
 
     const typing = document.createElement('div');
     typing.className = 'msg msg--assistant';
+    const typingAvatar = document.createElement('span');
+    typingAvatar.className = 'assistant-avatar';
+    typingAvatar.setAttribute('aria-hidden', 'true');
+    typingAvatar.innerHTML = '<svg viewBox="0 0 32 32" focusable="false"><path d="M4 24 12 12l4 6 4-7 8 13H4Z" fill="currentColor"/><path d="m24 5 .9 2.4L27 8.5l-2.1.9L24 12l-.9-2.6-2.1-.9 2.1-1.1L24 5Z" fill="#ffe29a"/></svg>';
+    typing.appendChild(typingAvatar);
     const typingBubble = document.createElement('div');
     typingBubble.className = 'msg__bubble msg__bubble--typing';
     typingBubble.innerHTML = '<span></span><span></span><span></span><span class="sr-only">Preparando una respuesta clara…</span>';
