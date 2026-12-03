@@ -61,6 +61,14 @@ export async function fetchModelMetadata() {
     return response.json();
 }
 
+export async function fetchGridMetadata() {
+    const response = await fetch(`${MODEL_BASE}/v1/grid`);
+    if (!response.ok) {
+        throw new Error(await extractErrorDetail(response, 'Error al cargar el relieve de la zona'));
+    }
+    return response.json();
+}
+
 export async function createPrediction({ validTimeIso, cells = null }) {
     const payload = { valid_times: [validTimeIso] };
     if (Array.isArray(cells) && cells.length > 0) {
