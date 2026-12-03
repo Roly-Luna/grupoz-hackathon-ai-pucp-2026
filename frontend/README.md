@@ -1,45 +1,50 @@
-# Frontend · CORDILLERA (Downscaling 3 km & Agente Climático)
+# SALLQA · explorador de microclima andino
 
-Interfaz web construida en **HTML5, CSS3 (tema claro y oscuro) y JavaScript (ES Modules + Three.js)** que conecta los microservicios FastAPI (`model-api` en `:8000` y `agent-api` en `:8001`) y su persistencia en **Supabase PostgreSQL**.
+Interfaz web para explorar las estimaciones del modelo de downscaling de la Cordillera Blanca. La pantalla principal presenta la salida como una grilla WRF de 70 × 35 celdas: temperatura, humedad relativa o velocidad del viento.
 
-## Estructura de la carpeta `frontend/`
+## Alcance de la vista
+
+- La fila 0 corresponde al sur; la fila 69, al norte. La columna 0 está al oeste.
+- Cada celda muestra una estimación del modelo. La selección funciona con mouse, pantalla táctil y flechas del teclado.
+- Temperatura se expresa en °C, humedad relativa en porcentaje y viento en m/s.
+- La API actual entrega índices de fila y columna, pero no devuelve coordenadas, límites geográficos ni el DEM. La interfaz evita dibujar pines o altitudes inventados y no presenta la grilla como un mapa de parcelas.
+- La rama actual usa el conjunto histórico de evaluación de 2024. La aplicación no es un pronóstico en tiempo real ni emite alertas agrícolas. El modo de simulación muestra datos sintéticos solo para revisar la interfaz.
+
+Para mostrar un mapa geográfico real será necesario exponer desde el backend latitud, longitud y elevación de cada celda mediante los campos estáticos del modelo (`static.npz`). Después se podrá superponer la grilla a un mapa base o construir una vista 3D fiel al relieve.
+
+## Estructura
 
 ```text
 frontend/
-├── Dockerfile        # Imagen ligera nginx:1.27-alpine con HEALTHCHECK (/health)
-├── nginx.conf        # Servidor estático + Proxy inverso (/api/model/* y /api/agent/*)
-├── index.html        # Interfaz principal con visualización 3D, tema claro/oscuro y copiloto IA
+├── Dockerfile
+├── nginx.conf
+├── index.html            # Interfaz accesible en español
 ├── css/
-│   └── styles.css    # Tokens visuales para tema claro y tema oscuro
-├── js/
-│   ├── api.js        # Cliente HTTP hacia FastAPI + modo respaldo opcional
-│   ├── terrain3d.js  # Renderizado 3D interactivo de la malla WRF (70 × 35) y vectores U/V
-│   └── app.js        # Lógica de estado, historial de Supabase y cambio de tema
-└── README.md
+│   └── styles.css        # Tema claro/oscuro y diseño adaptable
+└── js/
+    ├── api.js            # Cliente HTTP para las APIs
+    ├── terrain3d.js      # Explorador Canvas 2D de la grilla WRF
+    └── app.js             # Estado, formulario, historial, chat y accesibilidad
 ```
 
-## Conexión con las APIs y Supabase
+## APIs
 
-Nginx actúa como *reverse proxy* en el puerto `8080` dentro de la red `backend` de `docker/docker-compose.yaml`:
+Nginx enruta las peticiones desde `/api/model/*` y `/api/agent/*` hacia los microservicios FastAPI:
 
-| Ruta en Frontend | Destino Interno Docker | Función |
-| :--- | :--- | :--- |
-| `GET /api/model/health` | `http://model-api:8000/health` | Verifica disponibilidad del modelo y conexión a Supabase |
-| `GET /api/model/v1/model` | `http://model-api:8000/v1/model` | Obtiene rango de fechas válidas y metadata del modelo |
-| `POST /api/model/v1/predictions` | `http://model-api:8000/v1/predictions` | Ejecuta el blend (6 U-Net + Ridge), persiste en Supabase y renderiza la malla `70 × 35` |
-| `GET /api/model/v1/predictions/{id}` | `http://model-api:8000/v1/predictions/{id}` | Recupera predicciones previas guardadas en `prediction_requests` |
-| `POST /api/agent/v1/chat` | `http://agent-api:8001/v1/chat` | Envía consultas al agente LangGraph con memoria persistente (`thread_id`) en Supabase |
+| Ruta | Función |
+| --- | --- |
+| `GET /api/model/health` | Estado del modelo y la base de datos |
+| `GET /api/model/v1/model` | Versión del modelo y rango de fechas disponible |
+| `POST /api/model/v1/predictions` | Calcula y guarda la estimación solicitada |
+| `GET /api/model/v1/predictions/{id}` | Recupera una estimación guardada |
+| `POST /api/agent/v1/chat` | Envía una consulta al asistente climático |
 
-## Comandos para ejecutar
+## Ejecutar
 
 Desde la raíz del repositorio:
 
 ```bash
-# Levantar todo el stack (Model API + Agent API + Frontend)
 docker compose -f docker/docker-compose.yaml up --build -d
-
-# Reconstruir únicamente el contenedor frontend tras editar HTML/CSS/JS
-docker compose -f docker/docker-compose.yaml up --build -d --no-deps frontend
 ```
 
-Abrir en el navegador: **http://localhost:8080**
+Abrir <http://localhost:8080>.

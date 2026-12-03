@@ -6,7 +6,7 @@ import {
     getPredictionById,
     sendChatMessage,
 } from './api.js';
-import { CordilleraTerrain3D } from './terrain3d.js';
+import { CordilleraGridMap } from './terrain3d.js';
 
 const THEME_KEY = 'cordillera-theme';
 
@@ -39,6 +39,8 @@ const dom = {
     errorMessage: document.getElementById('error-message'),
     btnRetry: document.getElementById('btn-retry'),
     btnDemoFallback: document.getElementById('btn-demo-fallback'),
+    dataModeTitle: document.getElementById('data-mode-title'),
+    dataModeDetail: document.getElementById('data-mode-detail'),
 
     presetLocation: document.getElementById('preset-location'),
     inputRow: document.getElementById('input-row'),
@@ -154,17 +156,17 @@ function syncDateHourFromInputs() {
     dom.submissionId.textContent = buildSubmissionId();
 }
 
-function syncCellSelection(row, col, from3D = false) {
+function syncCellSelection(row, col, fromMap = false) {
     state.row = Math.max(0, Math.min(69, Number(row) || 0));
     state.col = Math.max(0, Math.min(34, Number(col) || 0));
     dom.inputRow.value = state.row;
     dom.inputCol.value = state.col;
 
     dom.submissionId.textContent = buildSubmissionId();
-    dom.inspectorCoords.textContent = `Fila ${state.row}, Col ${state.col}`;
+    dom.inspectorCoords.textContent = `Fila ${state.row}, columna ${state.col}`;
     if (terrain) {
-        dom.inspectorElev.textContent = `Altitud ref.: ${terrain.getElevation(state.row, state.col).toLocaleString('es-PE')} m`;
-        if (!from3D) terrain.selectCell(state.row, state.col);
+        dom.inspectorElev.textContent = 'Malla del modelo · sin coordenadas geográficas';
+        if (!fromMap) terrain.selectCell(state.row, state.col);
     }
 
     const cell = state.cellMap.get(`${state.row}_${state.col}`);
@@ -173,21 +175,9 @@ function syncCellSelection(row, col, from3D = false) {
     }
 }
 
-function evaluateRisk(tempC, windKmh, rh, role) {
-    if (role === 'montanista') {
-        if (tempC <= -2.0 || windKmh >= 35) return { level: 'danger', label: 'Frío / Viento Extremo' };
-        if (tempC <= 2.0 || windKmh >= 22) return { level: 'warn', label: 'Precaución en Altura' };
-        return { level: 'ok', label: 'Ventana Estable' };
-    }
-    if (role === 'defensa') {
-        if (tempC <= 0.0 || windKmh >= 40 || rh >= 95) return { level: 'danger', label: 'Riesgo Severo' };
-        if (tempC <= 3.5 || windKmh >= 25) return { level: 'warn', label: 'Vigilancia Activa' };
-        return { level: 'ok', label: 'Condición Estable' };
-    }
-    // agricultor
-    if (tempC <= 2.0) return { level: 'danger', label: 'Alerta de Helada' };
-    if (tempC <= 5.0 || windKmh >= 25) return { level: 'warn', label: 'Precaución Agrícola' };
-    return { level: 'ok', label: 'Condición Estable' };
+function evaluateRisk() {
+    // No se emiten alertas agrícolas: faltan validación local y umbrales por cultivo.
+    return { level: 'info', label: 'Estimación · no es alerta' };
 }
 
 function renderCellKPIs(cell) {
@@ -202,7 +192,7 @@ function renderCellKPIs(cell) {
     dom.kpiWindDir.textContent = `Dir: ${windDirectionLabel(cell.U, cell.V)} (${windMs.toFixed(1)} m/s)`;
     dom.kpiUv.textContent = `${cell.U.toFixed(2)} / ${cell.V.toFixed(2)}`;
 
-    const risk = evaluateRisk(tempC, windKmh, cell.RH, state.role);
+    const risk = evaluateRisk();
     dom.riskBadge.className = `risk-badge risk-badge--${risk.level}`;
     dom.riskBadge.textContent = risk.label;
 }
@@ -214,7 +204,10 @@ function renderHistory() {
     for (const item of state.history) {
         const li = document.createElement('li');
         li.className = 'history-item';
-        li.title = 'Clic para recuperar esta predicción desde Supabase (GET /v1/predictions/{id})';
+        li.tabIndex = 0;
+        li.setAttribute('role', 'button');
+        li.setAttribute('aria-label', `Abrir exploración del ${item.stamp}`);
+        li.title = 'Abrir esta exploración guardada';
 
         const code = document.createElement('code');
         code.textContent = `${item.id.slice(0, 8)}…`;
@@ -222,7 +215,14 @@ function renderHistory() {
         label.textContent = `${item.stamp} (${item.count} celdas)`;
 
         li.append(code, label);
-        li.addEventListener('click', () => loadSavedPrediction(item.id));
+        const openItem = () => loadSavedPrediction(item.id);
+        li.addEventListener('click', openItem);
+        li.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                openItem();
+            }
+        });
         dom.historyList.appendChild(li);
     }
 }
@@ -256,7 +256,7 @@ function applyPredictionResponse(data, recordInHistory = true) {
         dom.inputHour.value = state.hour;
     }
 
-    if (terrain && data.predictions.length > 1) {
+    if (terrain) {
         terrain.updatePredictions(data.predictions);
     }
 
@@ -302,7 +302,7 @@ async function runPredictionRequest(event) {
         applyPredictionResponse(data, true);
         dom.errorBanner.classList.add('is-hidden');
     } catch (err) {
-        dom.errorTitle.textContent = 'Error en inferencia';
+        dom.errorTitle.textContent = 'No se pudo generar la estimación';
         dom.errorMessage.textContent = err.message;
         dom.errorBanner.classList.remove('is-hidden');
     } finally {
@@ -338,7 +338,7 @@ async function handleChatSubmit(rawPrompt) {
     if (!cleanText) return;
 
     const subId = buildSubmissionId();
-    const contextualPrompt = `[Contexto UI: Perfil=${state.role}, Celda=${subId}] ${cleanText}`;
+    const contextualPrompt = `[Contexto UI: Perfil=${state.role}, Celda=${subId}. Los datos son estimaciones históricas del periodo julio-agosto de 2024; no son alertas ni recomendaciones agrícolas.] ${cleanText}`;
 
     appendMessage('user', cleanText);
     dom.chatInput.value = '';
@@ -391,28 +391,21 @@ function updateLegend(mode) {
             min: '-4 °C',
             mid: '10 °C',
             max: '24 °C',
-            gradient: 'linear-gradient(90deg, #1d4e89 0%, #3caea3 35%, #f6d55c 70%, #c85a32 100%)',
+            gradient: 'linear-gradient(90deg, #0f2b52 0%, #20709e 25%, #3bb8be 50%, #f0d271 75%, #e07746 100%)',
         },
         RH: {
             title: 'Humedad Relativa (%)',
             min: '0 %',
             mid: '50 %',
             max: '100 %',
-            gradient: 'linear-gradient(90deg, #d7bd8e 0%, #52b7b1 50%, #206196 100%)',
+            gradient: 'linear-gradient(90deg, #efe1c1 0%, #97d3cb 38%, #409eb7 68%, #265b91 100%)',
         },
         WIND: {
             title: 'Velocidad del Viento (m/s)',
             min: '0 m/s',
             mid: '6 m/s',
             max: '12 m/s',
-            gradient: 'linear-gradient(90deg, #1d4e89 0%, #3caea3 35%, #f6d55c 70%, #c85a32 100%)',
-        },
-        DEM: {
-            title: 'Elevación Referencial (m)',
-            min: '180 m',
-            mid: '2,950 m',
-            max: '5,782 m',
-            gradient: 'linear-gradient(90deg, #387057 0%, #737370 55%, #ebf5fa 100%)',
+            gradient: 'linear-gradient(90deg, #e0ece2 0%, #64c5b7 38%, #3681ad 70%, #6e5baa 100%)',
         },
     };
     const cfg = legends[mode] || legends.T;
@@ -427,14 +420,14 @@ function init() {
     applyTheme(state.theme);
 
     try {
-        terrain = new CordilleraTerrain3D(
+        terrain = new CordilleraGridMap(
             document.getElementById('terrain-canvas'),
             (r, c) => syncCellSelection(r, c, true),
             state.theme
         );
     } catch {
-        dom.inspectorCoords.textContent = `Fila ${state.row}, Col ${state.col}`;
-        dom.inspectorElev.textContent = 'Vista 3D no disponible';
+        dom.inspectorCoords.textContent = `Fila ${state.row}, columna ${state.col}`;
+        dom.inspectorElev.textContent = 'Vista de malla no disponible';
     }
 
     dom.threadLabel.textContent = `Hilo: ${state.threadId}`;
@@ -471,11 +464,15 @@ function init() {
     dom.predictionForm.addEventListener('submit', runPredictionRequest);
     dom.btnExportCsv.addEventListener('click', exportSubmissionCsv);
 
-    // Controles de variable 3D
+    // Selector de variable meteorológica
     document.querySelectorAll('.seg-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-            document.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('is-active'));
+            document.querySelectorAll('.seg-btn').forEach((button) => {
+                button.classList.remove('is-active');
+                button.setAttribute('aria-pressed', 'false');
+            });
             btn.classList.add('is-active');
+            btn.setAttribute('aria-pressed', 'true');
             const mode = btn.dataset.var;
             if (terrain) terrain.setVariable(mode);
             updateLegend(mode);
@@ -485,7 +482,7 @@ function init() {
     dom.btnToggleVectors.addEventListener('click', () => {
         if (!terrain) return;
         const visible = terrain.toggleVectors();
-        dom.btnToggleVectors.textContent = `Vectores: ${visible ? 'ON' : 'OFF'}`;
+        dom.btnToggleVectors.textContent = `Viento: ${visible ? 'ON' : 'OFF'}`;
     });
 
     dom.btnResetCamera.addEventListener('click', () => {
@@ -513,6 +510,8 @@ function init() {
     dom.btnRetry.addEventListener('click', refreshHealth);
     dom.btnDemoFallback.addEventListener('click', () => {
         state.demoMode = true;
+        dom.dataModeTitle.textContent = 'Modo de demostración';
+        dom.dataModeDetail.textContent = 'Valores sintéticos para mostrar la interfaz · no son datos observados ni un pronóstico.';
         dom.errorBanner.classList.add('is-hidden');
         runPredictionRequest();
     });
@@ -530,7 +529,7 @@ function init() {
             }
             if (meta?.name && meta?.version) {
                 dom.modelBadge.textContent = `${meta.grid?.rows ?? 70}×${meta.grid?.cols ?? 35} · v${meta.version}`;
-                dom.modelSubtitle.textContent = `${meta.name} · Cordillera Blanca, Áncash`;
+                dom.modelSubtitle.textContent = `Estimación histórica · Cordillera Blanca, Áncash`;
             }
         })
         .catch(() => {});

@@ -1,332 +1,288 @@
 /**
- * Visualizador 3D de la malla WRF (70 filas Sur-Norte × 35 columnas Oeste-Este)
- * sobre una superficie topográfica referencial de la Cordillera Blanca.
+ * Explorador accesible de la malla WRF 70 × 35.
+ *
+ * La API entrega valores por fila y columna, pero todavía no incluye límites
+ * geográficos ni el DEM. Por eso este componente dibuja la grilla de predicción
+ * y no la presenta como un mapa geográfico ni inventa coordenadas o elevaciones.
  */
 
 const ROWS = 70;
 const COLS = 35;
 
-export class CordilleraTerrain3D {
+const VARIABLE_CONFIG = {
+    T: {
+        label: 'Temperatura',
+        min: -4,
+        max: 24,
+        value: (cell) => cell.T - 273.15,
+        palette: [
+            [15, 43, 82],
+            [32, 112, 158],
+            [59, 184, 190],
+            [240, 210, 113],
+            [224, 119, 70],
+        ],
+    },
+    RH: {
+        label: 'Humedad relativa',
+        min: 0,
+        max: 100,
+        value: (cell) => cell.RH,
+        palette: [
+            [239, 225, 193],
+            [151, 211, 203],
+            [64, 158, 183],
+            [38, 91, 145],
+        ],
+    },
+    WIND: {
+        label: 'Velocidad del viento',
+        min: 0,
+        max: 12,
+        value: (cell) => Math.hypot(cell.U, cell.V),
+        palette: [
+            [224, 236, 226],
+            [100, 197, 183],
+            [54, 129, 173],
+            [110, 91, 170],
+        ],
+    },
+};
+
+function interpolateColor(palette, amount) {
+    const scaled = Math.max(0, Math.min(0.9999, amount)) * (palette.length - 1);
+    const index = Math.floor(scaled);
+    const mix = scaled - index;
+    const start = palette[index];
+    const end = palette[index + 1] || start;
+    const channels = start.map((channel, i) => Math.round(channel + (end[i] - channel) * mix));
+
+    return `rgb(${channels.join(' ')})`;
+}
+
+export class CordilleraGridMap {
     constructor(canvas, onCellSelect, initialTheme = 'light') {
-        if (!window.THREE) {
-            throw new Error('Three.js no está disponible');
+        if (!(canvas instanceof HTMLCanvasElement)) {
+            throw new Error('No se encontró el lienzo de la grilla');
         }
+
         this.canvas = canvas;
+        this.context = canvas.getContext('2d');
         this.onCellSelect = onCellSelect;
         this.theme = initialTheme;
         this.activeVar = 'T';
-        this.showVectors = true;
+        this.showVectors = false;
         this.selectedCell = { row: 32, col: 16 };
-        this.gridData = null;
-        this.gridHelper = null;
-        this.demGrid = this._buildSyntheticDEM();
+        this.gridData = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+        this.layout = null;
 
-        this._initScene();
-        this._buildTerrainMesh();
-        this._buildSelectionMarker();
         this._bindEvents();
-        this._animate();
-    }
-
-    _buildSyntheticDEM() {
-        const dem = Array.from({ length: ROWS }, () => new Float32Array(COLS));
-        for (let r = 0; r < ROWS; r++) {
-            for (let c = 0; c < COLS; c++) {
-                // Eje cordillerano desplazado ligeramente hacia el este (col ~18-21)
-                const crest = 19 + Math.sin(r * 0.09) * 2.8;
-                const d = Math.abs(c - crest);
-                const mainPeak = 5550 * Math.exp(-(d * d) / 42);
-                const subRange = 1600 * Math.exp(-Math.pow(c - 7, 2) / 28);
-                const valleyCarve = -650 * Math.exp(-Math.pow(c - 13, 2) / 10);
-                const elev = Math.max(180, Math.min(5782, 450 + mainPeak + subRange + valleyCarve));
-                dem[r][c] = elev;
-            }
-        }
-        return dem;
-    }
-
-    getElevation(row, col) {
-        return Math.round(this.demGrid[row]?.[col] ?? 3050);
-    }
-
-    _initScene() {
-        this.scene = new THREE.Scene();
-
-        const width = this.canvas.clientWidth || 640;
-        const height = this.canvas.clientHeight || 520;
-
-        this.camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 500);
-        this.camera.position.set(42, 34, 48);
-
-        this.renderer = new THREE.WebGLRenderer({
-            canvas: this.canvas,
-            antialias: true,
-            alpha: true,
-        });
-        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        this.renderer.setSize(width, height, false);
-
-        this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
-        this.controls.enableDamping = true;
-        this.controls.dampingFactor = 0.07;
-        this.controls.maxPolarAngle = Math.PI * 0.48;
-        this.controls.minDistance = 18;
-        this.controls.maxDistance = 110;
-
-        const ambient = new THREE.AmbientLight(0xffffff, 0.78);
-        const dirLight = new THREE.DirectionalLight(0xffffff, 0.65);
-        dirLight.position.set(30, 55, 25);
-        this.scene.add(ambient, dirLight);
-
-        this._rebuildGridHelper();
-
-        this.raycaster = new THREE.Raycaster();
-        this.pointer = new THREE.Vector2();
-    }
-
-    _rebuildGridHelper() {
-        if (this.gridHelper) {
-            this.scene.remove(this.gridHelper);
-            this.gridHelper.geometry?.dispose();
-            this.gridHelper.material?.dispose();
-        }
-        const isDark = this.theme === 'dark';
-        const centerColor = isDark ? 0x355058 : 0x9aa69e;
-        const gridColor = isDark ? 0x1e2e33 : 0xc9d1cc;
-        this.gridHelper = new THREE.GridHelper(76, 19, centerColor, gridColor);
-        this.gridHelper.position.y = -0.2;
-        this.scene.add(this.gridHelper);
+        this.resizeObserver = new ResizeObserver(() => this.render());
+        this.resizeObserver.observe(this.canvas.parentElement);
+        this.render();
     }
 
     setTheme(theme) {
-        if (this.theme === theme) return;
-        this.theme = theme;
-        this._rebuildGridHelper();
-        this._rebuildWindArrows();
+        this.theme = theme === 'dark' ? 'dark' : 'light';
+        this.render();
     }
 
-    _buildTerrainMesh() {
-        // PlaneGeometry con (COLS - 1) x (ROWS - 1) segmentos para mapear 1:1 cada celda WRF
-        const geometry = new THREE.PlaneGeometry(COLS, ROWS, COLS - 1, ROWS - 1);
-        geometry.rotateX(-Math.PI / 2);
+    updatePredictions(predictions) {
+        this.gridData = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
 
-        const pos = geometry.attributes.position;
-        const colors = new Float32Array(pos.count * 3);
-
-        for (let i = 0; i < pos.count; i++) {
-            const col = i % COLS;
-            // En Three.js PlaneGeometry tras rotateX(-PI/2), la fila 0 queda en +Z (Sur) y fila 69 en -Z (Norte)
-            const rowFromNorth = Math.floor(i / COLS);
-            const wrfRow = ROWS - 1 - rowFromNorth;
-            const elev = this.demGrid[wrfRow][col];
-            pos.setY(i, (elev / 5800) * 14);
-        }
-
-        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-        geometry.computeVertexNormals();
-
-        const material = new THREE.MeshStandardMaterial({
-            vertexColors: true,
-            roughness: 0.72,
-            metalness: 0.06,
-            flatShading: false,
-        });
-
-        this.mesh = new THREE.Mesh(geometry, material);
-        this.scene.add(this.mesh);
-
-        // Grupo para flechas de viento (U, V)
-        this.windGroup = new THREE.Group();
-        this.scene.add(this.windGroup);
-
-        this._recolorMesh();
-    }
-
-    _buildSelectionMarker() {
-        const markerGeo = new THREE.CylinderGeometry(0.32, 0.32, 3.2, 16);
-        const markerMat = new THREE.MeshBasicMaterial({ color: 0xc85a32 });
-        this.marker = new THREE.Mesh(markerGeo, markerMat);
-        this.scene.add(this.marker);
-        this.selectCell(this.selectedCell.row, this.selectedCell.col);
-    }
-
-    updatePredictions(predictionsArray) {
-        const matrix = Array.from({ length: ROWS }, () => new Array(COLS).fill(null));
-        for (const item of predictionsArray) {
-            if (matrix[item.row]) {
-                matrix[item.row][item.col] = item;
+        for (const item of predictions) {
+            if (item.row >= 0 && item.row < ROWS && item.col >= 0 && item.col < COLS) {
+                this.gridData[item.row][item.col] = item;
             }
         }
-        this.gridData = matrix;
-        this._recolorMesh();
-        this._rebuildWindArrows();
+
+        this.render();
     }
 
-    setVariable(varName) {
-        this.activeVar = varName;
-        this._recolorMesh();
+    setVariable(variable) {
+        if (!VARIABLE_CONFIG[variable]) return;
+        this.activeVar = variable;
+        this.render();
     }
 
     toggleVectors() {
         this.showVectors = !this.showVectors;
-        this.windGroup.visible = this.showVectors;
+        this.render();
         return this.showVectors;
     }
 
     resetCamera() {
-        this.camera.position.set(42, 34, 48);
-        this.controls.target.set(0, 3, 0);
-        this.controls.update();
+        this.selectCell(this.selectedCell.row, this.selectedCell.col);
     }
 
     selectCell(row, col) {
-        this.selectedCell = { row, col };
-        const x = col - (COLS - 1) / 2;
-        const z = (ROWS - 1) / 2 - row;
-        const y = (this.demGrid[row][col] / 5800) * 14 + 1.6;
-        this.marker.position.set(x, y, z);
-    }
-
-    _recolorMesh() {
-        const pos = this.mesh.geometry.attributes.position;
-        const colorAttr = this.mesh.geometry.attributes.color;
-        const color = new THREE.Color();
-
-        for (let i = 0; i < pos.count; i++) {
-            const col = i % COLS;
-            const rowFromNorth = Math.floor(i / COLS);
-            const row = ROWS - 1 - rowFromNorth;
-
-            let t = 0.5;
-            const cell = this.gridData?.[row]?.[col];
-
-            if (this.activeVar === 'DEM' || !cell) {
-                t = this.demGrid[row][col] / 5800;
-            } else if (this.activeVar === 'T') {
-                const tempC = cell.T - 273.15;
-                t = (tempC + 4) / 28; // -4°C a 24°C
-            } else if (this.activeVar === 'RH') {
-                t = cell.RH / 100;
-            } else if (this.activeVar === 'WIND') {
-                const speed = Math.hypot(cell.U, cell.V);
-                t = speed / 12;
-            }
-
-            t = Math.max(0, Math.min(1, t));
-            this._applyPalette(color, t, this.activeVar);
-            colorAttr.setXYZ(i, color.r, color.g, color.b);
-        }
-
-        colorAttr.needsUpdate = true;
-    }
-
-    _applyPalette(color, t, mode) {
-        if (mode === 'DEM') {
-            if (t < 0.45) {
-                color.setRGB(0.22 + t * 0.4, 0.44 + t * 0.2, 0.34);
-            } else if (t < 0.78) {
-                color.setRGB(0.45 + (t - 0.45), 0.45 + (t - 0.45), 0.44 + (t - 0.45));
-            } else {
-                color.setRGB(0.92, 0.96, 0.98);
-            }
-            return;
-        }
-
-        if (mode === 'RH') {
-            color.setHSL(0.52 - (1 - t) * 0.38, 0.62, 0.72 - t * 0.36);
-            return;
-        }
-
-        const hue = (1 - t) * 0.62;
-        color.setHSL(hue, 0.68, 0.48);
-    }
-
-    _rebuildWindArrows() {
-        while (this.windGroup.children.length > 0) {
-            const arrow = this.windGroup.children[0];
-            this.windGroup.remove(arrow);
-            arrow.line?.geometry?.dispose();
-            arrow.line?.material?.dispose();
-            arrow.cone?.geometry?.dispose();
-            arrow.cone?.material?.dispose();
-        }
-        if (!this.gridData) return;
-
-        const arrowColor = this.theme === 'dark' ? 0xd8f3ed : 0x131c1a;
-
-        for (let r = 3; r < ROWS; r += 5) {
-            for (let c = 3; c < COLS; c += 5) {
-                const cell = this.gridData[r]?.[c];
-                if (!cell) continue;
-
-                const speed = Math.hypot(cell.U, cell.V);
-                if (speed < 0.2) continue;
-
-                // U positivo = hacia el Este (+X); V positivo = hacia el Norte (-Z)
-                const dir = new THREE.Vector3(cell.U, 0, -cell.V).normalize();
-                const x = c - (COLS - 1) / 2;
-                const z = (ROWS - 1) / 2 - r;
-                const y = (this.demGrid[r][c] / 5800) * 14 + 0.45;
-
-                const length = Math.min(2.6, 0.7 + speed * 0.22);
-                const arrow = new THREE.ArrowHelper(dir, new THREE.Vector3(x, y, z), length, arrowColor, 0.45, 0.3);
-                this.windGroup.add(arrow);
-            }
-        }
-    }
-
-    _resizeToContainer() {
-        const parent = this.canvas.parentElement;
-        if (!parent) return;
-        const w = parent.clientWidth;
-        const h = parent.clientHeight;
-        if (w <= 0 || h <= 0) return;
-        this.camera.aspect = w / h;
-        this.camera.updateProjectionMatrix();
-        this.renderer.setSize(w, h, false);
+        this.selectedCell = {
+            row: Math.max(0, Math.min(ROWS - 1, Number(row) || 0)),
+            col: Math.max(0, Math.min(COLS - 1, Number(col) || 0)),
+        };
+        this._updateAccessibleLabel();
+        this.render();
     }
 
     _bindEvents() {
-        if (window.ResizeObserver && this.canvas.parentElement) {
-            this.resizeObserver = new ResizeObserver(() => this._resizeToContainer());
-            this.resizeObserver.observe(this.canvas.parentElement);
-        } else {
-            window.addEventListener('resize', () => this._resizeToContainer());
-        }
+        this.canvas.addEventListener('pointerup', (event) => {
+            if (!this.layout) return;
+            const bounds = this.canvas.getBoundingClientRect();
+            const x = event.clientX - bounds.left;
+            const y = event.clientY - bounds.top;
+            const { left, top, cellWidth, cellHeight } = this.layout;
+            const col = Math.floor((x - left) / cellWidth);
+            const rowFromNorth = Math.floor((y - top) / cellHeight);
 
-        let downX = 0;
-        let downY = 0;
+            if (col < 0 || col >= COLS || rowFromNorth < 0 || rowFromNorth >= ROWS) return;
 
-        this.canvas.addEventListener('pointerdown', (event) => {
-            downX = event.clientX;
-            downY = event.clientY;
+            const row = ROWS - 1 - rowFromNorth;
+            this.selectCell(row, col);
+            this.onCellSelect?.(row, col);
         });
 
-        this.canvas.addEventListener('pointerup', (event) => {
-            // Evitar seleccionar celda cuando el usuario solo rotó la cámara
-            if (Math.hypot(event.clientX - downX, event.clientY - downY) > 6) return;
+        this.canvas.addEventListener('keydown', (event) => {
+            const moves = {
+                ArrowUp: [1, 0],
+                ArrowDown: [-1, 0],
+                ArrowRight: [0, 1],
+                ArrowLeft: [0, -1],
+            };
+            const move = moves[event.key];
+            if (!move) return;
 
-            const rect = this.canvas.getBoundingClientRect();
-            this.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-            this.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-
-            this.raycaster.setFromCamera(this.pointer, this.camera);
-            const hits = this.raycaster.intersectObject(this.mesh);
-            if (hits.length > 0) {
-                const pt = hits[0].point;
-                const col = Math.max(0, Math.min(COLS - 1, Math.round(pt.x + (COLS - 1) / 2)));
-                const row = Math.max(0, Math.min(ROWS - 1, Math.round((ROWS - 1) / 2 - pt.z)));
-                this.selectCell(row, col);
-                if (typeof this.onCellSelect === 'function') {
-                    this.onCellSelect(row, col);
-                }
-            }
+            event.preventDefault();
+            const row = this.selectedCell.row + move[0];
+            const col = this.selectedCell.col + move[1];
+            this.selectCell(row, col);
+            this.onCellSelect?.(this.selectedCell.row, this.selectedCell.col);
         });
     }
 
-    _animate() {
-        requestAnimationFrame(() => this._animate());
-        this.controls.update();
-        this.renderer.render(this.scene, this.camera);
+    _updateAccessibleLabel() {
+        const cell = this.gridData[this.selectedCell.row]?.[this.selectedCell.col];
+        const config = VARIABLE_CONFIG[this.activeVar];
+        const value = cell ? config.value(cell).toFixed(1) : 'sin dato';
+        const suffix = this.activeVar === 'T' ? 'grados Celsius' : this.activeVar === 'RH' ? 'por ciento' : 'metros por segundo';
+        this.canvas.setAttribute(
+            'aria-label',
+            `Grilla WRF, 70 filas por 35 columnas. Celda seleccionada: fila ${this.selectedCell.row}, columna ${this.selectedCell.col}. ${config.label}: ${value} ${suffix}. Usa las flechas del teclado para cambiar de celda.`,
+        );
+    }
+
+    render() {
+        const bounds = this.canvas.getBoundingClientRect();
+        if (!bounds.width || !bounds.height) return;
+
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        this.canvas.width = Math.round(bounds.width * ratio);
+        this.canvas.height = Math.round(bounds.height * ratio);
+        this.context.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+        const ctx = this.context;
+        const width = bounds.width;
+        const height = bounds.height;
+        const margin = { top: 58, right: 36, bottom: 36, left: 42 };
+        const cellSize = Math.min(
+            (width - margin.left - margin.right) / COLS,
+            (height - margin.top - margin.bottom) / ROWS,
+        );
+        const cellWidth = cellSize;
+        const cellHeight = cellSize;
+        const mapWidth = cellWidth * COLS;
+        const mapHeight = cellHeight * ROWS;
+        const left = (width - mapWidth) / 2;
+        const top = margin.top + (height - margin.top - margin.bottom - mapHeight) / 2;
+        const dark = this.theme === 'dark';
+        const config = VARIABLE_CONFIG[this.activeVar];
+
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = dark ? '#111d22' : '#f5f7f2';
+        ctx.fillRect(0, 0, width, height);
+
+        this.layout = { left, top, cellWidth, cellHeight };
+        this._drawAxisLabels(ctx, width, height, margin, dark);
+
+        for (let rowFromNorth = 0; rowFromNorth < ROWS; rowFromNorth += 1) {
+            const row = ROWS - 1 - rowFromNorth;
+            for (let col = 0; col < COLS; col += 1) {
+                const cell = this.gridData[row][col];
+                const value = cell ? config.value(cell) : null;
+                const amount = value === null ? null : (value - config.min) / (config.max - config.min);
+                const x = left + col * cellWidth;
+                const y = top + rowFromNorth * cellHeight;
+
+                ctx.fillStyle = amount === null
+                    ? (dark ? '#1d2b30' : '#dce3dd')
+                    : interpolateColor(config.palette, amount);
+                ctx.fillRect(x, y, Math.ceil(cellWidth), Math.ceil(cellHeight));
+
+                if (this.showVectors && cell && rowFromNorth % 7 === 3 && col % 5 === 2) {
+                    this._drawWindVector(ctx, cell, x + cellWidth / 2, y + cellHeight / 2, dark);
+                }
+            }
+        }
+
+        this._drawSelection(ctx, left, top, cellWidth, cellHeight);
+        this._updateAccessibleLabel();
+    }
+
+    _drawAxisLabels(ctx, width, height, margin, dark) {
+        ctx.fillStyle = dark ? '#b7c8cc' : '#52666a';
+        ctx.font = '600 12px Inter, system-ui, sans-serif';
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'center';
+        ctx.fillText('NORTE · fila 69', width / 2, 14);
+        ctx.fillText('SUR · fila 0', width / 2, height - 12);
+        ctx.save();
+        ctx.translate(13, height / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText('70 filas · separación aproximada 3 km', 0, 0);
+        ctx.restore();
+
+        ctx.textAlign = 'left';
+        ctx.fillText('O', margin.left, height - 12);
+        ctx.textAlign = 'right';
+        ctx.fillText('E', width - margin.right, height - 12);
+    }
+
+    _drawSelection(ctx, left, top, cellWidth, cellHeight) {
+        const rowFromNorth = ROWS - 1 - this.selectedCell.row;
+        const x = left + this.selectedCell.col * cellWidth;
+        const y = top + rowFromNorth * cellHeight;
+        const color = this.theme === 'dark' ? '#ffffff' : '#102d34';
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = this.theme === 'dark' ? 'rgba(0,0,0,.8)' : 'rgba(255,255,255,.9)';
+        ctx.shadowBlur = 5;
+        ctx.strokeRect(x + 0.75, y + 0.75, Math.max(1, cellWidth - 1.5), Math.max(1, cellHeight - 1.5));
+        ctx.restore();
+    }
+
+    _drawWindVector(ctx, cell, x, y, dark) {
+        const scale = 2.2;
+        const dx = Math.max(-8, Math.min(8, cell.U * scale));
+        const dy = Math.max(-8, Math.min(8, -cell.V * scale));
+        const color = dark ? 'rgba(255,255,255,.88)' : 'rgba(17,39,45,.82)';
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x - dx * 0.45, y - dy * 0.45);
+        ctx.lineTo(x + dx * 0.45, y + dy * 0.45);
+        ctx.stroke();
+        ctx.translate(x + dx * 0.45, y + dy * 0.45);
+        ctx.rotate(Math.atan2(dy, dx));
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-3.5, -2);
+        ctx.lineTo(-3.5, 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
     }
 }
