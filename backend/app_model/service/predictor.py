@@ -99,6 +99,7 @@ class BlendPredictor:
         self.manifest = json.loads((artifacts_dir / "manifest.json").read_text())
         static_path = artifacts_dir / self.manifest["static"]
         static = load_static(static_path.parent, DataConfig(static_file=static_path.name))
+        self.static = static
         gfs = load_series(artifacts_dir / self.manifest["gfs"], with_target=False)
         self.times = parse_times(gfs.times)
         self.bilinear = regrid_bilinear(gfs.gfs, static.gfs_lats, static.gfs_lons, static.wrf_lats, static.wrf_lons)
