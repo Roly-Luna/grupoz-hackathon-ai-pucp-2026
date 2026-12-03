@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from pydantic import BaseModel
 
 from service.predictor import BlendPredictor
 from service.repository import PredictionRepository, PredictionRun
@@ -71,6 +72,33 @@ def model_info(predictor: Predictor) -> ModelInfo:
         available_from=predictor.available_times[0].tz_localize(UTC),
         available_to=predictor.available_times[-1].tz_localize(UTC),
     )
+
+
+@router.get("/v1/grid", tags=["model"])
+def grid_info(predictor: Predictor) -> dict[str, object]:
+    """Expose the actual WRF terrain and coordinate axes already loaded from static.npz."""
+    static = predictor.static
+    return ResponseGridInfo(
+        rows=GRID_ROWS,
+        cols=GRID_COLS,
+        row_zero="south",
+        col_zero="west",
+        latitudes=static.wrf_lats.tolist(),
+        longitudes=static.wrf_lons.tolist(),
+        elevation_m=static.dem.tolist(),
+    )
+
+
+class ResponseGridInfo(BaseModel):
+    """The geographic coordinate axes and terrain raster used by this model."""
+
+    rows: int
+    cols: int
+    row_zero: str
+    col_zero: str
+    latitudes: list[float]
+    longitudes: list[float]
+    elevation_m: list[list[float]]
 
 
 @router.post("/v1/predictions", status_code=status.HTTP_201_CREATED, tags=["predictions"])
