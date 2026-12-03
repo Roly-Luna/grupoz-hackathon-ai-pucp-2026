@@ -3,6 +3,7 @@ const COLS = 35;
 
 const SHADERS = {
     vertex: `
+        attribute vec3 position;
         attribute vec3 a_color;
         attribute vec3 a_normal;
         attribute float a_selected;
