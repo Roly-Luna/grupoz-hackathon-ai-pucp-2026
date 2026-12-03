@@ -205,15 +205,21 @@
                     <button type="button" class="btn btn--ghost btn--xs" id="btn-toggle-wind" aria-pressed="false" title="Mostrar u ocultar dirección estimada del viento">
                         Flechas: OFF
                     </button>
+                    <div class="view-switch" role="group" aria-label="Tipo de visualización">
+                        <button type="button" class="view-switch__button is-active" id="btn-view-2d" aria-pressed="true">2D</button>
+                        <button type="button" class="view-switch__button" id="btn-view-3d" aria-pressed="false">Relieve 3D</button>
+                    </div>
                     <button type="button" class="btn btn--ghost btn--xs" id="btn-focus-cell" title="Volver a la celda seleccionada">
                         Celda activa
                     </button>
+                    <button type="button" class="btn btn--ghost btn--xs" id="btn-export-report" disabled>Informe PDF</button>
                 </div>
             </div>
 
             <div class="canvas-wrapper" id="canvas-wrapper">
-                <div class="map-context"><span class="map-context__eyebrow">CORDILLERA BLANCA · ÁNCASH</span><strong>Grilla de estimaciones</strong><span>Selecciona una celda para explorarla</span></div>
+                <div class="map-context"><span class="map-context__eyebrow">CORDILLERA BLANCA · ÁNCASH</span><strong id="map-title">Grilla de estimaciones</strong><span id="map-hint">Selecciona una celda para explorarla</span></div>
                 <canvas id="climate-grid-canvas" role="application" tabindex="0" aria-label="Grilla de predicción climática. Usa las flechas para cambiar de celda."></canvas>
+                <canvas id="terrain-3d-canvas" class="is-hidden" role="img" aria-label="Relieve 3D a partir del modelo digital de elevación. Arrastra para girar y usa la rueda para acercar."></canvas>
 
                 <!-- Indicador de carga no intrusivo (Heurística 1) -->
                 <div class="loader-overlay is-hidden" id="viewport-loader">
