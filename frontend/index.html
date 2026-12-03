@@ -216,18 +216,8 @@
                 </div>
             </div>
 
-            <div class="canvas-wrapper" id="canvas-wrapper">
+            <div class="viewport-info">
                 <div class="map-context"><span class="map-context__eyebrow">CORDILLERA BLANCA · ÁNCASH</span><strong id="map-title">Grilla de estimaciones</strong><span id="map-hint">Selecciona una celda para explorarla</span></div>
-                <canvas id="climate-grid-canvas" role="application" tabindex="0" aria-label="Grilla de predicción climática. Usa las flechas para cambiar de celda."></canvas>
-                <canvas id="terrain-3d-canvas" class="is-hidden" role="img" aria-label="Relieve 3D a partir del modelo digital de elevación. Arrastra para girar y usa la rueda para acercar."></canvas>
-
-                <!-- Indicador de carga no intrusivo (Heurística 1) -->
-                <div class="loader-overlay is-hidden" id="viewport-loader">
-                    <div class="spinner"></div>
-                    <span>Calculando estimación para la grilla…</span>
-                </div>
-
-                <!-- Leyenda minimalista -->
                 <div class="legend-card" id="legend-card">
                     <div class="legend-card__title" id="legend-title">Temperatura (°C)</div>
                     <div class="legend-bar" id="legend-bar"></div>
@@ -236,6 +226,17 @@
                         <span id="legend-mid">10 °C</span>
                         <span id="legend-max">24 °C</span>
                     </div>
+                </div>
+            </div>
+
+            <div class="canvas-wrapper" id="canvas-wrapper">
+                <canvas id="climate-grid-canvas" role="application" tabindex="0" aria-label="Grilla de predicción climática. Usa las flechas para cambiar de celda."></canvas>
+                <canvas id="terrain-3d-canvas" class="is-hidden" role="img" aria-label="Relieve 3D a partir del modelo digital de elevación. Arrastra para girar y usa la rueda para acercar."></canvas>
+
+                <!-- Indicador de carga no intrusivo (Heurística 1) -->
+                <div class="loader-overlay is-hidden" id="viewport-loader">
+                    <div class="spinner"></div>
+                    <span>Calculando estimación para la grilla…</span>
                 </div>
 
                 <!-- Lectura de la celda seleccionada -->
