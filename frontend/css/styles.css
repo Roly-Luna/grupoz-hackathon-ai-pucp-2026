@@ -659,6 +659,169 @@ select:focus {
     cursor: grab;
 }
 
+#terrain-3d-canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+}
+
+#terrain-3d-canvas:active { cursor: grabbing; }
+
+.view-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 3px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 10px;
+    background: var(--bg-subtle);
+}
+
+.view-switch__button {
+    min-height: 34px;
+    padding: 0.35rem 0.6rem;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-secondary);
+    font: 600 0.76rem var(--font-sans);
+    cursor: pointer;
+}
+
+.view-switch__button.is-active {
+    background: var(--bg-ink);
+    color: #fff;
+}
+
+.view-switch__button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.is-hidden { display: none !important; }
+
+.msg__bubble p { margin: 0; }
+.msg__bubble p + p,
+.msg__bubble ul,
+.msg__bubble .msg__heading { margin-top: 0.65rem; }
+.msg__bubble ul { padding-left: 1.2rem; }
+.msg__bubble li + li { margin-top: 0.3rem; }
+.msg__bubble a { color: var(--accent-primary); text-decoration-thickness: 1px; }
+.msg__heading { display: block; }
+
+.assistant-note {
+    margin-top: 0.35rem;
+    color: var(--text-muted);
+    font-size: 0.68rem;
+}
+
+.msg__bubble--typing {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 70px;
+}
+
+.msg__bubble--typing > span:not(.sr-only) {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent-primary);
+    animation: typing-bounce 1s ease-in-out infinite;
+}
+
+.msg--assistant::before {
+    content: "✦";
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    margin: 0 0 0.3rem 0.15rem;
+    border-radius: 9px;
+    background: linear-gradient(145deg, var(--accent-primary), #1a6473);
+    color: #fff;
+    font-size: 0.9rem;
+    box-shadow: 0 3px 9px rgba(10, 93, 88, 0.22);
+}
+
+.msg__bubble--typing > span:nth-child(2) { animation-delay: 0.12s; }
+.msg__bubble--typing > span:nth-child(3) { animation-delay: 0.24s; }
+
+@keyframes typing-bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+    30% { transform: translateY(-4px); opacity: 1; }
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.msg { min-width: 0; max-width: 92%; }
+.msg__bubble { min-width: 0; overflow-wrap: anywhere; word-break: normal; }
+.chat-compose { min-width: 0; }
+.chat-compose input[type="text"] { flex: 1 1 auto; width: 0; min-width: 0; }
+.chat-compose .btn { flex: 0 0 auto; white-space: nowrap; }
+
+.field-row > *,
+.field,
+.panel,
+.panel__header { min-width: 0; }
+
+.field-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.field label small { overflow-wrap: anywhere; }
+
+.map-context {
+    z-index: 3;
+    top: 0.65rem;
+    left: 3.4rem;
+    max-width: calc(100% - 7rem);
+    padding: 0.45rem 0.6rem;
+    border: 1px solid var(--border-hairline);
+    border-radius: 10px;
+    background: var(--legend-bg);
+    box-shadow: var(--shadow-card);
+}
+
+.canvas-wrapper { min-width: 0; }
+
+@media (max-width: 1250px) {
+    .workspace { grid-template-columns: minmax(250px, 0.8fr) minmax(0, 1.6fr); }
+    .panel--controls,
+    .panel--viewport,
+    .panel--chat { min-width: 0; }
+    .panel--chat { grid-column: 1 / -1; }
+}
+
+@media (max-width: 900px) {
+    .workspace { grid-template-columns: minmax(0, 1fr); }
+    .panel--viewport { order: -1; }
+    .panel--chat { grid-column: auto; max-height: 540px; }
+    .viewport-actions { flex-wrap: wrap; justify-content: flex-end; }
+}
+
+@media (max-width: 520px) {
+    .workspace { padding-inline: 0.65rem; }
+    .panel--viewport { min-height: 470px; }
+    .canvas-wrapper { min-height: 410px; }
+    .viewport-toolbar { padding: 0.55rem; }
+    .viewport-actions { width: 100%; justify-content: flex-start; }
+    .view-switch__button { min-height: 40px; }
+    .chat-compose { align-items: stretch; }
+    .chat-compose input[type="text"] { font-size: 1rem; }
+    .panel--chat { max-height: 560px; }
+    .map-context { left: 0.55rem; max-width: calc(100% - 1.1rem); top: auto; bottom: 0.55rem; }
+    .cell-inspector { top: 0.55rem; right: 0.55rem; max-width: 170px; }
+}
+
 #climate-grid-canvas:active {
     cursor: grabbing;
 }
