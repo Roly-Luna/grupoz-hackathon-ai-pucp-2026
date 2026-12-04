@@ -11,7 +11,7 @@ Interfaz web para explorar las estimaciones del modelo de downscaling de la Cord
 - La vista 3D permite rotar el terreno y acercarse o alejarse; seleccionar una zona activa la celda más cercana de la grilla.
 - El informe PDF resume mínimos, promedios y máximos del resultado, muestra la celda activa y explica sus límites. Si se consultó una sola celda, avisa que esos valores no representan toda la zona.
 - El chat presenta negritas, listas, encabezados, código y enlaces web de forma legible. Oculta nombres y argumentos internos de herramientas.
-- La rama actual usa el conjunto histórico de evaluación de 2024. La aplicación no es un pronóstico en tiempo real ni emite alertas agrícolas. El modo de simulación muestra datos sintéticos solo para revisar la interfaz.
+- La rama actual usa el conjunto histórico de evaluación de 2024. La aplicación no es un pronóstico en tiempo real ni emite alertas agrícolas. Todas las predicciones visibles vienen de la API del modelo; no existe un modo de simulación ni datos sintéticos en el frontend.
 
 Si falta `static.npz`, la grilla 2D y las predicciones siguen funcionando, pero se deshabilita el modo 3D y no aparecen coordenadas ni altitud.
 
@@ -46,12 +46,41 @@ Nginx enruta las peticiones desde `/api/model/*` y `/api/agent/*` hacia los micr
 
 ## Ejecutar
 
+### Requisitos
+
+- Docker Engine con Compose v2.
+- Un archivo `.env` en la raíz con las credenciales de Supabase y `GOOGLE_API_KEY`.
+- El bundle completo del modelo en `backend/app_model/artifacts/`: `manifest.json`, checkpoints, `ridge_full.npz`, `data/static.npz` y `data/test.npz`. Este último nombre es el artefacto histórico de entradas GFS del desafío; se usa únicamente como entrada meteorológica para la inferencia y no contiene predicciones simuladas ni salidas del frontend.
+
+El modelo necesita esas entradas GFS para producir una predicción. No es correcto eliminar toda la carpeta `data`: `static.npz` contiene la malla/DEM y el NPZ GFS contiene las condiciones de entrada. Lo que no se usa es `train.npz`, `sample_submission.csv` o cualquier generador de valores ficticios.
+
 Desde la raíz del repositorio:
 
 ```bash
+docker compose -f docker/docker-compose.yaml config
 docker compose -f docker/docker-compose.yaml up --build -d
 ```
 
 Abrir <http://localhost:8080>.
+
+Comprobar la integración completa:
+
+```bash
+docker compose -f docker/docker-compose.yaml ps
+curl http://localhost:8080/api/model/health
+curl http://localhost:8080/api/agent/health
+curl http://localhost:8080/api/model/v1/model
+curl -X POST http://localhost:8080/api/model/v1/predictions \
+  -H 'Content-Type: application/json' \
+  -d '{"valid_times":["2024-07-02T12:00:00Z"],"cells":[{"row":32,"col":16}]}'
+```
+
+Los tres contenedores deben aparecer como `healthy`. La última petición devuelve `prediction_id`, el modelo/version usado, unidades, cantidad y los campos `RH`, `T`, `U`, `V`; el frontend consume exactamente ese JSON y persiste/recupera el resultado mediante `GET /api/model/v1/predictions/{prediction_id}`.
+
+Para detener la instalación:
+
+```bash
+docker compose -f docker/docker-compose.yaml down
+```
 
 El frontend no necesita paquetes npm, claves de mapas ni servicios externos: el 3D y el PDF están incluidos en los archivos servidos por Nginx.

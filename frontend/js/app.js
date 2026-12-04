@@ -1,5 +1,4 @@
 import {
-    buildFallbackPrediction,
     checkSystemHealth,
     createPrediction,
     fetchModelMetadata,
@@ -19,7 +18,6 @@ const state = {
     col: 16,
     date: '2024-07-02',
     hour: '12',
-    demoMode: false,
     threadId: `ancash-${Math.random().toString(36).slice(2, 8)}`,
     latestResponse: null,
     cellMap: new Map(),
@@ -40,9 +38,6 @@ const dom = {
     errorTitle: document.getElementById('error-title'),
     errorMessage: document.getElementById('error-message'),
     btnRetry: document.getElementById('btn-retry'),
-    btnDemoFallback: document.getElementById('btn-demo-fallback'),
-    dataModeTitle: document.getElementById('data-mode-title'),
-    dataModeDetail: document.getElementById('data-mode-detail'),
 
     presetLocation: document.getElementById('preset-location'),
     inputRow: document.getElementById('input-row'),
@@ -155,9 +150,9 @@ async function refreshHealth() {
     updateStatusPill(dom.statusAgent, health.agent);
     updateStatusPill(dom.statusDb, health.database);
 
-    if (!health.model && !state.demoMode) {
+    if (!health.model) {
         dom.errorTitle.textContent = 'Model API (:8000) no disponible';
-        dom.errorMessage.textContent = 'Verifica Docker Compose o activa el Modo Simulación para probar la interfaz.';
+        dom.errorMessage.textContent = 'Verifica que Docker Compose y los servicios de inferencia estén disponibles.';
         dom.errorBanner.classList.remove('is-hidden');
     } else {
         dom.errorBanner.classList.add('is-hidden');
@@ -326,9 +321,7 @@ async function runPredictionRequest(event) {
     dom.btnPredict.disabled = true;
 
     try {
-        const data = state.demoMode
-            ? buildFallbackPrediction(validTimeIso)
-            : await createPrediction({ validTimeIso, cells });
+        const data = await createPrediction({ validTimeIso, cells });
 
         applyPredictionResponse(data, true);
         dom.errorBanner.classList.add('is-hidden');
@@ -737,13 +730,6 @@ function init() {
 
     // Recuperación de errores y ayuda
     dom.btnRetry.addEventListener('click', refreshHealth);
-    dom.btnDemoFallback.addEventListener('click', () => {
-        state.demoMode = true;
-        dom.dataModeTitle.textContent = 'Modo de demostración';
-        dom.dataModeDetail.textContent = 'Valores sintéticos para mostrar la interfaz · no son datos observados ni un pronóstico.';
-        dom.errorBanner.classList.add('is-hidden');
-        runPredictionRequest();
-    });
 
     dom.btnHelp.addEventListener('click', () => dom.helpModal.showModal());
     dom.btnCloseHelp.addEventListener('click', () => dom.helpModal.close());

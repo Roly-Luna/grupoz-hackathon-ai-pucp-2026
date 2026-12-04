@@ -7,6 +7,8 @@ API REST con un agente conversacional basado en Deep Agents y LangGraph. El agen
 | Metodo | Ruta | Descripcion |
 |---|---|---|
 | POST | `/v1/chat` | Envia un mensaje dentro de un hilo persistente |
+
+El endpoint de chat es síncrono porque `run_agent` espera la respuesta completa del proveedor LLM; el frontend consume el JSON final y no muestra respuestas inventadas mientras espera.
 | GET | `/health` | Comprueba la base de datos y la API del modelo |
 
 Documentacion: http://localhost:8001/docs

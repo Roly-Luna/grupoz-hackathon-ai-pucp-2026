@@ -60,7 +60,6 @@ export async function fetchModelMetadata() {
     }
     return response.json();
 }
-
 export async function fetchGridMetadata() {
     const response = await fetch(`${MODEL_BASE}/v1/grid`);
     if (!response.ok) {
@@ -110,46 +109,3 @@ export async function sendChatMessage({ threadId, message }) {
     return response.json();
 }
 
-/**
- * Generador sintético de respaldo (Heurística 9) solo si el usuario activa explícitamente Modo Simulación.
- */
-export function buildFallbackPrediction(validTimeIso) {
-    const rows = 70;
-    const cols = 35;
-    const stamp = validTimeIso.replace(/[-:T]/g, '').slice(0, 10);
-    const hourUtc = parseInt(stamp.slice(8, 10), 10);
-    const diurnalOffset = Math.cos(((hourUtc - 19) / 24) * Math.PI * 2) * 3.8;
-
-    const predictions = [];
-    for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-            const ridgeDist = Math.abs(c - (18 + Math.sin(r * 0.08) * 3));
-            const elevation = Math.max(150, 5650 * Math.exp(-(ridgeDist * ridgeDist) / 48) + Math.sin(r * 0.25) * 320);
-            const tempC = 23.5 - (elevation / 1000) * 4.3 + diurnalOffset;
-            const tempK = Number((tempC + 273.15).toFixed(4));
-            const rh = Number(Math.min(99, Math.max(22, 58 + (elevation / 5800) * 32 - diurnalOffset * 2.1)).toFixed(4));
-            const u = Number((-2.8 + Math.cos(r * 0.12) * 2.1).toFixed(4));
-            const v = Number((1.9 + Math.sin(c * 0.18) * 2.4).toFixed(4));
-
-            predictions.push({
-                id: `${stamp}_${String(r).padStart(2, '0')}_${String(c).padStart(2, '0')}`,
-                valid_time: validTimeIso,
-                row: r,
-                col: c,
-                RH: rh,
-                T: tempK,
-                U: u,
-                V: v,
-            });
-        }
-    }
-
-    return {
-        prediction_id: `sim-${crypto.randomUUID().slice(0, 8)}`,
-        created_at: new Date().toISOString(),
-        model: { name: 'jadnet-blend-simulation', version: 'fallback' },
-        units: { RH: '%', T: 'K', U: 'm/s', V: 'm/s' },
-        count: predictions.length,
-        predictions,
-    };
-}

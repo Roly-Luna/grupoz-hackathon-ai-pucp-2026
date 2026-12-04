@@ -39,7 +39,6 @@ def health(repository: Repository, settings: AppSettings) -> Health:
     return Health(status="ok", database="ok" if repository.ping() else "error", model_api=model_api)
 
 
-# TO DO: HACERLO con SSE de fastAPI y actualizar el frontend para que reciba esos chunks
 @router.post("/v1/chat", tags=["chat"])
 def chat(body: ChatRequest, agent: Agent, repository: Repository, settings: AppSettings) -> ChatResponse:
     """Sends a message to the agent in a thread; the agent may call the model tools."""

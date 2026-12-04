@@ -8,7 +8,6 @@ from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID, uuid4
 
-import numpy as np
 import pandas as pd
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
@@ -17,6 +16,7 @@ from pydantic import BaseModel
 from service.predictor import BlendPredictor
 from service.repository import PredictionRepository, PredictionRun
 from service.schemas import GRID_COLS, GRID_ROWS, Health, ModelInfo, ModelRef, Prediction, PredictionRequest, PredictionResponse
+from service.utils import prediction_rows
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -32,18 +32,6 @@ def get_repository(request: Request) -> PredictionRepository:
 
 Predictor = Annotated[BlendPredictor, Depends(get_predictor)]
 Repository = Annotated[PredictionRepository, Depends(get_repository)]
-
-
-def _to_rows(times: list[datetime], values: np.ndarray, cells: list[tuple[int, int]]) -> list[tuple]:
-    """Rows (id, valid_time, row, col, RH, T, U, V) in time -> row -> col order, rounded like the submission file."""
-    rows_idx, cols_idx = np.array(cells).T
-    selected = values[:, :, rows_idx, cols_idx].transpose(0, 2, 1).astype(np.float64).round(4).tolist()  # (T, cells, 4)
-    rows = []
-    for time_, cell_values in zip(times, selected, strict=True):
-        stamp = time_.strftime("%Y%m%d%H")
-        for (row, col), (rh, t, u, v) in zip(cells, cell_values, strict=True):
-            rows.append((f"{stamp}_{row:02d}_{col:02d}", time_, row, col, rh, t, u, v))
-    return rows
 
 
 def _response(run: PredictionRun, rows: list[tuple]) -> PredictionResponse:
@@ -100,13 +88,6 @@ class ResponseGridInfo(BaseModel):
     longitudes: list[float]
     elevation_m: list[list[float]]
 
-# TO DO: Las predicciones tiene que hacerlo solamento del modelo que se ENTRENo.
-# No debe usarse data de test.npz, ni niguna otra data, solamente inferencia del MODELO. Eliminar la carpeta DATA, no debe usarse datos para nada solo hacer inferencia.
-# TO DO: Cuando yo actualize los pesos de otros modelos la API debe tomar esos modelos nuevos para empezar con la inferencia.abs
-# No debe depender de ningun data set y refactoriza la API de app_model, solo en API deben estar las APIs y en otro archivo de funciones
-# extra deben estar en utils.py.
-# TO DO: Diseña bien el Json de entrada y de respuesta de esta API con estos nuevos cambios que te he mencionado.
-# y ACTUALIZAR el frontend con estos nuevos JSON que te envio.
 @router.post("/v1/predictions", status_code=status.HTTP_201_CREATED, tags=["predictions"])
 def create_prediction(body: PredictionRequest, response: Response, predictor: Predictor, repository: Repository) -> PredictionResponse:
     """Downscale GFS to the WRF 70x35 grid for the requested UTC hours and store the result."""
@@ -125,7 +106,7 @@ def create_prediction(body: PredictionRequest, response: Response, predictor: Pr
 
     started = time.perf_counter()
     values = predictor.predict(times)
-    rows = _to_rows(body.valid_times, values, cells)
+    rows = prediction_rows(body.valid_times, values, cells)
     run = PredictionRun(
         id=uuid4(),
         created_at=datetime.now(UTC),

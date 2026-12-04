@@ -31,7 +31,7 @@ services:
       model-api:
         condition: service_healthy
       agent-api:
-        condition: service_started
+        condition: service_healthy
     restart: unless-stopped
 
   agent-api:
