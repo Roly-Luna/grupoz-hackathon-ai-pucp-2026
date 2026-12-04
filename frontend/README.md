@@ -42,7 +42,8 @@ Nginx enruta las peticiones desde `/api/model/*` y `/api/agent/*` hacia los micr
 | `GET /api/model/v1/grid` | Coordenadas y DEM real de la grilla 70 × 35 |
 | `POST /api/model/v1/predictions` | Calcula y guarda la estimación solicitada |
 | `GET /api/model/v1/predictions/{id}` | Recupera una estimación guardada |
-| `POST /api/agent/v1/chat` | Envía una consulta al asistente climático |
+| `POST /api/agent/v1/chat` | Envía una consulta al asistente climático como JSON |
+| `POST /api/agent/v1/chat/stream` | Envía la respuesta del asistente como eventos SSE progresivos |
 
 ## Ejecutar
 

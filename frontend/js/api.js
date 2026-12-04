@@ -109,3 +109,35 @@ export async function sendChatMessage({ threadId, message }) {
     return response.json();
 }
 
+export async function streamChatMessage({ threadId, message, onToken }) {
+    const response = await fetch(`${AGENT_BASE}/v1/chat/stream`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+        body: JSON.stringify({ thread_id: threadId, message }),
+    });
+    if (!response.ok) throw new Error(await extractErrorDetail(response, 'El agente no pudo responder'));
+    if (!response.body) throw new Error('El navegador no soporta respuestas streaming');
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let completed = null;
+    while (true) {
+        const { value, done } = await reader.read();
+        buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+        const events = buffer.split('\n\n');
+        buffer = events.pop() || '';
+        for (const event of events) {
+            const type = event.match(/^event:\s*(.+)$/m)?.[1];
+            const data = event.match(/^data:\s*(.+)$/m)?.[1];
+            if (!type || !data) continue;
+            const payload = JSON.parse(data);
+            if (type === 'token') onToken(payload.text);
+            if (type === 'complete') completed = payload;
+        }
+        if (done) break;
+    }
+    if (!completed) throw new Error('El agente cerró el streaming sin completar la respuesta');
+    return completed;
+}
+

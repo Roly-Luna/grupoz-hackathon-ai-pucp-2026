@@ -993,6 +993,12 @@ select:focus {
     line-height: 1.48;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+    text-align: left;
+}
+
+.msg__bubble--welcome {
+    width: fit-content;
+    max-width: min(100%, 34rem);
 }
 
 .msg--user .msg__bubble {

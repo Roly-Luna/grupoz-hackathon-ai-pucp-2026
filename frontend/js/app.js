@@ -4,7 +4,7 @@ import {
     fetchModelMetadata,
     fetchGridMetadata,
     getPredictionById,
-    sendChatMessage,
+    streamChatMessage,
 } from './api.js';
 import { CordilleraGridMap } from './climate-grid.js';
 import { CordilleraTerrain3D } from './terrain-3d.js';
@@ -461,12 +461,47 @@ async function handleChatSubmit(rawPrompt) {
     dom.chatFeed.scrollTop = dom.chatFeed.scrollHeight;
 
     try {
-        const reply = await sendChatMessage({
+        let streamed = null;
+        let streamedBubble = null;
+        /* Keep the thinking indicator visible until the first SSE token arrives. */
+        const createStreamedMessage = () => {
+            typing.remove();
+            streamed = document.createElement('div');
+        streamed.className = 'msg msg--assistant';
+        const streamedAvatar = document.createElement('span');
+        streamedAvatar.className = 'assistant-avatar';
+        streamedAvatar.setAttribute('aria-hidden', 'true');
+        streamedAvatar.innerHTML = '<svg viewBox="0 0 32 32" focusable="false"><path d="M4 24 12 12l4 6 4-7 8 13H4Z" fill="currentColor"/><path d="m24 5 .9 2.4L27 8.5l-2.1.9L24 12l-.9-2.6-2.1-.9 2.1-1.1L24 5Z" fill="#ffe29a"/></svg>';
+        streamedBubble = document.createElement('div');
+        streamedBubble.className = 'msg__bubble';
+        streamed.append(streamedAvatar, streamedBubble);
+        dom.chatFeed.appendChild(streamed);
+        };
+        const streamedText = [];
+        const reply = await streamChatMessage({
             threadId: state.threadId,
             message: contextualPrompt,
+            onToken: (token) => {
+                if (!streamed) createStreamedMessage();
+                streamedText.push(token);
+                streamedBubble.replaceChildren();
+                renderChatMarkdown(streamedBubble, streamedText.join(''));
+                dom.chatFeed.scrollTop = dom.chatFeed.scrollHeight;
+            },
         });
-        typing.remove();
-        appendMessage('assistant', reply.answer, reply.tool_calls);
+        if (!streamed) {
+            typing.remove();
+            appendMessage('assistant', reply.answer, reply.tool_calls);
+            return;
+        }
+        streamedBubble.replaceChildren();
+        renderChatMarkdown(streamedBubble, reply.answer);
+        if (reply.tool_calls?.length) {
+            const note = document.createElement('div');
+            note.className = 'assistant-note';
+            note.textContent = `Respuesta basada en ${new Set(reply.tool_calls.map((call) => call.name)).size === 1 ? 'una consulta al modelo' : 'consultas al modelo'}.`;
+            streamed.appendChild(note);
+        }
     } catch (err) {
         typing.remove();
         appendMessage(

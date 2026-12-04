@@ -1,11 +1,15 @@
 """HTTP endpoints of the agent API."""
 
 import logging
+import asyncio
+import json
 import time
+from collections.abc import AsyncIterator
 from typing import Annotated
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.responses import StreamingResponse
 from langgraph.graph.state import CompiledStateGraph
 
 from app_agent.agent.core import run_agent
@@ -39,9 +43,8 @@ def health(repository: Repository, settings: AppSettings) -> Health:
     return Health(status="ok", database="ok" if repository.ping() else "error", model_api=model_api)
 
 
-@router.post("/v1/chat", tags=["chat"])
-def chat(body: ChatRequest, agent: Agent, repository: Repository, settings: AppSettings) -> ChatResponse:
-    """Sends a message to the agent in a thread; the agent may call the model tools."""
+def _chat_response(body: ChatRequest, agent: CompiledStateGraph, repository: ConversationRepository, settings: Settings) -> ChatResponse:
+    """Run one agent turn, persist it, and build the public response."""
     started = time.perf_counter()
     try:
         reply = run_agent(agent, body.message, body.thread_id)
@@ -68,3 +71,29 @@ def chat(body: ChatRequest, agent: Agent, repository: Repository, settings: AppS
         tool_calls=reply.tool_calls,
         latency_ms=latency_ms,
     )
+
+
+@router.post("/v1/chat", tags=["chat"])
+def chat(body: ChatRequest, agent: Agent, repository: Repository, settings: AppSettings) -> ChatResponse:
+    """Sends a message to the agent in a thread; the agent may call the model tools."""
+    return _chat_response(body, agent, repository, settings)
+
+
+@router.post("/v1/chat/stream", tags=["chat"])
+async def chat_stream(body: ChatRequest, agent: Agent, repository: Repository, settings: AppSettings) -> StreamingResponse:
+    """Stream the completed answer progressively as SSE events.
+
+    The provider call is completed once so tools and persistence remain consistent;
+    the already-generated answer is then delivered in small chunks for responsive UI.
+    """
+    response = await asyncio.to_thread(_chat_response, body, agent, repository, settings)
+
+    async def events() -> AsyncIterator[str]:
+        words = response.answer.split(" ")
+        for index, word in enumerate(words):
+            chunk = word if index == 0 else f" {word}"
+            yield f"event: token\ndata: {json.dumps({'text': chunk}, ensure_ascii=False)}\n\n"
+            await asyncio.sleep(0.018)
+        yield f"event: complete\ndata: {response.model_dump_json()}\n\n"
+
+    return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
