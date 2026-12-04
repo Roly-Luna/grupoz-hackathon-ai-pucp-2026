@@ -534,6 +534,124 @@ function exportSubmissionCsv() {
     URL.revokeObjectURL(url);
 }
 
+function asciiPdfText(value) {
+    return String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, '?').replace(/[\\()]/g, '\\$&');
+}
+
+function dataUrlBytes(dataUrl) {
+    const base64 = dataUrl.split(',')[1] || '';
+    const raw = atob(base64);
+    return Uint8Array.from(raw, (character) => character.charCodeAt(0));
+}
+
+function concatBytes(chunks) {
+    const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+    const output = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+        output.set(chunk, offset);
+        offset += chunk.length;
+    }
+    return output;
+}
+
+function createPdfDocument({ gridJpeg, terrainJpeg, title, metadata }) {
+    const encoder = new TextEncoder();
+    const objects = [];
+    const addTextObject = (text) => objects.push(encoder.encode(text));
+    const addImageObject = (jpeg, width, height) => {
+        const bytes = dataUrlBytes(jpeg);
+        objects.push(concatBytes([
+            encoder.encode(`<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`),
+            bytes,
+            encoder.encode('\nendstream'),
+        ]));
+    };
+    const gridImage = `data:image/jpeg;base64,${gridJpeg.split(',')[1]}`;
+    const terrainImage = `data:image/jpeg;base64,${terrainJpeg.split(',')[1]}`;
+    const gridSize = { width: dom.canvas2d.width, height: dom.canvas2d.height };
+    const terrainSize = { width: dom.canvas3d.width, height: dom.canvas3d.height };
+
+    addTextObject('<< /Type /Catalog /Pages 2 0 R >>');
+    addTextObject('<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>');
+    addTextObject('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 7 0 R >> /XObject << /Im1 5 0 R >> >> /Contents 8 0 R >>');
+    addTextObject('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 7 0 R >> /XObject << /Im2 6 0 R >> >> /Contents 9 0 R >>');
+    addImageObject(gridImage, gridSize.width, gridSize.height);
+    addImageObject(terrainImage, terrainSize.width, terrainSize.height);
+    addTextObject('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+
+    const pageOne = [
+        'q 520 0 0 290 38 350 cm /Im1 Do Q',
+        'BT /F1 20 Tf 38 790 Td (' + asciiPdfText(title) + ') Tj ET',
+        'BT /F1 11 Tf 38 765 Td (Clima Claro - exploracion historica de microclima andino) Tj ET',
+        `BT /F1 10 Tf 38 735 Td (${asciiPdfText(metadata)}) Tj ET`,
+        'BT /F1 11 Tf 38 315 Td (Grilla 2D: variable estimada sobre 70 x 35 celdas.) Tj ET',
+    ].join('\n');
+    const pageTwo = [
+        'q 520 0 0 290 38 430 cm /Im2 Do Q',
+        'BT /F1 18 Tf 38 790 Td (Relieve y campo climatico) Tj ET',
+        'BT /F1 11 Tf 38 765 Td (La altura representa el DEM real; el color representa la variable seleccionada.) Tj ET',
+        'BT /F1 10 Tf 38 395 Td (La grilla es historica y no es un pronostico, alerta ni medicion local.) Tj ET',
+        'BT /F1 10 Tf 38 375 Td (Validar cualquier decision con observaciones y mediciones de campo.) Tj ET',
+    ].join('\n');
+    const streamObject = (content) => encoder.encode(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+    objects.push(streamObject(pageOne), streamObject(pageTwo));
+
+    const chunks = [encoder.encode('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n')];
+    const offsets = [0];
+    let length = chunks[0].length;
+    objects.forEach((object, index) => {
+        const objectBytes = concatBytes([encoder.encode(`${index + 1} 0 obj\n`), object, encoder.encode('\nendobj\n')]);
+        offsets.push(length);
+        chunks.push(objectBytes);
+        length += objectBytes.length;
+    });
+    const xrefOffset = length;
+    const xref = [`xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`];
+    for (let index = 1; index < offsets.length; index += 1) xref.push(`${String(offsets[index]).padStart(10, '0')} 00000 n \n`);
+    xref.push(`trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+    chunks.push(encoder.encode(xref.join('')));
+    return new Blob([concatBytes(chunks)], { type: 'application/pdf' });
+}
+
+async function downloadDecisionPdf() {
+    const predictions = state.latestResponse?.predictions;
+    if (!predictions?.length) return;
+    const button = dom.btnExportReport;
+    const previousLabel = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Generando PDF…';
+    const originalView = activeView;
+    try {
+        const gridJpeg = dom.canvas2d.toDataURL('image/jpeg', 0.92);
+        setActiveView('3d');
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const terrainJpeg = dom.canvas3d.toDataURL('image/jpeg', 0.92);
+        const filename = `clima-claro-informe-${state.date}_${state.hour}utc.pdf`;
+        const date = new Date(`${state.date}T${state.hour}:00:00Z`);
+        const localDate = new Intl.DateTimeFormat('es-PE', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Lima' }).format(date);
+        const pdf = createPdfDocument({
+            gridJpeg,
+            terrainJpeg,
+            title: `Clima Claro - Informe ${state.date} ${state.hour}:00 UTC`,
+            metadata: `${localDate} - modelo ${state.latestResponse.model?.name || 'Clima Claro'} ${state.latestResponse.model?.version || ''}`,
+        });
+        const url = URL.createObjectURL(pdf);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        appendMessage('assistant', `Descarga iniciada: ${filename}`);
+    } catch (error) {
+        appendMessage('assistant', `No se pudo generar el PDF. Puedes reintentar: ${error.message}`);
+    } finally {
+        if (originalView !== '3d') setActiveView(originalView);
+        button.disabled = false;
+        button.textContent = previousLabel;
+    }
+}
+
 async function exportDecisionReport() {
     const predictions = state.latestResponse?.predictions;
     if (!predictions?.length) return;
@@ -766,7 +884,7 @@ function init() {
             appendMessage('assistant', `No se pudo activar la vista 3D en este navegador: ${error.message}`);
         }
     });
-    dom.btnExportReport.addEventListener('click', exportDecisionReport);
+    dom.btnExportReport.addEventListener('click', downloadDecisionPdf);
 
     // Chat y prompts sugeridos
     dom.chatForm.addEventListener('submit', (e) => {
