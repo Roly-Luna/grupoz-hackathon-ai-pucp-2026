@@ -235,3 +235,140 @@ Documenta hallazgos de revisión heurística con pantalla/flujo, problema, sever
 ## Prompt para iniciar a Codex
 
 Implementa este brief completo en la rama activa. Inspecciona el repositorio y sus instrucciones, contrasta código con documentación y presenta un plan corto; después ejecuta los cambios sin detenerte por decisiones rutinarias. Conserva el modelo, los datos y contratos existentes; no inventes resultados; usa español integral; no cambies de rama, no abras PR ni despliegues. Prioriza Clima Claro, grilla HiDPI con zoom/PNG grande, viento U/V accesible, 3D con fallback, PDF profesional y modularización sensata. API externa solo como contexto histórico separado, gratuito/no comercial y atribuido tras confirmar términos; no necesita clave, no la solicites. Mantén Docker/configuración sincronizados con cambios reales. Cumple criterios de aceptación y comunica límites o pasos que requieren intervención humana.
+
+
+---
+
+# Addendum prioritario — Correcciones visibles en las capturas del 4 de diciembre
+
+Este addendum complementa y prevalece sobre cualquier frase general del brief anterior. No basta con que existan controles en el HTML o que el código no lance errores: hay que demostrar visualmente que una persona entiende la pantalla y que cada control funciona.
+
+## A. Resultado de producto que debe quedar claro
+
+La app tiene **dos experiencias que nunca se deben confundir**:
+
+1. **Fondo ambiental: clima actual** para una ubicación elegida por la persona. Solo controla el ambiente visual y una tarjeta pequeña de condiciones actuales. Debe provenir de una fuente actual real, con fuente/hora visibles.
+2. **Explorador histórico: estimaciones del modelo de 2024**. La grilla, sus flechas, colores, celda, estadísticas, chat e informe son exclusivamente datos históricos del modelo.
+
+El fondo actual no cambia, corrige, colorea ni sustituye las estimaciones 2024. No titules “clima actual” la grilla. No hagas que una persona crea que el panel histórico está ocurriendo ahora.
+
+### Clima actual y paisaje
+
+Implementa Open-Meteo Forecast API como fuente de ambiente actual, con variables mínimas necesarias: temperatura actual, código de condición/nubosidad, precipitación si la fuente la incluye para el momento consultado, viento y condición día/noche (usando zona horaria local). Verifica el endpoint y las variables vigentes en la documentación oficial antes de programar: [Weather Forecast API](https://open-meteo.com/en/docs). No se necesita API key. Su servicio gratuito exige uso no comercial, límites de llamadas y atribución CC BY 4.0; confirma que el uso educativo/de competencia aplica antes de activarlo, atribuye la fuente dentro de la app y documenta los términos: [términos](https://open-meteo.com/en/terms), [licencia](https://open-meteo.com/en/license).
+
+- Valor inicial cuando no se comparte ubicación: **Huaraz, Áncash**, claramente nombrado. No finjas saber dónde está la persona.
+- Permite cambiar ubicación por búsqueda/selección. Solicita geolocalización solo después de que la persona pulse “Usar mi ubicación”; explica para qué se usa. No guardes ni mandes coordenadas personales al modelo histórico, chat o base de datos. No pedir permiso al cargar.
+- Fondo visual suave y atractivo: cielo con gradiente verde/azul cálido, sol o luna según hora y datos de día/noche, nubes solo si nubosidad está disponible y animación muy leve según viento real. Lluvia únicamente cuando precipitación/código actual lo respalde. Si datos faltan o el servicio falla, usar cielo neutral y texto “No se pudo cargar el clima actual”; no fabricar condición.
+- Usa árboles con mucho criterio: solo como siluetas decorativas discretas y no como evidencia de cobertura vegetal o ubicación real. En la Cordillera hay áreas de alta montaña sin árboles; no colocar un bosque detrás del terreno como si fuera cartografía. Prioriza una línea de montañas ilustrativa, capas de profundidad y sol/luna/nubes con iconos vectoriales. Mantén la grilla y leyenda legibles.
+- El fondo no puede competir con los datos: baja opacidad/contraste detrás de mapas y controles, evita movimiento continuo fuerte, no parpadees y respeta prefers-reduced-motion. Controles separados “Fondo ambiental: Sí/No” y “Animación: Pausar”.
+- Una tarjeta compacta indica “Ahora en Huaraz” (o lugar elegido), valor principal, icono/etiqueta, hora local y atribución “Fuente: Open-Meteo”. Añade un chip persistente “Fondo actual” y otro “Datos del modelo: histórico 2024”. Si la ubicación ambiental y la zona de la grilla no son la misma, decláralo.
+
+La API de pronóstico puede usarse sin clave, pero el acceso gratis es no comercial, sujeto a términos/atribución y límites. No añadas una clave a .env. Mantén endpoint, timeout, cache/TTL y feature toggle opcionales del lado servidor cuando encajen en el backend existente; no agregues microservicio. Deja el fondo actual desactivado en caso de que el proyecto no cumpla términos hasta recibir confirmación del usuario, pero implementa un estado neutral bonito y termina el resto de la experiencia.
+
+## B. Tipografía: corrección obligatoria de legibilidad
+
+La tipografía de la captura se percibe muy espaciada y confusa. No la llames “premium” hasta corregir lectura real.
+
+- El cuerpo debe usar sans serif de formas abiertas, peso 400–500 y espaciado normal: letter-spacing 0 o muy cercano a 0. Nunca aplicar tracking amplio a párrafos, métricas, navegación o botones.
+- El texto base debe medir 16–18 px en desktop y móvil; line-height de 1.45–1.65. Texto de ayuda nunca menor de 14 px. Títulos claros con escala y pesos sobrios.
+- No uses serif decorativa, mayúsculas espaciadas ni monospace para texto corrido. Monospace solo IDs, coordenadas o cifras tabulares puntuales.
+- Elimina CSS global que aplique letter-spacing a todos los elementos y revisa reglas heredadas/pseudoelementos. Busca específicamente letter-spacing, text-transform, font-family, font-size, line-height y font-weight.
+- Fija un ancho de lectura y evita que los labels quiebren cada dos palabras. El encabezado, selectores de fecha y fila/columna no deben cortar texto; en móvil deben reacomodarse en columna.
+- Verifica que el font-face carga y que la interfaz conserva buena lectura sin Google Fonts/red. Usa una fuente local o fallback robusto.
+
+**Aceptación visual:** toma una captura de 1440×900 y una de 390×844; al primer vistazo los títulos, etiquetas, unidades, botones y párrafos se leen sin zoom del navegador ni esfuerzo. Inspecciona la página entera, no solo el centro.
+
+## C. Iconos para reducir carga cognitiva, sin perder significado
+
+Usa iconos coherentes para temperatura (termómetro), humedad (gota), viento (flecha/veleta), grilla, relieve, zoom, reinicio, ubicación, PDF, PNG, sol/luna y ayuda. Prioriza SVG inline o una librería ligera ya instalada; no añadas un paquete grande para iconos básicos.
+
+- Cada botón debe tener texto breve visible o nombre accesible/tooltip claro; no reemplaces toda la explicación con iconos misteriosos.
+- Mantén labels en español; por ejemplo “Viento”, “Relieve”, “Acercar”, “Restablecer vista”, “Informe PDF”, “Fondo actual”.
+- Tooltips al foco y hover, aria-label, foco visible, tamaño táctil suficiente. Iconos decorativos con aria-hidden; estado ON/OFF expresado con texto y estado semántico.
+- Usa iconos solo si ayudan a reconocer conceptos; evita una hilera de símbolos sin leyenda.
+
+## D. Zoom: demostrar el comportamiento de extremo a extremo
+
+En la captura aparecen −, 100%, + y “Ver toda”, pero el usuario reporta que el zoom no funciona. Revisa el wiring real, eventos y transformaciones del dibujo; que el botón cambie el porcentaje no es zoom.
+
+- Los botones −/+ deben modificar la escala de la grilla dibujada y mantener la celda nítida y seleccionable. “Ver toda” debe restablecer escala y desplazamiento, con indicador actualizado.
+- Rueda/trackpad en 2D acerca al puntero sin hacer scroll accidental de la página mientras el puntero está sobre la grilla; fuera del mapa la página debe seguir desplazándose.
+- Arrastre con mouse y pan táctil funcionan en 2D; los gestos de zoom móvil no rompen el scroll de página fuera del canvas.
+- Al redimensionar, cambiar variable, entrar/salir de pantalla amplia o cambiar entre 2D/3D, el estado no deja la grilla fuera del viewport. Define si el zoom se conserva o se reinicia y hazlo consistente.
+- La selección de celdas, flechas y crosshair siguen exactamente el cursor tras cualquier nivel de zoom/pan. No alteres orientación fila/columna.
+- En 3D, controles de cámara separables de controles de grilla: rotación/zoom se ven y se explican. Añade “Restablecer vista 3D”.
+- Si WebGL tiene su propia cámara, no prometas que los botones 2D la controlan. Etiqueta cada control con su ámbito (“Zoom de grilla”, “Acercar relieve”).
+- Añade aria-live discreto cuando cambia el nivel; acceso por teclado (+/−/0) si no interfiere con controles de texto, documentado junto al control.
+- Comprueba wheel, botones, drag, trackpad, touch, selección y reset, en 2D y 3D. Corrige cualquier control deshabilitado/inútil y no lo muestres.
+
+## E. Flechas de viento que sí se entienden
+
+Ahora se ven flechas pequeñas sobre la temperatura, con bajo contraste y sin explicación clara. Rediseña esa capa para que comunique una sola cosa y no tape la grilla:
+
+- Cambia variable a **Viento** como primera forma de ver dirección/velocidad. Conserva temperatura/humedad como campos de color separados.
+- Si se permite superponer viento sobre temperatura/humedad, modo opcional con flechas escasas, consistentes, alto contraste con halo/contorno y leyenda explicativa.
+- El vector viene de U/V (m/s); documenta en ayuda breve qué significa cada componente. Calcula magnitud y orientación con convención comprobada (hacia dónde va el viento vs de dónde viene); no uses flechas ambiguas.
+- Al activar “Mostrar dirección del viento”, cambia a una leyenda visual y texto: “La flecha indica hacia dónde se mueve el aire; longitud/color representa velocidad” solo si esa codificación corresponde realmente. De otra forma descríbela correctamente.
+- Densidad ajustable en 3 niveles (“Pocas / Normal / Todas”), por defecto “Pocas”. Evita saturar el campo y no añadas animación automática por defecto.
+- Tooltip/inspección de celda muestra valor numérico en m/s y dirección cardinal calculada. Deja la magnitud en unidad clara; si se muestra km/h añade conversión.
+- La animación de partículas es modo opcional separado de las flechas estáticas, con “Reproducir viento”/“Pausar”, etiqueta “visualización del vector modelado, no video observado” y alternativa estática.
+
+## F. Relieve 3D: darle contexto, escala y propósito
+
+La captura muestra un terreno atractivo pero enorme, abstracto y difícil de interpretar, con un pequeño punto brillante sin explicación. Rediseña para que se reconozca la relación entre relieve y variable:
+
+- La altura siempre procede del DEM real y se etiqueta “Relieve: elevación del terreno”. Color representa la variable seleccionada, no elevación. Añade leyenda separada de altura (metros) y campo climático (unidad).
+- Dibuja una retícula/contorno tenue y ejes cardinales; muestra una barra de escala o extensión aproximada con metadatos disponibles. No inventes escala si no puede derivarse.
+- Celda seleccionada: resaltado grande visible (marcador con borde/halo y base sobre el terreno), conectada a tarjeta flotante legible. La tarjeta explica variable, valor y unidad, además de coordenadas/elevación disponibles. No usar un punto amarillo aislado.
+- Ajusta cámara inicial para mostrar toda la malla con margen. Controles: arrastrar “girar”, rueda/botones “acercar”, “Restablecer vista”; incluye mini ayuda que se pueda cerrar. Mantén selección visible al girar.
+- Ofrece toggle “Colorear por: Temperatura / Humedad / Viento” y opción 2D vinculada. Los mapas de viento deben escoger la magnitud real y no dar color a un valor arbitrario.
+- El viewport no debe ocupar casi todo el panel ni desaparecer detrás del toolbar: usa altura objetivo proporcional (desktop aprox. 55–70vh con límites; móvil 45–55vh), centrado, cámara encuadrada. Evita deformar exageradamente escala vertical; si aplicas exageración, indica el factor o proporciona control explícito.
+- Sol/luna/fondo actual pueden ambientar el exterior del panel, pero no deben integrarse al DEM como supuestos datos del terreno o vegetación.
+- Si 3D no aporta al análisis de una vista concreta, explica su utilidad: “compara cómo el relieve se relaciona con el campo climático”. Evita venderlo como modelado 3D de alta resolución; es visualización interactiva del DEM de la malla.
+
+## G. PDF: al pulsar, descargar directamente
+
+El comportamiento esperado del botón “Informe PDF” es **generar y descargar el archivo**. No abrir pestaña, vista de impresión, selector de guardar, dialogo del navegador ni flujo de “Guardar como” implementado por la app.
+
+- Si el PDF se genera en browser, crear Blob, URL temporal y enlace con atributo download; disparar descarga con nombre descriptivo y revocar URL de forma segura después. Si se genera en backend, responder Content-Type application/pdf y Content-Disposition: attachment; filename="clima-claro-informe-….pdf".
+- No usar window.open, PDF inline, window.print ni file picker.
+- Mostrar estado del botón “Generando informe…” y luego confirmación “Descarga iniciada: …pdf”; errores con reintentar.
+- El navegador/OS puede tener una preferencia propia de “preguntar dónde guardar”; la app no debe presentar su propio diálogo. No prometer controlar preferencias del navegador.
+- Incluir la grilla/leyenda/selección actual. El panel 3D debe tener imagen coherente con la variable/DEM cuando se pudo capturar; si no se captura, usar captura 2D clara con nota explícita. Nunca insertar rectángulo negro ni omitirlo silenciosamente.
+- Confirmar PDF real de múltiples páginas, fuentes legibles y contenido dentro de márgenes a 100 % y vista previa impresa. El enlace del resultado debe ser descarga y no navegación.
+
+## H. Modulación y documentación que debe actualizar al terminar
+
+Antes de editar, identifica el README principal real y lee todos los README afectados. Al terminar, actualiza **el README.md de la raíz como documentación principal del estado final**. No basta con agregar otro brief. Revisa y corrige también cuando aplique frontend/README.md, docs/ux-heuristics.md, Docker README y .env.example.
+
+El README raíz debe describir lo que realmente quedó funcionando:
+- Nombre Clima Claro, público, objetivo y valor agregado en lenguaje no técnico.
+- Qué es dato histórico 2024 y qué es fondo de clima actual; dejar clara la diferencia.
+- Capturas o descripción de las vistas 2D/3D, zoom, flechas, animación, ubicación y PDF.
+- Arquitectura real (HTML/CSS/JS y servicios presentes), árbol de módulos actualizado y endpoints comprobados.
+- Configuración .env con nombres de variables reales (sin valores secretos), fuentes externas/atribución, modo si API falla, requisitos y reconstrucción/arranque Docker.
+- Limitaciones: escala/resolución, no predicción actual/alerta, licencia y necesidad de validar con mediciones/campo.
+- Verificación realizada y cualquier elemento que quede pendiente.
+
+Busca y corrige contradicciones viejas: README no puede decir React/TypeScript si el código es vanilla JS. No declares Leaflet, mapas externos, datos actuales, Zoom, 3D PDF ni streaming real si no están efectivamente implementados.
+
+## I. Plan de pruebas visuales y funcionales requerido
+
+No cerrar por “la página carga”. Ejecuta checks existentes y añade solo pruebas pequeñas que protejan comportamientos críticos nuevos. Prueba en el navegador visible:
+
+1. Desktop 1440×900: hogar inicial, grilla 2D, zoom botones/rueda/pan/selección, flechas, leyenda, fondo actual día/noche, grilla 3D, selección y reset, descarga PDF directa.
+2. Móvil 390×844: no hay desbordamiento horizontal, los controles no se cortan, zoom/pan/selección tocando funciona, chat y PDF siguen utilizables.
+3. Estado API actual sin conexión, permiso de geolocalización denegado, reduced motion, fuente tipográfica remota bloqueada, WebGL no disponible y PDF error: cada caso conserva la app útil y da una explicación clara.
+4. Verifica con visuales que el cielo no quita contraste ni oculta celdas y que el paisaje no afirma que hay árboles donde no se sabe.
+5. Para PDF: click único → archivo .pdf descargado; el tab no cambia, no aparece impresión ni ventana emergente. Abre el PDF resultante e inspecciona todas sus páginas.
+
+Si no hay herramienta de navegador, indica exactamente qué validación no fue posible y no la declares aprobada. Reporta defectos observados, arreglos y verificación.
+
+## J. Secuencia para ejecutar ahora
+
+1. Muestra este addendum como prioridad: legibilidad → zoom funcional → etiquetas/leyendas de viento → 3D comprensible → clima actual auténtico y separado → descarga directa de PDF → responsive → README principal actualizado.
+2. Implementa en la rama activa, sin PR ni nueva rama. No solicites una clave para Open-Meteo.
+3. Integra ambiente actual con ubicación elegida/Huaraz fallback y modo respetuoso con privacidad; mantén el análisis de modelo histórico 2024 separado.
+4. Haz pruebas visuales, interacción y PDF descritas; corrige los defectos antes de darlo por terminado.
+5. Actualiza README principal y documentación de usuario al estado real.
+6. Entrega resumen en español con comportamiento comprobado, límites, APIs/licencias y cualquier trabajo pendiente. No digas “listo” si el zoom o la descarga directa del PDF no se verificaron.
