@@ -72,6 +72,12 @@ export class CordilleraGridMap {
         this.theme = initialTheme;
         this.activeVar = 'T';
         this.showVectors = false;
+        this.animateWind = false;
+        this.animationFrame = null;
+        this.animationPhase = 0;
+        this.zoom = 1;
+        this.pan = { x: 0, y: 0 };
+        this.drag = null;
         this.selectedCell = { row: 32, col: 16 };
         this.gridData = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
         this.layout = null;
@@ -111,6 +117,41 @@ export class CordilleraGridMap {
         return this.showVectors;
     }
 
+    toggleWindAnimation() {
+        this.animateWind = !this.animateWind;
+        if (this.animateWind && !this.animationFrame) this._animateWind();
+        if (!this.animateWind && this.animationFrame) {
+            cancelAnimationFrame(this.animationFrame);
+            this.animationFrame = null;
+        }
+        this.render();
+        return this.animateWind;
+    }
+
+    setZoom(zoom) {
+        this.zoom = Math.max(1, Math.min(4, Number(zoom) || 1));
+        if (this.zoom === 1) this.pan = { x: 0, y: 0 };
+        this.render();
+        return this.zoom;
+    }
+
+    resetZoom() {
+        this.zoom = 1;
+        this.pan = { x: 0, y: 0 };
+        this.render();
+        return this.zoom;
+    }
+
+    _animateWind() {
+        if (!this.animateWind || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            this.animationFrame = null;
+            return;
+        }
+        this.animationPhase = (this.animationPhase + 0.035) % 1;
+        this.render();
+        this.animationFrame = requestAnimationFrame(() => this._animateWind());
+    }
+
     focusSelectedCell() {
         this.selectCell(this.selectedCell.row, this.selectedCell.col);
     }
@@ -125,7 +166,27 @@ export class CordilleraGridMap {
     }
 
     _bindEvents() {
+        this.canvas.addEventListener('pointerdown', (event) => {
+            this.canvas.setPointerCapture(event.pointerId);
+            this.drag = { x: event.clientX, y: event.clientY, moved: false, panX: this.pan.x, panY: this.pan.y };
+        });
+
+        this.canvas.addEventListener('pointermove', (event) => {
+            if (!this.drag) return;
+            const dx = event.clientX - this.drag.x;
+            const dy = event.clientY - this.drag.y;
+            if (Math.hypot(dx, dy) > 4) this.drag.moved = true;
+            if (this.zoom > 1) {
+                this.pan.x = this.drag.panX + dx;
+                this.pan.y = this.drag.panY + dy;
+                this.render();
+            }
+        });
+
         this.canvas.addEventListener('pointerup', (event) => {
+            const drag = this.drag;
+            this.drag = null;
+            if (drag?.moved) return;
             if (!this.layout) return;
             const bounds = this.canvas.getBoundingClientRect();
             const x = event.clientX - bounds.left;
@@ -140,6 +201,22 @@ export class CordilleraGridMap {
             this.selectCell(row, col);
             this.onCellSelect?.(row, col);
         });
+
+        this.canvas.addEventListener('pointercancel', () => { this.drag = null; });
+        this.canvas.addEventListener('wheel', (event) => {
+            event.preventDefault();
+            const nextZoom = Math.max(1, Math.min(4, this.zoom * (event.deltaY < 0 ? 1.15 : 0.87)));
+            if (nextZoom === this.zoom) return;
+            const bounds = this.canvas.getBoundingClientRect();
+            const pointerX = event.clientX - bounds.left - bounds.width / 2;
+            const pointerY = event.clientY - bounds.top - bounds.height / 2;
+            const factor = nextZoom / this.zoom - 1;
+            this.pan.x -= pointerX * factor;
+            this.pan.y -= pointerY * factor;
+            this.zoom = nextZoom;
+            if (this.zoom === 1) this.pan = { x: 0, y: 0 };
+            this.render();
+        }, { passive: false });
 
         this.canvas.addEventListener('keydown', (event) => {
             const moves = {
@@ -174,7 +251,7 @@ export class CordilleraGridMap {
         const bounds = this.canvas.getBoundingClientRect();
         if (!bounds.width || !bounds.height) return;
 
-        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        const ratio = Math.min(window.devicePixelRatio || 1, 3);
         this.canvas.width = Math.round(bounds.width * ratio);
         this.canvas.height = Math.round(bounds.height * ratio);
         this.context.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -187,12 +264,12 @@ export class CordilleraGridMap {
             (width - margin.left - margin.right) / COLS,
             (height - margin.top - margin.bottom) / ROWS,
         );
-        const cellWidth = cellSize;
-        const cellHeight = cellSize;
+        const cellWidth = cellSize * this.zoom;
+        const cellHeight = cellSize * this.zoom;
         const mapWidth = cellWidth * COLS;
         const mapHeight = cellHeight * ROWS;
-        const left = (width - mapWidth) / 2;
-        const top = margin.top + (height - margin.top - margin.bottom - mapHeight) / 2;
+        const left = (width - mapWidth) / 2 + this.pan.x;
+        const top = margin.top + (height - margin.top - margin.bottom - mapHeight) / 2 + this.pan.y;
         const dark = this.theme === 'dark';
         const config = VARIABLE_CONFIG[this.activeVar];
 
@@ -217,8 +294,8 @@ export class CordilleraGridMap {
                     : interpolateColor(config.palette, amount);
                 ctx.fillRect(x, y, Math.ceil(cellWidth), Math.ceil(cellHeight));
 
-                if (this.showVectors && cell && rowFromNorth % 7 === 3 && col % 5 === 2) {
-                    this._drawWindVector(ctx, cell, x + cellWidth / 2, y + cellHeight / 2, dark);
+                if ((this.showVectors || this.animateWind) && cell && rowFromNorth % 7 === 3 && col % 5 === 2) {
+                    this._drawWindVector(ctx, cell, x + cellWidth / 2, y + cellHeight / 2, dark, this.animateWind ? this.animationPhase : 0);
                 }
             }
         }
@@ -261,7 +338,7 @@ export class CordilleraGridMap {
         ctx.restore();
     }
 
-    _drawWindVector(ctx, cell, x, y, dark) {
+    _drawWindVector(ctx, cell, x, y, dark, phase = 0) {
         const scale = 2.2;
         const dx = Math.max(-8, Math.min(8, cell.U * scale));
         const dy = Math.max(-8, Math.min(8, -cell.V * scale));
@@ -272,8 +349,9 @@ export class CordilleraGridMap {
         ctx.fillStyle = color;
         ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.moveTo(x - dx * 0.45, y - dy * 0.45);
-        ctx.lineTo(x + dx * 0.45, y + dy * 0.45);
+        const travel = (phase - 0.5) * 2;
+        ctx.moveTo(x - dx * 0.45 + dx * travel, y - dy * 0.45 + dy * travel);
+        ctx.lineTo(x + dx * 0.45 + dx * travel, y + dy * 0.45 + dy * travel);
         ctx.stroke();
         ctx.translate(x + dx * 0.45, y + dy * 0.45);
         ctx.rotate(Math.atan2(dy, dx));

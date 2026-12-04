@@ -62,21 +62,6 @@ def model_info(predictor: Predictor) -> ModelInfo:
     )
 
 
-@router.get("/v1/grid", tags=["model"])
-def grid_info(predictor: Predictor) -> dict[str, object]:
-    """Expose the actual WRF terrain and coordinate axes already loaded from static.npz."""
-    static = predictor.static
-    return ResponseGridInfo(
-        rows=GRID_ROWS,
-        cols=GRID_COLS,
-        row_zero="south",
-        col_zero="west",
-        latitudes=static.wrf_lats.tolist(),
-        longitudes=static.wrf_lons.tolist(),
-        elevation_m=static.dem.tolist(),
-    )
-
-
 class ResponseGridInfo(BaseModel):
     """The geographic coordinate axes and terrain raster used by this model."""
 
@@ -88,6 +73,20 @@ class ResponseGridInfo(BaseModel):
     longitudes: list[float]
     elevation_m: list[list[float]]
 
+
+@router.get("/v1/grid", response_model=ResponseGridInfo, tags=["model"])
+def grid_info(predictor: Predictor) -> ResponseGridInfo:
+    """Expose the actual WRF terrain and coordinate axes already loaded from static.npz."""
+    static = predictor.static
+    return ResponseGridInfo(
+        rows=GRID_ROWS,
+        cols=GRID_COLS,
+        row_zero="south",
+        col_zero="west",
+        latitudes=static.wrf_lats.tolist(),
+        longitudes=static.wrf_lons.tolist(),
+        elevation_m=static.dem.tolist(),
+    )
 @router.post("/v1/predictions", status_code=status.HTTP_201_CREATED, tags=["predictions"])
 def create_prediction(body: PredictionRequest, response: Response, predictor: Predictor, repository: Repository) -> PredictionResponse:
     """Downscale GFS to the WRF 70x35 grid for the requested UTC hours and store the result."""

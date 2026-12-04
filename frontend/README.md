@@ -1,4 +1,4 @@
-# SALLQA · explorador de microclima andino
+# Clima Claro · explorador de microclima andino
 
 Interfaz web para explorar las estimaciones del modelo de downscaling de la Cordillera Blanca. La pantalla presenta la salida como una grilla WRF de 70 × 35 celdas en 2D o sobre el relieve real en 3D.
 
@@ -9,6 +9,8 @@ Interfaz web para explorar las estimaciones del modelo de downscaling de la Cord
 - Temperatura se expresa en °C, humedad relativa en porcentaje y viento en m/s.
 - El endpoint `GET /v1/grid` devuelve los ejes geográficos y el DEM que el modelo ya carga de `static.npz`. El 3D se dibuja con WebGL nativo: no requiere API de mapas, clave externa ni otra imagen Docker.
 - La vista 3D permite rotar el terreno y acercarse o alejarse; seleccionar una zona activa la celda más cercana de la grilla.
+- La vista 2D es HiDPI, permite zoom con rueda/pellizco, desplazamiento, teclado y controles `+`, `−` y `Ver toda la grilla`.
+- El flujo de viento es opcional y usa únicamente las componentes U/V del modelo; puede activarse o apagarse y respeta `prefers-reduced-motion`. No se inventan lluvia, nieve ni alertas.
 - El informe PDF resume mínimos, promedios y máximos del resultado, muestra la celda activa y explica sus límites. Si se consultó una sola celda, avisa que esos valores no representan toda la zona.
 - El chat presenta negritas, listas, encabezados, código y enlaces web de forma legible. Oculta nombres y argumentos internos de herramientas.
 - La rama actual usa el conjunto histórico de evaluación de 2024. La aplicación no es un pronóstico en tiempo real ni emite alertas agrícolas. Todas las predicciones visibles vienen de la API del modelo; no existe un modo de simulación ni datos sintéticos en el frontend.

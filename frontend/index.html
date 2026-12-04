@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SALLQA · Malla climática de la Cordillera Blanca</title>
+    <title>Clima Claro · Explorador de microclima andino</title>
     <script>
         (function () {
             try {
@@ -16,7 +16,7 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="css/styles.css" />
     <script type="module" src="js/app.js" defer></script>
 </head>
@@ -26,8 +26,8 @@
         <div class="topbar__brand">
             <div class="brand-mark" aria-hidden="true"></div>
             <div>
-                <h1 class="topbar__title">SALLQA <span class="badge-tag" id="model-badge">MALLA 3 KM</span></h1>
-                <p class="topbar__subtitle" id="model-subtitle">Microclima andino · Cordillera Blanca, Áncash</p>
+            <h1 class="topbar__title">Clima Claro <span class="badge-tag" id="model-badge">MALLA 3 KM</span></h1>
+                <p class="topbar__subtitle" id="model-subtitle">Entiende cómo cambia el clima en la Cordillera, celda por celda.</p>
             </div>
         </div>
 
@@ -204,6 +204,9 @@
                     <button type="button" class="btn btn--ghost btn--xs" id="btn-toggle-wind" aria-pressed="false" title="Mostrar u ocultar dirección estimada del viento">
                         Flechas: OFF
                     </button>
+                    <button type="button" class="btn btn--ghost btn--xs" id="btn-animate-wind" aria-pressed="false" title="Animar el flujo de viento estimado">
+                        Flujo: OFF
+                    </button>
                     <div class="view-switch" role="group" aria-label="Tipo de visualización">
                         <button type="button" class="view-switch__button is-active" id="btn-view-2d" aria-pressed="true">2D</button>
                         <button type="button" class="view-switch__button" id="btn-view-3d" aria-pressed="false">Relieve 3D</button>
@@ -211,6 +214,12 @@
                     <button type="button" class="btn btn--ghost btn--xs" id="btn-focus-cell" title="Volver a la celda seleccionada">
                         Celda activa
                     </button>
+                    <div class="zoom-controls" role="group" aria-label="Controles de zoom de la grilla">
+                        <button type="button" class="btn btn--ghost btn--xs" id="btn-zoom-out" aria-label="Alejar grilla">−</button>
+                        <span id="zoom-level" aria-live="polite">100%</span>
+                        <button type="button" class="btn btn--ghost btn--xs" id="btn-zoom-in" aria-label="Acercar grilla">+</button>
+                        <button type="button" class="btn btn--ghost btn--xs" id="btn-zoom-reset">Ver toda</button>
+                    </div>
                     <button type="button" class="btn btn--ghost btn--xs" id="btn-export-report" disabled>Informe PDF</button>
                 </div>
             </div>
@@ -252,7 +261,7 @@
             <div class="panel__header">
                 <div>
                     <h2>Entiende el pronóstico</h2>
-                    <span class="assistant-label">Asistente SALLQA · en español</span>
+                    <span class="assistant-label">Asistente Clima Claro · en español</span>
                     <span class="thread-tag" id="thread-label">Hilo: session-ancash</span>
                 </div>
                 <!-- Heurística 3: Control y libertad (Nuevo hilo) -->
@@ -309,7 +318,7 @@
                 <button type="button" class="btn btn--ghost btn--xs" id="btn-close-help">Cerrar</button>
             </div>
             <div class="help-modal__body">
-                <p>SALLQA explora estimaciones de un modelo que transforma información meteorológica global en una grilla más detallada para la Cordillera Blanca.</p>
+                <p>Clima Claro explora estimaciones de un modelo que transforma información meteorológica global en una grilla más detallada para la Cordillera Blanca.</p>
                 <ul>
                     <li><strong>Grilla:</strong> Las filas avanzan del sur al norte y las columnas del oeste al este. Selecciona una celda con el mouse o con las flechas del teclado.</li>
                     <li><strong>Variables:</strong> La temperatura se muestra en °C, la humedad relativa en porcentaje y la velocidad del viento en m/s.</li>

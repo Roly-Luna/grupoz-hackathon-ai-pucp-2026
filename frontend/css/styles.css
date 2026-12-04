@@ -46,7 +46,8 @@
     --radius-md: 10px;
     --radius-lg: 14px;
 
-    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: 'DM Sans', 'Avenir Next', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-display: 'Manrope', 'Avenir Next', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
     --shadow-card: 0 1px 3px rgba(19, 28, 26, 0.05), 0 1px 2px rgba(19, 28, 26, 0.03);
 }
@@ -143,6 +144,9 @@ body {
 }
 
 .topbar__title {
+    font-family: var(--font-display);
+    letter-spacing: -0.035em;
+}
     font-size: 1rem;
     font-weight: 700;
     letter-spacing: -0.02em;
@@ -657,6 +661,7 @@ select:focus {
     width: 100%;
     height: 100%;
     cursor: grab;
+    touch-action: none;
 }
 
 #terrain-3d-canvas {
@@ -698,6 +703,23 @@ select:focus {
 }
 
 .view-switch__button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.zoom-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.12rem 0.25rem;
+    border: 1px solid var(--border-hairline);
+    border-radius: 8px;
+    background: var(--bg-subtle);
+}
+
+.zoom-controls span {
+    min-width: 3.2rem;
+    text-align: center;
+    font: 600 0.68rem var(--font-mono);
+    color: var(--text-secondary);
+}
 
 .is-hidden { display: none !important; }
 
