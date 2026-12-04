@@ -100,7 +100,13 @@ class ResponseGridInfo(BaseModel):
     longitudes: list[float]
     elevation_m: list[list[float]]
 
-
+# TO DO: Las predicciones tiene que hacerlo solamento del modelo que se ENTRENo.
+# No debe usarse data de test.npz, ni niguna otra data, solamente inferencia del MODELO. Eliminar la carpeta DATA, no debe usarse datos para nada solo hacer inferencia.
+# TO DO: Cuando yo actualize los pesos de otros modelos la API debe tomar esos modelos nuevos para empezar con la inferencia.abs
+# No debe depender de ningun data set y refactoriza la API de app_model, solo en API deben estar las APIs y en otro archivo de funciones
+# extra deben estar en utils.py.
+# TO DO: Diseña bien el Json de entrada y de respuesta de esta API con estos nuevos cambios que te he mencionado.
+# y ACTUALIZAR el frontend con estos nuevos JSON que te envio.
 @router.post("/v1/predictions", status_code=status.HTTP_201_CREATED, tags=["predictions"])
 def create_prediction(body: PredictionRequest, response: Response, predictor: Predictor, repository: Repository) -> PredictionResponse:
     """Downscale GFS to the WRF 70x35 grid for the requested UTC hours and store the result."""
