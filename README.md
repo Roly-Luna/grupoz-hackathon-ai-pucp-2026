@@ -39,12 +39,12 @@ Las credenciales se leen sólo del `.env`, que no se versiona: `DATABASE_HOST`, 
 Con Docker Desktop abierto, desde la raíz del repo:
 
 ```bash
-docker compose -f docker/docker-compose.yaml up --build -d model-api agent-api
+docker compose -f docker/docker-compose.yaml up --build -d
 docker compose -f docker/docker-compose.yaml ps              # estado (healthy cuando están listos)
-docker compose -f docker/docker-compose.yaml logs -f model-api agent-api
+docker compose -f docker/docker-compose.yaml logs -f
 ```
 
-`agent-api` espera a que `model-api` esté healthy, lo que toma unos segundos mientras se carga el modelo.
+El comando `up` sin nombres de servicio levanta todo el stack definido en Compose: `model-api`, `agent-api` y `frontend`. El frontend queda en http://localhost:3000; `agent-api` espera a que `model-api` esté healthy mientras se carga el modelo.
 
 ### 3. Probar
 
