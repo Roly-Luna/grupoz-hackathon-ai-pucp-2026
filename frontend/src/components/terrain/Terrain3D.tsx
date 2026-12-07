@@ -22,7 +22,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { Canvas, useFrame, type ThreeEvent } from '@react-three/fiber';
+import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Html, OrbitControls } from '@react-three/drei';
 import {
   Color,
@@ -32,6 +32,7 @@ import {
   Mesh,
   MeshStandardMaterial,
   Object3D,
+  PerspectiveCamera,
   Vector3,
   type BufferAttribute,
 } from 'three';
@@ -329,6 +330,7 @@ function KeyPlaceMarkers({
   const scratch = useMemo(() => new Vector3(), []);
   const widths = useRef<number[]>([]);
   const last = useRef<string[]>([]);
+  const pins = useRef<Array<Object3D | null>>([]);
 
   useFrame(({ camera, size }) => {
     const root = layer.current;
@@ -349,7 +351,7 @@ function KeyPlaceMarkers({
       const sy = ((1 - scratch.y) / 2) * size.height;
       const x0 = sx - (w ?? 0) / 2;
       const y0 = sy - h - 4;
-      let visible = scratch.z < 1 && sx > 0 && sx < size.width && sy > h && sy < size.height;
+      let visible = scratch.z < 1 && x0 >= 2 && x0 + (w ?? 0) <= size.width - 2 && y0 >= 2 && sy < size.height;
       if (visible) {
         for (const [ax, ay, aw, ah] of placed) {
           if (x0 < ax + aw + LABEL_GAP && x0 + (w ?? 0) + LABEL_GAP > ax && y0 < ay + ah + 2 && y0 + h + 2 > ay) {
@@ -359,6 +361,8 @@ function KeyPlaceMarkers({
         }
       }
       if (visible) placed.push([x0, y0, w ?? 0, h]);
+      const pin = pins.current[i];
+      if (pin) pin.visible = visible;
       const style = visible ? `translate(${x0.toFixed(1)}px, ${y0.toFixed(1)}px)` : 'hidden';
       if (last.current[i] !== style) {
         last.current[i] = style;
@@ -375,7 +379,13 @@ function KeyPlaceMarkers({
   return (
     <group>
       {anchors.map((a, i) => (
-        <group key={items[i]!.label} position={[a.x, a.y - PIN_H, a.z]}>
+        <group
+          key={items[i]!.label}
+          ref={(el) => {
+            pins.current[i] = el;
+          }}
+          position={[a.x, a.y - PIN_H, a.z]}
+        >
           <mesh position={[0, PIN_H / 2, 0]} raycast={() => null}>
             <cylinderGeometry args={[0.006, 0.006, PIN_H, 6]} />
             <meshBasicMaterial color="#e8eef8" transparent opacity={0.55} />
@@ -661,20 +671,104 @@ function Scene(props: SceneProps) {
         />
       )}
 
+      <CameraRig terrain={terrain} grid={grid} exaggeration={exaggeration} active={!interacted} sway={!reducedMotion} />
       <OrbitControls
         makeDefault
         enableDamping
         dampingFactor={0.08}
-        target={[0, -0.45, 0.3]}
+        target={[CAMERA_TARGET.x, CAMERA_TARGET.y, CAMERA_TARGET.z]}
         minDistance={3.5}
-        maxDistance={28}
+        maxDistance={40}
         maxPolarAngle={1.4}
-        autoRotate={!interacted && !reducedMotion}
-        autoRotateSpeed={0.35}
         onStart={() => setInteracted(true)}
       />
     </>
   );
+}
+
+// ------------------------------------------------------------------------------------------------ camera rig
+
+const CAMERA_TARGET = new Vector3(0, -0.45, 0.3);
+const CAMERA_FOV = 38;
+/** Default view direction: from the south-east, looking north along the long axis of the domain. */
+const BASE_AZIMUTH = Math.atan2(4.0, 8.3);
+const BASE_POLAR = 0.99;
+/** Idle sway (radians either side of the default azimuth) and its angular speed. */
+const SWAY = 0.3;
+const SWAY_SPEED = 0.12;
+/** Largest |NDC| any corner of the block may reach once fitted (leaves room for the labels). */
+const FIT_MARGIN = 0.9;
+
+function directionOf(azimuth: number, polar: number): Vector3 {
+  return new Vector3(Math.sin(polar) * Math.sin(azimuth), Math.cos(polar), Math.sin(polar) * Math.cos(azimuth));
+}
+
+/** Smallest camera distance at which every corner of the block fits inside the view, for all sway angles. */
+function fitDistance(terrain: TerrainGeometry, grid: Grid, exaggeration: number, aspect: number): number {
+  const { halfWidth, halfDepth } = terrain.frame;
+  const top = terrain.frame.y(grid.wrf.elevationRangeM[1]) * exaggeration;
+  const bottom = terrain.baseY * exaggeration;
+  const corners: Vector3[] = [];
+  for (const x of [-halfWidth, halfWidth]) for (const z of [-halfDepth, halfDepth]) for (const y of [bottom, top]) corners.push(new Vector3(x, y, z));
+  const cam = new PerspectiveCamera(CAMERA_FOV, aspect, 0.1, 200);
+  const p = new Vector3();
+  const fits = (dir: Vector3, d: number) => {
+    cam.position.copy(CAMERA_TARGET).addScaledVector(dir, d);
+    cam.lookAt(CAMERA_TARGET);
+    cam.updateMatrixWorld();
+    cam.updateProjectionMatrix();
+    return corners.every((c) => {
+      p.copy(c).project(cam);
+      return p.z < 1 && Math.abs(p.x) <= FIT_MARGIN && Math.abs(p.y) <= FIT_MARGIN;
+    });
+  };
+  let worst = 0;
+  for (const az of [BASE_AZIMUTH - SWAY, BASE_AZIMUTH, BASE_AZIMUTH + SWAY]) {
+    const dir = directionOf(az, BASE_POLAR);
+    let lo = 2;
+    let hi = 60;
+    for (let i = 0; i < 24; i++) {
+      const mid = (lo + hi) / 2;
+      if (fits(dir, mid)) hi = mid;
+      else lo = mid;
+    }
+    worst = Math.max(worst, hi);
+  }
+  return worst;
+}
+
+/**
+ * Until the user drags the view, keeps the whole block framed for the current canvas size and sways the camera
+ * gently around the default angle (a full turn would swing the long domain out of the frame).
+ */
+function CameraRig({
+  terrain,
+  grid,
+  exaggeration,
+  active,
+  sway,
+}: {
+  terrain: TerrainGeometry;
+  grid: Grid;
+  exaggeration: number;
+  active: boolean;
+  sway: boolean;
+}) {
+  const size = useThree((st) => st.size);
+  const distance = useMemo(
+    () => fitDistance(terrain, grid, exaggeration, size.width / Math.max(1, size.height)),
+    [terrain, grid, exaggeration, size.width, size.height],
+  );
+  const start = useRef<number | null>(null);
+  useFrame(({ camera, clock }) => {
+    if (!active) return;
+    if (start.current === null) start.current = clock.elapsedTime;
+    const t = clock.elapsedTime - start.current;
+    const azimuth = BASE_AZIMUTH + (sway ? SWAY * Math.sin(t * SWAY_SPEED) : 0);
+    camera.position.copy(CAMERA_TARGET).addScaledVector(directionOf(azimuth, BASE_POLAR), distance);
+    camera.lookAt(CAMERA_TARGET);
+  });
+  return null;
 }
 
 // ------------------------------------------------------------------------------------------------ error boundary
@@ -790,7 +884,7 @@ export default function Terrain3D(props: Terrain3DProps) {
             className={styles.canvas}
             flat
             dpr={[1, 2]}
-            camera={{ position: [4.0, 5.6, 8.6], fov: 38, near: 0.1, far: 120 }}
+            camera={{ position: [4.0, 5.6, 8.6], fov: CAMERA_FOV, near: 0.1, far: 120 }}
             gl={{ antialias: true, powerPreference: 'high-performance' }}
             aria-label="Terreno 3D de la Cordillera Blanca (70 x 35 píxeles de 3 km). Arrastra para girar, clic para elegir un punto."
             role="img"

@@ -1,8 +1,9 @@
 /**
  * End-to-end smoke test of the Andes 3 km UI against the live stack (frontend :3000, model-api and agent-api behind
  * the nginx proxy). One serial journey at 1440x900: controls fit without scrolling, date and hours popovers,
- * predict, 3D view switches, place select + charts (checked against the API), a "¿Y si…?" run, the chat, and
- * cleanup of every forecast the test created.
+ * predict, 3D view switches, place select + charts (checked against the API), a "¿Y si…?" run, the chat (streamed
+ * answer with tool chips, "Obtener recomendación", conversation history: new, list, reopen, delete, reload), and
+ * cleanup of every forecast and thread the test created.
  */
 
 import fs from 'node:fs';
@@ -79,6 +80,51 @@ async function deleteForecasts(request: APIRequestContext, ids: string[]) {
     expect(get.status()).toBe(404);
     console.log(`deleted ${id}: DELETE ${del.status()}, GET ${get.status()}`);
   }
+}
+
+interface ChatBody {
+  thread_id: string;
+  message: string;
+  context?: { forecast_id?: string; day?: string; place?: string; activity?: string; summary?: string } | null;
+}
+
+/**
+ * Samples, inside the page every 40 ms, the text length of the streaming bubble and its tool chips, from now until the
+ * bubble has appeared and gone (or 180 s).
+ */
+async function sampleStreaming(page: Page): Promise<{ lengths: number[]; chips: string[] }> {
+  return page.evaluate(async () => {
+    const lengths: number[] = [];
+    const chips = new Set<string>();
+    let seen = false;
+    const started = Date.now();
+    while (Date.now() - started < 180_000) {
+      const bubble = document.querySelector('[data-message-role="streaming"]');
+      if (bubble) {
+        seen = true;
+        const text = bubble.querySelector('[class*="streamText"]')?.textContent ?? bubble.querySelector('.markdown')?.textContent ?? '';
+        lengths.push(text.length);
+        bubble.querySelectorAll('[data-status]').forEach((chip) => chips.add(chip.textContent?.trim() ?? ''));
+      } else if (seen) {
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 40));
+    }
+    return { lengths, chips: [...chips] };
+  });
+}
+
+/** Deletes every thread of this browser's client id (read from localStorage). */
+async function deleteThreads(page: Page, request: APIRequestContext) {
+  const clientId = await page.evaluate(() => localStorage.getItem('andes3km.chat.client.v1')).catch(() => null);
+  if (!clientId) return;
+  const list = await (await request.get('/agent/v1/threads', { params: { client_id: clientId } })).json();
+  for (const t of list.threads as { thread_id: string }[]) {
+    const del = await request.delete(`/agent/v1/threads/${t.thread_id}`);
+    console.log(`deleted thread ${t.thread_id}: ${del.status()}`);
+  }
+  const after = await (await request.get('/agent/v1/threads', { params: { client_id: clientId } })).json();
+  expect(after.threads).toEqual([]);
 }
 
 test('Andes 3 km: predict, explore, chat', async ({ page, request }) => {
@@ -216,7 +262,7 @@ test('Andes 3 km: predict, explore, chat', async ({ page, request }) => {
       expect(Math.abs(wind - row.wind_speed_ms)).toBeLessThanOrEqual(0.051);
     });
 
-    // ---- 8. Caraz: charts update, recommendation line
+    // ---- 8. Caraz: charts update
     await test.step('pick Caraz', async () => {
       const plot = chart(page, 'Temperatura').getByRole('img');
       const before = await plot.getAttribute('aria-label');
@@ -224,11 +270,9 @@ test('Andes 3 km: predict, explore, chat', async ({ page, request }) => {
       await expect(page.locator('#point-select')).toHaveValue(/Caraz/);
       await expect(plot).not.toHaveAttribute('aria-label', before ?? '');
       await expect(page.locator('aside')).toContainText('2,293 m');
-      const rec = page.getByTestId('recommendation');
-      await expect(rec).toBeVisible();
-      await expect(rec).not.toContainText('Consultando', { timeout: 60_000 });
-      await expect(rec).toContainText(/helada|Helada/);
-      console.log('recommendation (Caraz):', (await rec.textContent())?.trim());
+      // Activity recommendations moved to the chat panel ("Obtener recomendación"); the left column has none.
+      await expect(page.getByTestId('recommendation')).toHaveCount(0);
+      await expect(page.getByTestId('chat-recommend')).toBeVisible();
       await shot(page, '10-caraz');
     });
 
@@ -255,34 +299,139 @@ test('Andes 3 km: predict, explore, chat', async ({ page, request }) => {
       await shot(page, '12-what-if-result');
     });
 
-    // ---- 10. chat
-    await test.step('chat', async () => {
-      const agentOk = await request.get('/agent/health').then((r) => r.ok()).catch(() => false);
-      const panel = page.getByRole('region', { name: 'Asistente' });
-      const chatRequest = agentOk
-        ? page.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/agent/v1/chat'), { timeout: 30_000 })
-        : null;
-      await panel.getByRole('button', { name: '¿Habrá helada esta noche en Huaraz?' }).click();
-      const outcome = panel.locator('[data-message-role="assistant"], [data-message-role="error"], [data-testid="chat-status"]');
-      await expect(outcome.first()).toBeVisible({ timeout: 180_000 });
-      if (agentOk) {
-        const body = (await chatRequest!).postDataJSON() as { thread_id: string; message: string };
-        expect(body.thread_id).toBeTruthy();
-        expect(body.message).toContain(created[created.length - 1]); // forecast context block was sent
-        expect(body.message).toContain('¿Habrá helada esta noche en Huaraz?');
-        await expect(panel.locator('[data-message-role="user"]')).toContainText('con contexto del pronóstico');
-        await expect(panel.locator('[data-message-role="user"]')).not.toContainText(created[created.length - 1]);
-        const answer = panel.locator('[data-message-role="assistant"]').first();
-        await expect(answer).toBeVisible();
-        console.log('chat answer:', (await answer.textContent())?.trim().slice(0, 300));
-      } else {
-        await expect(panel.getByTestId('chat-status')).toContainText('Asistente no disponible');
-      }
-      await expect(page.getByRole('button', { name: 'Predecir', exact: true })).toBeEnabled();
-      await shot(page, '13-chat');
+    // ---- 10. chat: streamed answer with live tool chips
+    const panel = page.getByRole('region', { name: 'Asistente' });
+    const threadIds: string[] = [];
+    let firstThread = '';
+    await test.step('chat streams token by token', async () => {
+      const agent = await (await request.get('/agent/health')).json();
+      expect(agent).toMatchObject({ status: 'ok', database: 'ok', model_api: 'ok' });
+      // Ask about Huaraz with Huaraz on screen.
+      await page.locator('#point-select').selectOption({ label: 'Huaraz' });
+      await expect(page.locator('#point-select')).toHaveValue(/Huaraz/);
+      await expect(page.locator('aside')).toContainText('3,187 m'); // Huaraz's info line, not Caraz's left over
+      await expect(page.locator('aside')).toContainText(/Tm[ií]n/);
+      const question = '¿Habrá helada esta noche en Huaraz?';
+      const chatRequest = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/agent/v1/chat/stream'));
+      const sampler = sampleStreaming(page);
+      await panel.getByRole('button', { name: question }).click();
+      const body = (await chatRequest).postDataJSON() as ChatBody;
+      firstThread = body.thread_id;
+      threadIds.push(firstThread);
+      expect(body.message).toBe(question); // the context travels apart, not glued to the text
+      expect(body.context?.forecast_id).toBe(created[created.length - 1]);
+      expect(body.context?.day).toBe('2024-07-10');
+      expect(body.context?.place ?? '').toMatch(/Huaraz/);
+      expect(body.context?.summary?.length ?? 0).toBeGreaterThan(0);
+      await expect(panel.locator('[data-message-role="streaming"]')).toBeVisible();
+      await shot(page, '13-chat-streaming');
+      const samples = await sampler;
+      const grown = [...new Set(samples.lengths.filter((n) => n > 0))];
+      console.log(`stream: ${samples.lengths.length} samples, text length grew ${grown.slice(0, 15).join(' → ')}${grown.length > 15 ? ' …' : ''}; chips: ${samples.chips.join(' | ')}`);
+      expect(grown.length, 'the bubble text must grow over time').toBeGreaterThanOrEqual(2);
+      expect(Math.min(...grown)).toBeLessThan(Math.max(...grown));
+      expect(samples.chips.length, 'live tool chips').toBeGreaterThan(0);
+      expect(samples.chips.join(' ')).toMatch(/helada|punto|Consultando|Calculando|Buscando|Revisando/i);
+      const answer = panel.locator('[data-message-role="assistant"]').last();
+      await expect(answer).toBeVisible({ timeout: 180_000 });
+      await expect(panel.locator('[data-message-role="streaming"]')).toHaveCount(0);
+      await expect(answer.getByTestId('chat-latency')).toHaveText(/\d/);
+      await expect(answer.getByText(/Herramientas usadas \(\d+\)/)).toBeVisible();
+      await expect(panel.locator('[data-message-role="user"]').last()).toContainText('con contexto del pronóstico');
+      await expect(panel.locator('[data-message-role="user"]').last()).not.toContainText(created[created.length - 1]);
+      const text = (await answer.textContent()) ?? '';
+      console.log('chat answer:', text.trim().slice(0, 300));
+      expect(text).toMatch(/°C/);
+      expect(text).not.toMatch(/hackathon|kaggle|competencia|concurso|leaderboard/i);
+      await shot(page, '14-chat-answer');
     });
 
-    // ---- 11. other desktop sizes
+    // ---- 11. "Obtener recomendación" for Heladas at Huaraz
+    await test.step('recommendation from the chat', async () => {
+      const recommend = page.getByTestId('chat-recommend');
+      await recommend.locator('#chat-activity').selectOption('frost_protection');
+      const chatRequest = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/agent/v1/chat/stream'));
+      const before = await panel.locator('[data-message-role="assistant"]').count();
+      await recommend.getByRole('button', { name: 'Obtener recomendación' }).click();
+      const body = (await chatRequest).postDataJSON() as ChatBody;
+      expect(body.thread_id).toBe(firstThread);
+      expect(body.context?.activity).toBe('frost_protection');
+      expect(body.message).toMatch(/^¿Cuándo conviene .*helada.* en Huaraz el .*\?$/i);
+      await expect(panel.locator('[data-message-role="assistant"]')).toHaveCount(before + 1, { timeout: 180_000 });
+      const text = (await panel.locator('[data-message-role="assistant"]').last().textContent()) ?? '';
+      console.log('recommendation:', text.trim().slice(0, 300));
+      expect(text, 'the recommendation names hours').toMatch(/\b\d{1,2}:\d{2}\b/);
+      await expect(page.getByTestId('chat-latency').last()).toHaveText(/\d/);
+      await shot(page, '15-chat-recommendation');
+    });
+
+    // ---- 12. conversations: new, list, reopen, delete
+    await test.step('conversation history', async () => {
+      await panel.getByRole('button', { name: 'Nueva conversación', exact: true }).click();
+      await expect(panel.locator('[data-message-role]')).toHaveCount(0);
+      await expect(panel.getByRole('button', { name: '¿Habrá helada esta noche en Huaraz?' })).toBeVisible();
+
+      // A second, off-topic thread: the agent declines and redirects.
+      const chatRequest = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/agent/v1/chat/stream'));
+      await page.locator('#chat-input').fill('¿Quién ganó el mundial de 2022?');
+      await page.locator('#chat-input').press('Enter');
+      const second = ((await chatRequest).postDataJSON() as ChatBody).thread_id;
+      threadIds.push(second);
+      expect(second).not.toBe(firstThread);
+      await expect(panel.locator('[data-message-role="assistant"]')).toHaveCount(1, { timeout: 180_000 });
+      const refusal = (await panel.locator('[data-message-role="assistant"]').textContent()) ?? '';
+      console.log('off-topic answer:', refusal.trim());
+      expect(refusal).not.toMatch(/Argentina|Messi/i);
+
+      // The drawer lists both threads; the current one is highlighted.
+      await panel.getByRole('button', { name: /^Conversaciones/ }).click();
+      const drawer = panel.getByRole('dialog', { name: 'Conversaciones' });
+      await expect(drawer).toBeVisible();
+      const firstItem = drawer.getByRole('button', { name: /^¿Habrá helada esta noche en Huaraz\?/ });
+      const secondItem = drawer.getByRole('button', { name: /^¿Quién ganó el mundial de 2022\?/ });
+      await expect(firstItem).toBeVisible();
+      await expect(secondItem).toHaveAttribute('aria-current', 'true');
+      await expect(firstItem).toContainText('2 mensajes'); // two exchanges stored (question + recommendation)
+      await shot(page, '16-conversations');
+
+      // Reopen the first thread: its messages come back from the server.
+      await firstItem.click();
+      await expect(drawer).toBeHidden();
+      await expect(panel.locator('[data-message-role="user"]')).toHaveCount(2);
+      await expect(panel.locator('[data-message-role="assistant"]')).toHaveCount(2);
+      await expect(panel.locator('[data-message-role="user"]').first()).toContainText('¿Habrá helada esta noche en Huaraz?');
+      await shot(page, '17-thread-reopened');
+
+      // Delete the off-topic thread from the drawer.
+      await panel.getByRole('button', { name: /^Conversaciones/ }).click();
+      await expect(drawer.getByRole('button', { name: /^¿Habrá helada esta noche en Huaraz\?/ })).toHaveAttribute('aria-current', 'true');
+      await drawer.getByRole('button', { name: 'Borrar la conversación "¿Quién ganó el mundial de 2022?"' }).click();
+      await drawer.getByRole('button', { name: 'Borrar', exact: true }).click();
+      // The row turns into the confirmation while deleting; wait until the whole row is gone.
+      await expect(drawer.getByText('¿Borrar esta conversación?')).toHaveCount(0);
+      await expect(drawer.getByRole('button', { name: /^Borrar la conversación "¿Quién ganó/ })).toHaveCount(0);
+      await expect(drawer.getByRole('button', { name: /^¿Quién ganó el mundial de 2022\?/ })).toHaveCount(0);
+      await expect(drawer.locator('li')).toHaveCount(1);
+      await expect.poll(async () => (await request.get(`/agent/v1/threads/${second}/messages`)).status()).toBe(404);
+      await shot(page, '18-thread-deleted');
+      await page.keyboard.press('Escape');
+      await expect(drawer).toBeHidden();
+    });
+
+    // ---- 13. layout after the chat: no page scroll, no recommendation line in the left column
+    await test.step('layout after chat', async () => {
+      const m = await layoutMetrics(page);
+      console.log('layout after chat 1440x900', JSON.stringify(m));
+      expect(m.scrollHeight).toBeLessThanOrEqual(m.innerHeight + 2);
+      expect(m.scrollWidth).toBeLessThanOrEqual(m.innerWidth + 2);
+      const left = page.getByRole('complementary', { name: 'Pronóstico y punto' });
+      await expect(left.locator('select')).toHaveCount(1); // only the place select
+      await expect(left.getByText(/Mejor:/)).toHaveCount(0);
+      await expect(page.getByTestId('recommendation')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Predecir', exact: true })).toBeEnabled();
+    });
+
+    // ---- 14. other desktop sizes
     await test.step('other viewports', async () => {
       for (const [w, h] of [[1512, 982], [1280, 800]] as const) {
         await page.setViewportSize({ width: w, height: h });
@@ -290,15 +439,24 @@ test('Andes 3 km: predict, explore, chat', async ({ page, request }) => {
         const m = await layoutMetrics(page);
         console.log(`layout ${w}x${h}`, JSON.stringify(m));
         if (w === 1512) expect(m.scrollHeight).toBeLessThanOrEqual(m.innerHeight + 2);
-        await shot(page, `14-forecast-${w}x${h}`);
+        await shot(page, `19-forecast-${w}x${h}`);
       }
       await page.setViewportSize({ width: 1440, height: 900 });
+    });
+
+    // ---- 15. reload: the last conversation reopens
+    await test.step('reload reopens the last thread', async () => {
+      await page.reload({ waitUntil: 'networkidle' });
+      await expect(panel.locator('[data-message-role="user"]')).toHaveCount(2);
+      await expect(panel.locator('[data-message-role="user"]').first()).toContainText('¿Habrá helada esta noche en Huaraz?');
+      await shot(page, '20-reload-reopened');
     });
 
     expect(pageErrors, pageErrors.join('\n')).toEqual([]);
     expect(consoleErrors, consoleErrors.join('\n')).toEqual([]);
   } finally {
-    // ---- 12. cleanup
+    // ---- 16. cleanup: forecasts and every thread of this browser
     await deleteForecasts(request, created);
+    await deleteThreads(page, request);
   }
 });

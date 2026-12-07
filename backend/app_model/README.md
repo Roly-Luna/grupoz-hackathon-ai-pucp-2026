@@ -1,6 +1,21 @@
-# app_model: API del modelo de downscaling v10b
+# app_modelo: API del modelo de downscaling v10b
 
 Este servicio recibe el pronóstico GFS crudo de la Cordillera Blanca y, en unos segundos, devuelve mapas de 3 km tipo WRF hechos con nuestro mejor modelo de Kaggle. Los guarda y los entrega como JSON, imágenes PNG, series por punto, alertas, probabilidad de helada y recomendaciones por actividad. Si se necesita la respuesta antes, el `POST` acepta `"mode": "fast"`, que corre 8 de las 28 U-Nets ([modo rápido](#modo-rápido-mode-fast)).
+
+## Índice
+- [¿Por qué la API usa `artifacts/static.npz` si no usa datos?](#por-qué-la-api-usa-artifactsstaticnpz-si-no-usa-datos)
+- [Arquitectura de la API](#arquitectura-de-la-api): diagrama, tabla de todos los endpoints y cómo va una predicción
+1. [Qué es y qué modelo lleva adentro](#1-qué-es-y-qué-modelo-lleva-adentro)
+2. [Cómo se usa en 3 pasos](#2-cómo-se-usa-en-3-pasos)
+   - [Cómo funciona la ventana de tiempo: start_time, frames y target_times](#cómo-funciona-la-ventana-de-tiempo-start_time-frames-y-target_times) (léelo si recibes `422` por `target_times`)
+3. [Las APIs, una por una](#3-las-apis-una-por-una)
+4. [Cómo se calculan las alertas, la probabilidad de helada y las recomendaciones](#4-cómo-se-calculan-las-alertas-la-probabilidad-de-helada-y-las-recomendaciones)
+5. [Guía para el frontend](#5-guía-para-el-frontend)
+6. [Base de datos: qué se guarda y cuándo](#6-base-de-datos)
+7. [Pesos, ejecución y recursos](#7-pesos-ejecución-y-recursos)
+8. [Pruebas](#8-pruebas)
+9. [El agente usa esta API (y lo que falta)](#9-el-agente-usa-esta-api-y-lo-que-falta)
+10. [Estructura del código](#10-estructura-del-código)
 
 ## ¿Por qué la API usa `artifacts/static.npz` si no usa datos?
 
@@ -21,17 +36,119 @@ Para qué la usa el modelo (cada punto se comprobó en el código):
 
 La API **nunca lee `train.npz` ni `test.npz`**. Cada pedido usa solo el GFS que envía el cliente; lo demás son los pesos y coeficientes ya exportados en `artifacts/`.
 
-## Índice
-1. [Qué es y qué modelo lleva adentro](#1-qué-es-y-qué-modelo-lleva-adentro)
-2. [Cómo se usa en 3 pasos](#2-cómo-se-usa-en-3-pasos)
-   - [Cómo funciona la ventana de tiempo: start_time, frames y target_times](#cómo-funciona-la-ventana-de-tiempo-start_time-frames-y-target_times) (léelo si recibes `422` por `target_times`)
-3. [Las APIs, una por una](#3-las-apis-una-por-una)
-4. [Guía para el frontend](#4-guía-para-el-frontend)
-5. [Base de datos](#5-base-de-datos)
-6. [Pesos, ejecución y recursos](#6-pesos-ejecución-y-recursos)
-7. [Pruebas](#7-pruebas)
-8. [El agente usa esta API (y lo que falta)](#8-el-agente-usa-esta-api-y-lo-que-falta)
-9. [Estructura del código](#9-estructura-del-código)
+---
+
+## Arquitectura de la API
+
+Un solo proceso `uvicorn` ([Dockerfile](Dockerfile), sin `--workers`) sirve la app de FastAPI. Al arrancar, `runtime_lifespan` ([main.py:62](service/main.py#L62)) hace tres cosas una sola vez: fija los hilos de PyTorch, carga el modelo completo en memoria (`V10bForecaster.load`, [core/blend.py:184](service/core/blend.py#L184)) y abre el pool de conexiones a Supabase ([main.py:39](service/main.py#L39)). Después, cada request pasa por estas capas:
+
+```mermaid
+flowchart TB
+    CL["Clientes<br/>frontend: nginx pasa /api/* y /v1/* a model-api:8000<br/>agent-api: sus herramientas solo hacen GET<br/>curl y Swagger en /docs"]
+
+    subgraph APP["FastAPI app · service/main.py · un proceso uvicorn"]
+        LS["runtime_lifespan, una vez al arrancar<br/>torch.set_num_threads con TORCH_THREADS<br/>V10bForecaster.load: static.npz, manifest.json,<br/>28 U-Nets, ridges, MOS, mix8 y frost_sigma.json<br/>ConnectionPool y ensure_schema, si hay DATABASE_HOST, USER y PASSWORD"]
+        MW["CORSMiddleware, solo si CORS_ORIGINS no está vacío<br/>GET, POST, DELETE · expone Location y ETag"]
+        RT["router · service/api.py<br/>primero dependencies.py: 503 sin modelo o sin base<br/>después pydantic valida: 422"]
+    end
+
+    CL --> MW --> RT
+
+    subgraph EP["Endpoints"]
+        subgraph SYS["Estado y catálogo · no leen tablas"]
+            E1["GET /health<br/>¿modelo cargado? ping select 1"]
+            E2["GET /v1/model<br/>ficha del modelo y entrada esperada"]
+            E3["GET /v1/activities<br/>catálogo de las 6 actividades"]
+        end
+        subgraph FC["forecasts"]
+            E4["POST /v1/forecasts<br/>corre el modelo y guarda"]
+            E5["GET /v1/forecasts/{id}<br/>pronóstico guardado: malla o cells"]
+            E6["DELETE /v1/forecasts/{id}<br/>borra pronóstico y mapas"]
+        end
+        subgraph PJ["Productos JSON · se calculan al leer"]
+            E7["GET …/point<br/>serie del píxel más cercano"]
+            E8["GET …/alerts<br/>helada, viento fuerte, aire seco"]
+            E9["GET …/frost<br/>probabilidad de helada"]
+            E10["GET …/recommendations<br/>horas para una actividad"]
+        end
+        subgraph PP["Mapas PNG · se dibujan al leer"]
+            E11["GET …/maps/{variable}.png<br/>mapa rh, t o wind"]
+            E12["GET …/frost.png<br/>mapa de probabilidad de helada"]
+        end
+    end
+
+    RT --> EP
+    EP --> H["handlers.py<br/>una función por endpoint"]
+
+    subgraph CORE["service/core"]
+        BL["V10bForecaster.predict · blend.py<br/>03–21 UTC: 0.65 unet + 0.35 lin<br/>00 UTC: solo el mapa mix8"]
+        UN["unets.py<br/>16 U-Nets estándar + 12 IC<br/>modo fast: 4 + 4"]
+        LIN["kernel_ridge.py · mos.py · day_mos.py<br/>3 kernel ridges, 6 MOS locales, MOS diario"]
+        U00["utc00_map.py<br/>mapa de 00 UTC mix8"]
+        PRD["products.py<br/>site_conditions · hour_alerts<br/>frost_probability · hour_frost"]
+        REC["recommendations.py<br/>recommend: reglas, puntaje, ventanas"]
+        REN["render.py<br/>render_map · render_probability_map"]
+        BL --> UN
+        BL --> LIN
+        BL --> U00
+    end
+
+    H -- "solo el POST" --> BL
+    H -- "save, get, delete, ping" --> RP["repository.py<br/>PostgresForecastRepository"]
+    RP --> DB[("Supabase Postgres<br/>public.forecasts<br/>public.forecast_maps")]
+    H -- "GET de un id, después de leer la base" --> CA{"cached_response<br/>¿If-None-Match coincide con el ETag?"}
+    CA -- "sí" --> R304["304 sin body<br/>no calcula ni dibuja nada"]
+    CA -- "no" --> B["arma el body:<br/>forecast_response, point, alerts,<br/>frost, recommendations o PNG"]
+    B --> PRD
+    B --> REC
+    B --> REN
+    B --> R200["200 con ETag y<br/>Cache-Control: public, max-age=31536000, immutable"]
+```
+
+- **El modelo solo corre en el `POST`.** Todos los `GET` de un pronóstico leen los mapas guardados y calculan su producto en ese momento (sección [4](#4-cómo-se-calculan-las-alertas-la-probabilidad-de-helada-y-las-recomendaciones)).
+- **La caché no ahorra la lectura de la base.** Cada `GET` de un id llama primero a `load` ([handlers.py:620](service/handlers.py#L620)) y después a `cached_response` ([handlers.py:284](service/handlers.py#L284)). Con un `If-None-Match` que coincide, la respuesta es `304` y no se arma el body (no se dibuja el PNG ni se calculan las alertas), pero la base sí se leyó. Por eso un id borrado responde `404` aunque el cliente tenga su `ETag`.
+- **El `ETag`** es `"` + los primeros 32 caracteres hexadecimales de `sha256("{API_VERSION}|{id}|{URL completa}")` + `"` ([handlers.py:251](service/handlers.py#L251)), con `API_VERSION = "2.1.0"` ([service/\_\_init\_\_.py](service/__init__.py)). Cambia con el host, la query o la versión de la API.
+
+### Todos los endpoints
+
+Comprobado contra cada `@router` de [service/api.py](service/api.py). "Lee" quiere decir que llama a `repository.get` (dos `SELECT`, sección [6](#6-base-de-datos)).
+
+| Método | Ruta | Qué hace | Parámetros principales | Base de datos | Respuesta |
+|---|---|---|---|---|---|
+| `GET` | [`/health`](#31-get-health) ([api.py:65](service/api.py#L65)) | Dice si el modelo está cargado y si la base responde | — | Solo `select 1` (espera una conexión del pool 5 s como máximo), no lee tablas | JSON `HealthResponse` |
+| `GET` | [`/v1/model`](#32-get-v1model) ([api.py:80](service/api.py#L80)) | Ficha del modelo: miembros, pesos, modos y la entrada GFS esperada | — | No | JSON `ModelCardResponse` |
+| `GET` | [`/v1/activities`](#33-get-v1activities) ([api.py:302](service/api.py#L302)) | Las 6 actividades con sus reglas | — | No | JSON `ActivitiesResponse` |
+| `POST` | [`/v1/forecasts`](#34-post-v1forecasts) ([api.py:96](service/api.py#L96)) | Corre el modelo, guarda el pronóstico y lo devuelve con `links` | body: `gfs.start_time`, `gfs.frames` (1 a 96), `target_times` (hasta 32), `cells`, `client_reference` (hasta 128 caracteres), `mode` (`full` o `fast`) | **Escribe** 1 fila en `forecasts` y 1 fila por hora en `forecast_maps`, en una transacción | `201` JSON `ForecastResponse`, cabeceras `Location` y `Cache-Control: no-store` |
+| `GET` | [`/v1/forecasts/{id}`](#35-get-v1forecastsid) ([api.py:119](service/api.py#L119)) | El mismo body del `POST`, desde la base | `cells` (`fila:col,…`) | Lee | JSON `ForecastResponse`, cacheable |
+| `DELETE` | [`/v1/forecasts/{id}`](#36-delete-v1forecastsid) ([api.py:141](service/api.py#L141)) | Borra el pronóstico y sus mapas | — | **Borra** la fila de `forecasts`; los mapas caen por `on delete cascade` | `204` sin body |
+| `GET` | [`/v1/forecasts/{id}/maps/{variable}.png`](#37-get-v1forecastsidmapsvariablepng) ([api.py:159](service/api.py#L159)) | Dibuja una hora: `rh`, `t` (°C) o `wind` (velocidad y flechas) | `variable`, `valid_time` | Lee | `image/png`, cacheable |
+| `GET` | [`/v1/forecasts/{id}/point`](#38-get-v1forecastsidpoint) ([api.py:181](service/api.py#L181)) | Serie del tiempo en el píxel más cercano a un sitio | `lat`, `lon` | Lee | JSON `PointResponse`, cacheable |
+| `GET` | [`/v1/forecasts/{id}/alerts`](#39-get-v1forecastsidalerts) ([api.py:203](service/api.py#L203)) | Área con helada, viento fuerte y aire seco, y un nivel por hora | `frost_c`, `wind_ms`, `dry_rh`, `max_elevation_m` | Lee | JSON `AlertsResponse`, cacheable |
+| `GET` | [`/v1/forecasts/{id}/frost`](#311-get-v1forecastsidfrost) ([api.py:225](service/api.py#L225)) | Probabilidad de helada por hora: dominio, celdas o un sitio | `threshold_c`, `cells`, `lat` y `lon` juntos | Lee | JSON `FrostResponse`, cacheable |
+| `GET` | [`/v1/forecasts/{id}/frost.png`](#312-get-v1forecastsidfrostpng) ([api.py:252](service/api.py#L252)) | Mapa de la probabilidad de helada de una hora | `valid_time`, `threshold_c` | Lee | `image/png`, cacheable |
+| `GET` | [`/v1/forecasts/{id}/recommendations`](#310-get-v1forecastsidrecommendations) ([api.py:275](service/api.py#L275)) | Califica cada hora para una actividad en un sitio y arma las mejores ventanas | `activity`, `lat`, `lon` | Lee | JSON `RecommendationsResponse`, cacheable |
+
+"Cacheable" = `Cache-Control: public, max-age=31536000, immutable`, `ETag` y `304` con `If-None-Match`. FastAPI también sirve `/docs` y `/openapi.json`.
+
+### Cómo va una predicción
+
+Lo que pasa dentro de `POST /v1/forecasts`, en orden (`create_forecast`, [handlers.py:642](service/handlers.py#L642)):
+
+1. **Validación.** Pydantic revisa el body contra `ForecastRequest` ([schemas.py:181](service/schemas.py#L181)): campos extra prohibidos, de 1 a 96 frames de 17×13 por variable, valores dentro de `INPUT_RANGES` (RH 0–105 %, T 180–340 K, U y V ±75 m/s), `start_time` en hora exacta. Si algo falla, responde `422` con una línea por error (`invalid_request`, [handlers.py:186](service/handlers.py#L186)). Si no hay modelo o no hay base configurada, `dependencies.py` responde `503`. FastAPI resuelve esas dependencias **antes** de validar el body: sin modelo o sin base, un body inválido recibe `503` y no `422`. Solo un JSON mal formado da `422` antes, porque se decodifica al leer el body.
+2. **Serie GFS.** `build_series` ([handlers.py:411](service/handlers.py#L411)) arma un cubo `(n, 17, 13, 4)` en float32 con una hora por frame desde `start_time`.
+3. **Horas objetivo.** `select_targets` ([handlers.py:493](service/handlers.py#L493)) valida `target_times` o, si no vienen, elige las horas 00–21 UTC de la ventana con contexto completo. Si no hay ninguna, `422`.
+4. **Inferencia en CPU.** `forecaster.predict(series, targets, mode)` ([core/blend.py:226](service/core/blend.py#L226)), cronometrado con `time.perf_counter` para `latency_ms`. Las horas de 00 UTC salen solo del mapa mix8 (con la RH recortada a 0–100). Las demás salen de `predict_parts` ([core/blend.py:255](service/core/blend.py#L255)):
+
+   $$\text{unet} = \sum_k w_k\,U_k \qquad \left(\textstyle\sum_{\text{estándar}} w_k = 0.6,\ \sum_{\text{IC}} w_k = 0.4\right)$$
+
+   $$\text{mos} = \tfrac{2}{3}\,\overline{\text{MOS}}_{6} + \tfrac{1}{3}\,\text{MOS}_{\text{día}} \qquad \text{lin} = \tfrac{1}{3}\,\overline{\text{ridge}}_{3} + \tfrac{2}{3}\,\text{mos} \qquad \text{out} = 0.65\,\text{unet} + 0.35\,\text{lin}$$
+
+   Después la RH se recorta a 0–100 y cada valor bajo 25 % sube la mitad de lo que le falta: $RH \leftarrow RH + 0.5\,(25 - RH)$ si $RH < 25$ (`clip_rh` y `lift_low_rh`, [core/blend.py:109](service/core/blend.py#L109)). Los pesos salen de `recipe` en [artifacts/manifest.json](artifacts/manifest.json). La salida tiene forma `(horas, 4, 70, 35)`: RH %, T K, U y V m/s, fila 0 = sur.
+5. **Registro.** Se arma un `ForecastRecord` con un `uuid4` nuevo, `created_at` = ahora en UTC, los mapas, el modo y la ventana de entrada.
+6. **Guardado.** `store` → `repository.save` ([repository.py:152](service/repository.py#L152)): una transacción con el `INSERT` en `forecasts` y los `INSERT` en `forecast_maps`. Si la base falla, `503` con `"The forecast was computed but could not be stored; the database is unavailable"`: el modelo ya corrió, pero no se devuelve nada.
+7. **Respuesta.** `forecast_response` ([handlers.py:573](service/handlers.py#L573)) arma el body desde el registro en memoria (no vuelve a leer la base): avisos de contexto, resumen min/media/máx por variable, la malla o las `cells` pedidas y los `links`. Responde `201` con `Location: /v1/forecasts/{id}` y `Cache-Control: no-store`.
+
+Todo pasa en ese orden dentro del mismo request: no hay tareas en segundo plano ni pasos en paralelo. El detalle de la base está en la [sección 6](#6-base-de-datos).
 
 ---
 
@@ -96,7 +213,7 @@ El `POST /v1/forecasts` acepta un campo opcional `mode`:
 | `fic`, `fics7`, `ficgsk`, `ficd4` | IC | 0.03333 → 0.1 cada una |
 | Las otras 20 | — | no corren |
 
-`GET /v1/model` publica esta lista en `modes` ([sección 3.2](#32-get-v1model)). El modo se guarda con el pronóstico (columna `mode`, [sección 5](#5-base-de-datos)) y la respuesta de un pronóstico rápido trae `"mode": "fast"`; uno `full` no trae el campo.
+`GET /v1/model` publica esta lista en `modes` ([sección 3.2](#32-get-v1model)). El modo se guarda con el pronóstico (columna `mode`, [sección 6](#6-base-de-datos)) y la respuesta de un pronóstico rápido trae `"mode": "fast"`; uno `full` no trae el campo.
 
 **Medido en el contenedor Docker** con [examples/capture_fast_mode.py](examples/capture_fast_mode.py): el mismo body ([request_example.json](examples/request_example.json), 49 frames, 9 horas, malla completa) se envió una vez sin `mode` y una vez con `"mode": "fast"`. Resultado en [fast_vs_full.json](examples/responses/fast_vs_full.json) y su log [fast_vs_full.log](examples/responses/fast_vs_full.log):
 
@@ -105,7 +222,7 @@ El `POST /v1/forecasts` acepta un campo opcional `mode`:
 | Modelo (`latency_ms`) | 6895.4 ms | 1974.6 ms (0.286 del `full`) |
 | `POST` completo visto por el cliente | 25.4 s | 10.7 s |
 
-La pared del cliente salió mucho más alta que en la [sección 6.5](#65-requisitos-y-latencias-medidas) porque en esa corrida la Mac tenía 9937.56 MB de swap en uso (`sysctl vm.swapusage`) y otros clientes llamaban a la misma API; la parte del modelo es la que compara los dos modos. En la prueba funcional de la misma sesión (sección 7), con `cells`, el `POST` rápido tardó 2657.7 ms de modelo y el completo 10885.3 ms.
+La pared del cliente salió mucho más alta que en la [sección 7.5](#75-requisitos-y-latencias-medidas) porque en esa corrida la Mac tenía 9937.56 MB de swap en uso (`sysctl vm.swapusage`) y otros clientes llamaban a la misma API; la parte del modelo es la que compara los dos modos. En la prueba funcional de la misma sesión (sección 8), con `cells`, el `POST` rápido tardó 2657.7 ms de modelo y el completo 10885.3 ms.
 
 Diferencia `|fast − full|` en los mismos píxeles (valores de la respuesta, redondeados a 3 decimales):
 
@@ -132,7 +249,7 @@ La tabla muestra el máximo de |diferencia| por variable (RH %, T K, U m/s, V m/
 | Parte lineal (`lin`, 03–21 UTC) | 231 | 3.1e-5 / 9.2e-5 / 1.5e-5 / 9.0e-6 | 1.6e-7 / 7.9e-6 / 1.8e-7 / 2.1e-7 |
 | Ida y vuelta HTTP (las 8 horas del 2024-07-10 y las 00 UTC del 11, con valores redondeados a 3 decimales) | 9 | 0.0058 / 0.0019 / 0.0019 / 0.0018 | |
 
-La prueba contra el contenedor Docker (sección 7) repite la última fila y obtiene los mismos máximos.
+La prueba contra el contenedor Docker (sección 8) repite la última fila y obtiene los mismos máximos.
 
 **De dónde salen las diferencias:**
 - **U-Nets:** la submission guardó las salidas de la GPU en float16 (se entrenó con AMP). La API corre en CPU y float32. El código portado da exactamente lo mismo que `jadnet` en CPU.
@@ -936,7 +1053,7 @@ El `ETag` depende de la URL completa, incluido el id: la misma consulta sobre ot
 | Para quién | Qué busca | Ideas de uso |
 |---|---|---|
 | Frontend, agente y otros servicios | Reabrir un pronóstico sin volver a correr el modelo | Abrir un link compartido por su id; la caché del navegador evita volver a descargarlo. |
-| Frontend web o app | Dibujar el mapa con colores propios | Pedir la malla completa en JSON (ver sección 4). |
+| Frontend web o app | Dibujar el mapa con colores propios | Pedir la malla completa en JSON (ver sección 5). |
 | Apps móviles y bots de mensajería | Una respuesta liviana | Pedir solo las celdas que importan con `cells`. |
 
 ### 3.6 `DELETE /v1/forecasts/{id}`
@@ -1114,6 +1231,7 @@ Mismas cabeceras de caché (`Cache-Control: public, max-age=31536000, immutable`
 - **Nivel por hora:** se toma el `area_pct` más alto de las tres amenazas. `none` si no hay píxeles, `low` si es menos del 10 %, `moderate` del 10 % a menos del 30 %, `high` si es 30 % o más.
 - **`overall_level`:** el nivel más alto de todas las horas.
 - **`max_elevation_m`:** limita el análisis a las zonas bajas (por ejemplo, cultivos por debajo de 4000 m) para que los glaciares no disparen la alerta de helada.
+- **Fórmulas y código:** [sección 4.2](#42-alertas-get-alerts).
 
 **Campos**
 
@@ -1253,6 +1371,7 @@ Con `max_elevation_m=4000`, el mismo pronóstico considera 1447 píxeles y su `o
 - **Mejores ventanas:** se unen las horas `good` seguidas (cada 3 h); si no hay ninguna, las `fair`. Primero las de más horas, después las de mayor puntaje y después las más tempranas.
 - **`frost_protection`** además devuelve `act_before`: la primera hora con helada (T < 0 °C) o, si no hay helada, con riesgo de helada (T < 2 °C). En las demás actividades viene en `null`.
 - **Sensación térmica:** fórmula de Environment Canada / NWS cuando T ≤ 10 °C y el viento es ≥ 4.8 km/h; si no, es igual a T.
+- **Fórmulas, tablas de reglas con su código y dos ejemplos paso a paso:** [sección 4.4](#44-recomendaciones-get-recommendations).
 
 **Campos**
 
@@ -1437,6 +1556,7 @@ Cada actividad tiene su público en la tabla de reglas de arriba.
 - **Por hora** devuelve qué parte del dominio tiene `p ≥ 0.5`, la parte helada esperada (el promedio de `p`), la `p` más alta y dónde está.
 - **Opcional:** `p` en celdas (`cells=fila:col,…`, igual que en `GET /v1/forecasts/{id}`) y en un sitio (`lat` y `lon` juntos, el mismo píxel más cercano que usa `point`).
 - **`p ≥ 0.5` es lo mismo que `T ≤ threshold_c`.** Por eso `pixels` coincide con el conteo de helada de `alerts` (que usa `T < frost_c`): en las 9 horas del ejemplo, a 0 °C, los dos dan 0, 96, 143, 246, 172, 18, 6, 6 y 0 píxeles. Lo que agrega este endpoint es el grado de seguridad: `expected_area_pct`, `max_p` y la `p` de cada celda o sitio.
+- **Fórmulas y código:** [sección 4.3](#43-probabilidad-de-helada-get-frost-y-frostpng).
 
 **De dónde sale σ = 0.8 K.** Lo calibró el análisis de [docs/presentation/04_probabilidad_helada/](../docs/presentation/04_probabilidad_helada/README.md) y está en [artifacts/frost_sigma.json](artifacts/frost_sigma.json), que el servicio lee al arrancar.
 - Se ajustó en el corte de validación **cercano** (17–30 jun 2024): el σ que da el menor puntaje de Brier para 0 °C y 2 °C juntos. Ni un σ por hora, ni por noche/día, ni por altura mejoraron lo suficiente.
@@ -1619,11 +1739,257 @@ Tamaños reales a las 12 UTC ([map_frost](examples/responses/map_frost.response.
 |---|---|---|
 | Municipios, agencias agrarias | Un mapa de "dónde podría helar" para el boletín de la mañana | `frost.png` de las 09 o 12 UTC (04:00 o 07:00 de Lima) con `threshold_c=2` |
 | Cooperativas, radios locales | Una imagen que se entienda sin leer números | Reenviar el PNG por WhatsApp; la línea roja separa "más probable que no" |
-| Frontend web o app | Una capa lista para un `<img>` | Carrusel de las horas de la noche con las URLs de la [guía para el frontend](#4-guía-para-el-frontend) |
+| Frontend web o app | Una capa lista para un `<img>` | Carrusel de las horas de la noche con las URLs de la [guía para el frontend](#5-guía-para-el-frontend) |
 
 ---
 
-## 4. Guía para el frontend
+## 4. Cómo se calculan las alertas, la probabilidad de helada y las recomendaciones
+
+Ninguno de estos productos vuelve a correr el modelo. Todos parten de los cuatro mapas guardados de cada hora (RH en %, T en K, U y V en m/s, 70×35 píxeles) y se calculan en cada `GET`. Las alertas y las recomendaciones son **reglas fijas con umbrales escritos en el código**, no modelos entrenados. Lo único ajustado con datos es el σ de la probabilidad de helada.
+
+```mermaid
+flowchart LR
+    M["Mapas guardados de una hora<br/>rh %, t K, u y v m/s · 70×35"] --> D["Variables derivadas<br/>T en °C, velocidad, dirección,<br/>punto de rocío, sensación térmica"]
+    D --> A["alerts<br/>3 máscaras sobre el dominio<br/>o bajo max_elevation_m"]
+    M --> F["frost<br/>p = Φ((θ − T)/σ) en cada píxel"]
+    D --> P["point<br/>serie del píxel más cercano"]
+    D --> R["recommendations<br/>reglas de la actividad<br/>en el píxel más cercano"]
+    A --> L["nivel por hora:<br/>none, low, moderate, high"]
+    R --> W["puntaje por hora, ventanas,<br/>act_before y resumen"]
+```
+
+### 4.1 Variables derivadas
+
+Todas están en [core/products.py](service/core/products.py), salvo la sensación térmica y la hora local, que están en [core/recommendations.py](service/core/recommendations.py). En las fórmulas, $u$ es el viento de oeste a este y $v$ de sur a norte, los dos en m/s.
+
+- **Temperatura en °C** (`KELVIN`, [products.py:20](service/core/products.py#L20)): $T_c = T_K - 273.15$.
+- **Velocidad del viento** (`wind_speed`, [products.py:192](service/core/products.py#L192)): $V = \sqrt{u^2 + v^2}$, en m/s.
+- **Dirección del viento** (`wind_direction`, [products.py:205](service/core/products.py#L205)): $\text{dir} = \operatorname{atan2}(-u,\,-v)\cdot\frac{180}{\pi} \bmod 360$. Es la convención meteorológica: **de dónde viene** el viento, en grados en sentido horario desde el norte (0 = del norte, 90 = del este). Solo sale en `point` (`wind_direction_deg`).
+- **Flechas del PNG de viento** (`add_wind_arrows`, [render.py:60](service/core/render.py#L60)): se dibujan con `quiver(u, v)`, así que apuntan **hacia donde va** el viento (lo contrario de `wind_direction_deg`). Hay una cada 3 píxeles. La escala se fija para que el viento más fuerte de toda la hora mida 0.3 pulgadas, aunque su píxel no tenga flecha, con 1 m/s como mínimo de esa escala.
+- **Punto de rocío** (fórmula de Magnus, `dew_point_c`, [products.py:218](service/core/products.py#L218)), con $a = 17.62$, $b = 243.12$ y la RH puesta en 0.1 % como mínimo:
+
+  $$\gamma = \ln\frac{\max(RH,\,0.1)}{100} + \frac{a\,T_c}{b + T_c} \qquad T_d = \frac{b\,\gamma}{a - \gamma}$$
+
+  Solo sale en `point` (`dew_point_c`). Ninguna alerta ni regla lo usa.
+- **Sensación térmica** (fórmula de Environment Canada / NWS 2001, `wind_chill_c`, [recommendations.py:307](service/core/recommendations.py#L307)), con el viento en km/h, $V_{kmh} = 3.6\,V$:
+
+  $$WC = \begin{cases} 13.12 + 0.6215\,T_c - 11.37\,V_{kmh}^{0.16} + 0.3965\,T_c\,V_{kmh}^{0.16} & \text{si } T_c \le 10 \text{ y } V_{kmh} \ge 4.8 \\ T_c & \text{en otro caso} \end{cases}$$
+
+  La usan las reglas de `mountaineering` y sale en `times[i].conditions.wind_chill_c` de las recomendaciones.
+- **Hora local** (`LIMA`, [recommendations.py:20](service/core/recommendations.py#L20)): UTC−5 fijo, sin horario de verano. Las 03 UTC son las 22:00 del día anterior en Lima.
+- **Píxel más cercano a un sitio** (`nearest_pixel`, [products.py:169](service/core/products.py#L169)): la fila es la de `wrf_lats` más cercana a `lat` y la columna la de `wrf_lons` más cercana a `lon`, cada una por separado (la malla es regular). La distancia que se informa (`distance_km`, [products.py:152](service/core/products.py#L152)) es la aproximación equirectangular:
+
+  $$d = \sqrt{\big(\Delta\text{lat}\cdot 110.57\big)^2 + \big(\Delta\text{lon}\cdot 111.32\cdot\cos\overline{\text{lat}}\big)^2}\ \text{km}$$
+
+### 4.2 Alertas (`GET …/alerts`)
+
+Código: `hour_alerts` ([products.py:309](service/core/products.py#L309)), `hazard` ([products.py:269](service/core/products.py#L269)) y `alert_level` ([products.py:294](service/core/products.py#L294)). Los cuatro parámetros y sus límites están en `AlertQuery` ([schemas.py:368](service/schemas.py#L368)):
+
+| Parámetro | Símbolo | Por defecto | Rango aceptado |
+|---|---|---|---|
+| `frost_c` | $\theta_f$ | 0 °C | −30 a 15 |
+| `wind_ms` | $v_f$ | 12 m/s | 0 a 60 |
+| `dry_rh` | $h_s$ | 20 % | 0 a 100 |
+| `max_elevation_m` | $z_{max}$ | sin límite | 115.3 m o más |
+
+**Píxeles considerados.** $C$ es el conjunto de píxeles con terreno a $z_{max}$ o menos (`considered_mask`, [products.py:254](service/core/products.py#L254)); sin `max_elevation_m` son los 2450.
+
+**Las tres máscaras, por hora.** Las tres comparaciones son **estrictas**:
+
+| Amenaza | Un píxel de $C$ cuenta si | Peor píxel (`worst`) |
+|---|---|---|
+| `frost` | $T_c < \theta_f$ | el de menor $T_c$ |
+| `strong_wind` | $V > v_f$ | el de mayor $V$ |
+| `dry_air` | $RH < h_s$ | el de menor $RH$ |
+
+Para cada amenaza, `pixels` es el número de píxeles que cuentan y
+
+$$\text{area\_pct} = 100\cdot\frac{\text{pixels}}{\#C}$$
+
+Si `pixels` es 0, `worst` es `null`.
+
+**Nivel de la hora.** Se toma el área más grande de las tres, $A = \max(\text{área}_{frost},\ \text{área}_{wind},\ \text{área}_{dry})$, y se compara con `LEVEL_BANDS` ([products.py:24](service/core/products.py#L24)):
+
+| $A$ | Nivel |
+|---|---|
+| $A = 0$ | `none` |
+| $0 < A < 10$ | `low` |
+| $10 \le A < 30$ | `moderate` |
+| $A \ge 30$ | `high` |
+
+`overall_level` es el nivel más alto de todas las horas, en el orden `none < low < moderate < high` (`highest_level`, [products.py:336](service/core/products.py#L336)). El nivel solo mira **cuánta área** está afectada, no qué tan extremo es el peor píxel: un solo píxel a −8 °C da `low`.
+
+### 4.3 Probabilidad de helada (`GET …/frost` y `frost.png`)
+
+Código: `frost_probability` ([products.py:440](service/core/products.py#L440)), `hour_frost` ([products.py:458](service/core/products.py#L458)) y `frost_frame` ([handlers.py:1056](service/handlers.py#L1056)).
+
+**La fórmula.** Para cada píxel $i$, con $\theta$ = `threshold_c` (de −5 a 5 °C, 0 por defecto) y $\sigma = 0.80$ K (`sigma_k.all` de [artifacts/frost_sigma.json](artifacts/frost_sigma.json)):
+
+$$p_i = \Phi\!\left(\frac{\theta - T_{c,i}}{\sigma}\right) \qquad \Phi(z) = \tfrac{1}{2}\operatorname{erfc}\!\left(-\frac{z}{\sqrt{2}}\right)$$
+
+En palabras: si la temperatura real es la del modelo más un error normal de media 0 y desvío σ, $p_i$ es la probabilidad de que la real quede por debajo de $\theta$. Con $T_c = \theta$ la probabilidad es 0.5; un σ más frío, $\Phi(1) = 0.841$.
+
+**Lo que se informa por hora:**
+- `pixels` = número de píxeles con $p_i \ge 0.5$ (`FROST_DECISION_P`). Como $\Phi(z) \ge 0.5 \iff z \ge 0$, es lo mismo que $T_{c,i} \le \theta$.
+- `area_pct` = $100\cdot\text{pixels}/2450$. Siempre sobre el dominio completo: este endpoint no tiene `max_elevation_m`.
+- `expected_area_pct` = $100\cdot\frac{1}{2450}\sum_i p_i$, la parte helada esperada.
+- `max_p` y `max_pixel`: la $p$ del **píxel más frío**. Se busca por la T mínima y no por la $p$ máxima porque $p$ baja cuando sube T, y lejos del umbral muchas $p$ valen exactamente 1.
+- `point` y `cells`: $p$ en el píxel del sitio y en las celdas pedidas.
+
+**Diferencia con `alerts`.** `alerts` cuenta $T_c < \theta_f$ y `frost` cuenta $T_c \le \theta$. Los conteos solo se separan si un píxel cae exactamente en el umbral; en las 9 horas del ejemplo, a 0 °C, coinciden (sección [3.11](#311-get-v1forecastsidfrost)).
+
+**El PNG** ([render.py:164](service/core/render.py#L164)) pinta $100\,p$ con la escala fija de 0 a 100 % (paleta `PuBu`). La línea roja de 50 % solo se dibuja si el mapa cruza ese valor.
+
+**Cómo se calibró σ** (campo `how` de [frost_sigma.json](artifacts/frost_sigma.json) y [docs/presentation/04_probabilidad_helada/README.md](../docs/presentation/04_probabilidad_helada/README.md), sección "Cómo se eligió σ"):
+- Se probaron σ de 0.10 a 4.00 K, cada 0.01 K. Se eligió el de menor puntaje de Brier en el corte de validación **cercano** (17–30 jun 2024, 104 frames cada 3 h), sumando los umbrales 0 °C y 2 °C sobre los 2450 píxeles:
+
+  $$\text{BS} = \frac{1}{N}\sum_{k=1}^{N}(p_k - o_k)^2 \qquad o_k = 1 \text{ si la T del WRF quedó bajo el umbral, si no } 0$$
+
+- También se probaron un σ para la noche y otro para el día, uno por hora UTC y uno por franja de altura. Una variante solo se usaba si bajaba el Brier en al menos 2 % en validación cruzada por días alternos dentro del corte cercano. Ninguna lo logró, así que quedó un solo σ, sin término de sesgo.
+- Se comprobó en el corte **lejano** (1–30 jun 2024), que no se usó para ajustar. Los resultados están en la [sección 3.11](#311-get-v1forecastsidfrost). El corte lejano habría preferido σ = 1.03 K (`far_sigma_preferred_info_only`); el servicio no lo usa.
+- Al arrancar, `FrostCalibration.from_dict` ([products.py:371](service/core/products.py#L371)) exige `method = "gaussian"`, `layout = "single"` y un σ positivo y finito. Si no se cumple, el modelo no carga.
+
+**Ejemplo con números reales** (sitio a 4371.5 m, `threshold_c=2`, respuesta [frost_risk_site.response.json](examples/responses/frost_risk_site.response.json)): a las 03 UTC el píxel tiene $T_c = 1.21$ °C, así que $z = (2 - 1.21)/0.8 = 0.9875$ y $p = \Phi(0.9875) = 0.838$, el valor de `point.p`. A las 09 UTC, $T_c = -0.66$ °C da $z = 3.325$ y $p = 0.9996$, que con 3 decimales sale `1.0`.
+
+### 4.4 Recomendaciones (`GET …/recommendations`)
+
+Código: [core/recommendations.py](service/core/recommendations.py). El handler toma el píxel más cercano al sitio, saca su serie con `site_conditions` y llama a `recommend` ([recommendations.py:474](service/core/recommendations.py#L474)).
+
+#### Las reglas de cada actividad
+
+Cada regla mira una variable y tiene un rango **ideal** y un rango **tolerado**, más ancho. Los límites son inclusivos y un lado vacío queda abierto (`within`, [recommendations.py:71](service/core/recommendations.py#L71)). La etiqueta cambia según el resultado: la de la columna "Etiqueta" cuando es ideal, y las que se indican cuando solo es tolerada o falla.
+
+**`spraying`**: Fumigación y aplicación de agroquímicos ([recommendations.py:163](service/core/recommendations.py#L163))
+
+| Etiqueta | Variable | Ideal (puntaje 1) | Tolerado (puntaje 0.5) | Unidad |
+|---|---|---|---|---|
+| viento | `wind_speed_ms` | 1 ≤ V ≤ 4 | 1 ≤ V ≤ 5 | m/s |
+| temperatura | `t_c` | 10 ≤ T ≤ 25 | 8 ≤ T ≤ 28 | °C |
+| humedad | `rh` | 50 ≤ RH ≤ 80 | 40 ≤ RH ≤ 85 | % |
+| sin helada (si falla: "helada") | `t_c` | T ≥ 0 | T ≥ 0 | °C |
+
+**`frost_protection`**: Protección de cultivos y ganado ante heladas ([recommendations.py:169](service/core/recommendations.py#L169))
+
+| Etiqueta | Variable | Ideal (puntaje 1) | Tolerado (puntaje 0.5) | Unidad |
+|---|---|---|---|---|
+| sin riesgo de helada (tolerado: "riesgo de helada"; si falla: "helada") | `t_c` | T ≥ 2 | T ≥ 0 | °C |
+
+**`mountaineering`**: Ascenso y trekking de alta montaña ([recommendations.py:173](service/core/recommendations.py#L173))
+
+| Etiqueta | Variable | Ideal (puntaje 1) | Tolerado (puntaje 0.5) | Unidad |
+|---|---|---|---|---|
+| viento | `wind_speed_ms` | V ≤ 6 | V ≤ 10 | m/s |
+| sensación térmica | `wind_chill_c` | WC ≥ −10 | WC ≥ −15 | °C |
+
+**`drone_flight`**: Vuelos de dron ([recommendations.py:177](service/core/recommendations.py#L177))
+
+| Etiqueta | Variable | Ideal (puntaje 1) | Tolerado (puntaje 0.5) | Unidad |
+|---|---|---|---|---|
+| viento | `wind_speed_ms` | V ≤ 5 | V ≤ 8 | m/s |
+| temperatura | `t_c` | T ≥ 0 | T ≥ −10 | °C |
+| humedad | `rh` | RH ≤ 80 | RH ≤ 90 | % |
+
+**`crop_drying`**: Secado al aire libre de granos y cosechas ([recommendations.py:182](service/core/recommendations.py#L182))
+
+| Etiqueta | Variable | Ideal (puntaje 1) | Tolerado (puntaje 0.5) | Unidad |
+|---|---|---|---|---|
+| humedad | `rh` | RH ≤ 40 | RH ≤ 50 | % |
+| temperatura | `t_c` | T ≥ 15 | T ≥ 10 | °C |
+| viento | `wind_speed_ms` | 2 ≤ V ≤ 5 | 1 ≤ V ≤ 6 | m/s |
+
+**`outdoor_works`**: Obras y vaciado de concreto ([recommendations.py:187](service/core/recommendations.py#L187))
+
+| Etiqueta | Variable | Ideal (puntaje 1) | Tolerado (puntaje 0.5) | Unidad |
+|---|---|---|---|---|
+| temperatura | `t_c` | 10 ≤ T ≤ 25 | 5 ≤ T ≤ 30 | °C |
+| viento | `wind_speed_ms` | V ≤ 6 | V ≤ 10 | m/s |
+| sin helada (si falla: "helada") | `t_c` | T ≥ 0 | T ≥ 0 | °C |
+
+La regla "sin helada" (`NO_FROST`, [recommendations.py:162](service/core/recommendations.py#L162)) tiene el mismo rango ideal y tolerado, así que vale 1 o 0, nunca 0.5.
+
+#### Cómo se califica una hora
+
+Paso 1, cada regla $j$ (`Rule.check`, [recommendations.py:122](service/core/recommendations.py#L122)):
+
+$$s_j = \begin{cases} 1 & \text{si el valor está en el rango ideal} \\ 0.5 & \text{si solo está en el tolerado} \\ 0 & \text{si está fuera} \end{cases}$$
+
+Paso 2, la hora (`assess`, [recommendations.py:337](service/core/recommendations.py#L337)), con $n$ reglas. **El mínimo decide el estado y el promedio decide el puntaje:**
+
+$$S = \begin{cases} 0 & \text{si } \min_j s_j = 0 \\ \frac{1}{n}\sum_j s_j & \text{en otro caso} \end{cases} \qquad \text{estado} = \begin{cases} \texttt{good} & \text{si } \min_j s_j = 1 \\ \texttt{fair} & \text{si } \min_j s_j = 0.5 \\ \texttt{poor} & \text{si } \min_j s_j = 0 \end{cases}$$
+
+Cada regla deja una razón con el formato `"{etiqueta} {valor con 1 decimal} {unidad} {marca}"`, con la marca ✓ (ideal), ~ (tolerado) o ✗ (falla). Por ejemplo, `"viento 10.4 m/s ✗"`.
+
+#### Cómo se arman las ventanas
+
+`best_windows` ([recommendations.py:357](service/core/recommendations.py#L357)):
+1. **Calidad buscada:** `good` si hay al menos una hora `good`; si no, `fair`.
+2. **Recorrido:** se recorren las horas en orden. Una hora con la calidad buscada se une a la ventana abierta si está a 3 h o menos de la anterior (`SLOT_GAP`); si no, abre una ventana nueva. Una hora con otro estado cierra la ventana abierta. Cuando la calidad buscada es `good`, una hora `fair` también corta.
+3. **Puntaje de la ventana:** el promedio de los puntajes de sus horas.
+4. **Orden:** primero la de más horas, después la de mayor puntaje y después la que empieza antes. `best_windows[0]` es "la mejor".
+5. Si no hay horas `good` ni `fair`, la lista queda vacía.
+
+**`avoid`:** todas las horas `poor`, con solo las razones de las reglas que fallan.
+
+**`act_before`** (`first_frost`, [recommendations.py:382](service/core/recommendations.py#L382)), **solo en `frost_protection`:** la primera hora `poor` (helada, $T_c < 0$). Si no hay ninguna, la primera `fair` (riesgo, $0 \le T_c < 2$). Si tampoco hay, `null`. En las demás actividades siempre es `null`.
+
+#### La frase del resumen
+
+**`frost_protection`** (`frost_summary`, [recommendations.py:428](service/core/recommendations.py#L428)), con "mínima" = la $T_c$ más baja de todas las horas:
+- sin `act_before`: `"Sin riesgo de helada en los {n} horarios pronosticados (mínima {T} °C)."`
+- `act_before` con helada: `"Helada prevista desde el {fecha y hora} hora de Lima (mínima {T} °C[, con riesgo desde el {hora}]): proteja cultivos y ganado antes de esa hora."`. El tramo "con riesgo desde" aparece si la primera hora que no es `good` es anterior a la primera helada.
+- `act_before` con solo riesgo: `"Riesgo de helada desde el {fecha y hora} hora de Lima (mínima {T} °C, sin bajar de 0 °C): prepare la protección antes de esa hora."`
+
+**Las otras cinco** (`activity_summary`, [recommendations.py:450](service/core/recommendations.py#L450)):
+- la mejor ventana es `good`: `"Mejor ventana para {propósito}: {ventana} hora de Lima; {k} de los {n} horarios pronosticados tienen condiciones buenas."`
+- la mejor ventana es `fair`: `"Ningún horario pronosticado es ideal para {propósito}; el más aceptable es {ventana} hora de Lima."`
+- no hay ventanas: `"Ningún horario pronosticado es apto para {propósito} en este punto; el factor limitante más frecuente es: {etiqueta}."`. La etiqueta es la que más veces falló entre todas las horas.
+
+#### Ejemplo 1, paso a paso: `frost_protection` en un sitio a 4371.5 m
+
+Request `activity=frost_protection&lat=-9.86&lon=-77.514`. El píxel más cercano es el 15:19, a 4371.5 m y a 0.059 km del punto pedido. La respuesta completa está en la [sección 3.10](#310-get-v1forecastsidrecommendations) y en [recommendations_frost_protection_frost_site.response.json](examples/responses/recommendations_frost_protection_frost_site.response.json).
+
+Hay una sola regla: ideal $T_c \ge 2$, tolerado $T_c \ge 0$.
+
+| `valid_time` (UTC) | Lima | $T_c$ (°C) | Resultado de la regla | $s$ | $S$ | Estado |
+|---|---|---|---|---|---|---|
+| 10/07 00:00 | 09/07 19:00 | 7.26 | ≥ 2 → ideal | 1 | 1.0 | `good` |
+| 10/07 03:00 | 09/07 22:00 | 1.21 | entre 0 y 2 → tolerado | 0.5 | 0.5 | `fair` |
+| 10/07 06:00 | 10/07 01:00 | 0.11 | entre 0 y 2 → tolerado | 0.5 | 0.5 | `fair` |
+| 10/07 09:00 | 10/07 04:00 | −0.66 | < 0 → falla | 0 | 0.0 | `poor` |
+| 10/07 12:00 | 10/07 07:00 | −0.24 | < 0 → falla | 0 | 0.0 | `poor` |
+| 10/07 15:00 | 10/07 10:00 | 4.14 | ideal | 1 | 1.0 | `good` |
+| 10/07 18:00 | 10/07 13:00 | 6.43 | ideal | 1 | 1.0 | `good` |
+| 10/07 21:00 | 10/07 16:00 | 5.27 | ideal | 1 | 1.0 | `good` |
+| 11/07 00:00 | 10/07 19:00 | 6.10 | ideal | 1 | 1.0 | `good` |
+
+1. **Ventanas.** Hay horas `good`, así que se buscan esas. La de 10/07 00 UTC queda sola, porque la siguiente (03 UTC) es `fair` y la corta. De 15 UTC a 00 UTC del 11/07 hay 4 horas `good` separadas por 3 h: una ventana. Se ordenan por número de horas: primero la de 4 horas (puntaje 1.0) y después la de 1. Es justo el `best_windows` de la respuesta.
+2. **`avoid`:** las dos horas `poor`, 09 y 12 UTC, con `"helada -0.7 °C ✗"` y `"helada -0.2 °C ✗"`.
+3. **`act_before`:** la primera hora `poor` es la de 09 UTC → `"2024-07-10T09:00:00Z"` (04:00 de Lima).
+4. **Resumen.** La mínima es −0.66 °C, que sale como "-0.7". La primera hora que no es `good` es la de 03 UTC (22:00 del 09/07 en Lima), anterior a la helada, así que se agrega el tramo "con riesgo desde". Resultado: `"Helada prevista desde el 10/07 a las 04:00 hora de Lima (mínima -0.7 °C, con riesgo desde el 09/07 a las 22:00): proteja cultivos y ganado antes de esa hora."`
+
+#### Ejemplo 2: `outdoor_works` en Huaraz (varias reglas y una hora que corta la ventana)
+
+Request `activity=outdoor_works&lat=-9.53&lon=-77.53` (píxel 27:18, 3187.2 m; respuesta en [recommendations_outdoor_works.response.json](examples/responses/recommendations_outdoor_works.response.json)). Las reglas son temperatura (ideal 10–25, tolerado 5–30 °C), viento (ideal ≤ 6, tolerado ≤ 10 m/s) y sin helada.
+
+| UTC | $T_c$ | $V$ (m/s) | temperatura | viento | sin helada | $S$ | Estado |
+|---|---|---|---|---|---|---|---|
+| 10/07 00 | 6.25 | 1.90 | 0.5 | 1 | 1 | (0.5+1+1)/3 = 0.833 | `fair` |
+| 10/07 03 | 10.46 | 10.42 | 1 | **0** (> 10) | 1 | 0 | `poor` |
+| 10/07 06 | 9.79 | 8.97 | 0.5 | 0.5 | 1 | (0.5+0.5+1)/3 = 0.667 | `fair` |
+| 10/07 09 | 8.92 | 7.66 | 0.5 | 0.5 | 1 | 0.667 | `fair` |
+| 10/07 12 | 8.62 | 5.47 | 0.5 | 1 | 1 | 0.833 | `fair` |
+| 10/07 15 | 14.04 | 6.74 | 1 | 0.5 | 1 | 0.833 | `fair` |
+| 10/07 18 | 17.32 | 6.63 | 1 | 0.5 | 1 | 0.833 | `fair` |
+| 10/07 21 | 15.89 | 7.52 | 1 | 0.5 | 1 | 0.833 | `fair` |
+| 11/07 00 | 6.59 | 0.54 | 0.5 | 1 | 1 | 0.833 | `fair` |
+
+- **Ninguna hora es `good`** (todas tienen al menos una regla en 0.5), así que se buscan ventanas `fair`. La hora `poor` de 03 UTC corta: queda una ventana de 1 hora (10/07 00 UTC, puntaje 0.833) y otra de 7 horas (de 06 UTC a 00 UTC del 11/07) con puntaje $(2\cdot 0.667 + 5\cdot 0.833)/7 = 0.786$. Gana la de 7 horas por tener más horas, aunque su puntaje sea menor.
+- **Resumen:** como la mejor ventana es `fair`: `"Ningún horario pronosticado es ideal para trabajar en obra o vaciar concreto; el más aceptable es el 10/07 de 01:00 a 19:00 hora de Lima."`
+- **Sensación térmica de las 09 UTC** (sale en `conditions` aunque esta actividad no la use): $V_{kmh} = 3.6 \cdot 7.66 = 27.58$ y $V_{kmh}^{0.16} = 1.700$, así que $WC = 13.12 + 0.6215\cdot 8.92 - 11.37\cdot 1.700 + 0.3965\cdot 8.92\cdot 1.700 = 5.35$ °C. La respuesta dice 5.34, porque usa los valores sin redondear. A las 21 UTC, con $T_c = 15.89 > 10$, la sensación térmica es igual a T.
+
+---
+
+## 5. Guía para el frontend
 
 **Mostrar imágenes.** Los links de `links.maps` son URLs absolutas: van directo en un `<img>`. No hace falta descargar el PNG con JavaScript.
 
@@ -1672,7 +2038,7 @@ CORS_ORIGINS=http://localhost:5173,http://localhost:3000 docker compose -f docke
 - si se piden con `fetch` y `If-None-Match`, la API responde `304` sin body;
 - el `ETag` depende de la URL completa (host y query incluidos): cada imagen, cada punto y cada combinación de umbrales tiene el suyo.
 
-**Cuánto tarda un `POST` y cómo manejarlo.** En el contenedor Docker de la sección 6, el modelo tardó de 6.1 a 7.3 s (`latency_ms`), y el `POST` completo, visto desde el cliente, de 7.7 a 9.7 s (en una captura aislada, 14.3 s). Por eso:
+**Cuánto tarda un `POST` y cómo manejarlo.** En el contenedor Docker de la sección 7, el modelo tardó de 6.1 a 7.3 s (`latency_ms`), y el `POST` completo, visto desde el cliente, de 7.7 a 9.7 s (en una captura aislada, 14.3 s). Por eso:
 - muestra un spinner y desactiva el botón mientras espera; usa un timeout de al menos 30 s;
 - haz **un solo `POST` por día o ventana GFS**, guarda el `forecast_id` (en la URL, `localStorage` o tu backend) y reutiliza sus `links`. Cada `POST` vuelve a ejecutar el modelo y crea un pronóstico nuevo;
 - si solo te interesan algunos sitios, envía `cells` (la respuesta baja de 620025 a 8941 bytes en el ejemplo). Si te interesan pocas horas, envía `target_times`: con menos horas el modelo tiene menos trabajo;
@@ -1691,27 +2057,130 @@ const tC = forecast.forecasts[i].grid.t.map(row => row.map(k => k - 273.15));
 
 ---
 
-## 5. Base de datos
+## 6. Base de datos
 
-Las tablas están en [sql/schema.sql](sql/schema.sql), que es idempotente: el servicio la aplica al arrancar.
+La base es Postgres en Supabase. Solo la toca [service/repository.py](service/repository.py) (`PostgresForecastRepository`), con un pool de conexiones de `psycopg_pool` que se abre al arrancar ([main.py:39](service/main.py#L39)): TLS obligatorio (`sslmode=require`), 10 s para conectar y la conexión por el *session pooler* de Supabase (IPv4).
+
+Las tablas están en [sql/schema.sql](sql/schema.sql), que es idempotente. `ensure_schema` ([repository.py:123](service/repository.py#L123)) la ejecuta al arrancar; si la base no responde en ese momento, la vuelve a intentar al empezar cada `save`, `get` o `delete` hasta que funcione una vez (si falla, ese pedido responde `503`). Desde ahí ya no la vuelve a ejecutar en ese proceso. `ping` no la ejecuta.
 
 | Tabla | Una fila por | Columnas |
 |---|---|---|
 | `public.forecasts` | pronóstico | `id` (uuid, PK), `created_at`, `model_name`, `model_version`, `client_reference`, `input_start` (primer frame GFS), `input_hours`, `target_times` (timestamptz[]), `latency_ms`, `mode` (`full` o `fast`) |
 | `public.forecast_maps` | hora predicha | `forecast_id` (FK, `on delete cascade`), `valid_time`, `rh`, `t`, `u`, `v` (`real[2450]` cada uno, fila 0 = sur), PK `(forecast_id, valid_time)` |
 
-- **Qué se guarda:** solo los metadatos del pronóstico y los cuatro mapas numéricos de cada hora. El GFS de entrada **no** se guarda.
-- **Columna `mode`:** se agregó después de la primera versión con `alter table … add column if not exists mode text not null default 'full' check (mode in ('full', 'fast'))` en [sql/schema.sql](sql/schema.sql). El servicio la aplica al arrancar; las filas anteriores quedan como `full`, que es como se hicieron.
-- **Las imágenes no se guardan.** Los PNG, las series por punto, las alertas y las recomendaciones se generan en cada pedido, a partir de los mapas guardados. Como un pronóstico no cambia, el resultado es siempre el mismo y se puede cachear.
+```mermaid
+erDiagram
+    forecasts ||--o{ forecast_maps : "una fila por hora predicha"
+    forecasts {
+        uuid id PK
+        timestamptz created_at "not null, default now()"
+        text model_name "not null"
+        text model_version "not null"
+        text client_reference "puede ser null"
+        timestamptz input_start "hora del primer frame GFS"
+        integer input_hours "check mayor que 0"
+        timestamptz_array target_times "check al menos 1"
+        real latency_ms "tiempo del modelo"
+        text mode "full o fast, default full"
+    }
+    forecast_maps {
+        uuid forecast_id PK, FK "on delete cascade"
+        timestamptz valid_time PK
+        real_array rh "2450 valores, %"
+        real_array t "2450 valores, K"
+        real_array u "2450 valores, m/s"
+        real_array v "2450 valores, m/s"
+    }
+```
+
+En el diagrama, `timestamptz_array` es `timestamptz[]` y `real_array` es `real[]` (Mermaid no acepta corchetes en el tipo). Además hay un índice `forecasts_created_at_idx` sobre `created_at desc`.
+
+- **Columna `mode`:** se agregó después de la primera versión con `alter table … add column if not exists mode text not null default 'full' check (mode in ('full', 'fast'))` en [sql/schema.sql](sql/schema.sql). Se aplica con el resto del esquema; las filas anteriores quedan como `full`, que es como se hicieron.
 - **Seguridad:** RLS está activado y sin políticas, así que la Data API pública no puede leer ni escribir. El servicio se conecta con el rol de la base.
-- **Lectura exacta:** los mapas se leen en formato binario. El pooler de Supabase fija `extra_float_digits = 0`, y en texto cada `real` se redondearía a 6 cifras. `latency_ms` es `real`, así que el servicio lo redondea a 0.1 ms al leerlo, para que el `GET` devuelva lo mismo que el `POST`.
-- **Restos antiguos:** las tablas de la API anterior (`public.predictions` y `public.prediction_requests`) y el índice `forecast_maps_valid_time_idx`, que ninguna consulta usaba, siguen en la base. Se eliminan a mano con [sql/drop_legacy.sql](sql/drop_legacy.sql) cuando ya nadie los use. El servicio **no** lo ejecuta.
+
+### Qué se guarda y cuándo: el `POST`
+
+Solo `POST /v1/forecasts` escribe, y lo hace **una vez**, después de que el modelo terminó y antes de responder:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Cliente
+    participant L as FastAPI, bucle de eventos
+    participant W as Hilo del threadpool
+    participant M as V10bForecaster
+    participant R as repository.save
+    participant DB as Supabase Postgres
+    C->>L: POST /v1/forecasts con frames GFS
+    L->>L: lee el body, 422 si no es JSON válido
+    L->>L: resuelve las dependencias, 503 sin modelo o sin base
+    L->>L: pydantic valida ForecastRequest
+    alt body inválido
+        L-->>C: 422 ErrorResponse
+    end
+    L->>W: create_forecast es def, corre en un hilo
+    W->>W: build_series y select_targets, 422 si las horas no sirven
+    W->>M: predict en CPU, torch.inference_mode
+    M-->>W: mapas de forma horas x 4 x 70 x 35, float32
+    W->>R: save con un ForecastRecord y un uuid4 nuevo
+    R->>DB: toma una conexión del pool y abre una transacción
+    R->>DB: INSERT en public.forecasts, 1 fila
+    R->>DB: executemany INSERT en public.forecast_maps, 1 fila por hora
+    alt sin errores
+        R->>DB: COMMIT al salir del bloque
+        W->>W: forecast_response desde memoria, no relee la base
+        W-->>C: 201, Location y Cache-Control no-store
+    else psycopg.Error en un INSERT, o PoolTimeout sin conexión libre en 30 s
+        R->>DB: ROLLBACK si la transacción ya estaba abierta
+        R-->>W: StorageUnavailableError
+        W-->>C: 503, el modelo corrió pero no se guardó
+    end
+```
+
+- **Una sola transacción** ([repository.py:165](service/repository.py#L165)): `with self._pool.connection() as conn, conn.transaction(), conn.cursor() as cur`. Si falla cualquier `INSERT`, no queda nada guardado: ni la fila de `forecasts` ni mapas sueltos.
+- **Qué va en cada `INSERT`:** en `forecasts`, la fila de metadatos (`id`, `created_at`, nombre y versión del modelo, `client_reference`, `input_start`, `input_hours`, `target_times`, `latency_ms`, `mode`). En `forecast_maps`, un `executemany` con una tupla por hora: `(forecast_id, valid_time, rh, t, u, v)`. Cada canal de 70×35 se aplana fila por fila (`channel.ravel().tolist()`, fila 0 = sur) y se convierte con `%s::real[]`.
+- **Siempre se guarda la malla completa.** Aunque el `POST` pida `cells`, la base recibe los 2450 píxeles de cada hora; `cells` solo recorta la respuesta. Un `GET` posterior sin `cells` devuelve la malla completa.
+- **Si la base falla después de la inferencia,** el cliente recibe `503` y el pronóstico se pierde: no hay reintento ni cola. Hay que repetir el `POST`.
+
+### Qué se lee en cada `GET` y qué se calcula al leer
+
+| Endpoint | Qué hace con la base | Qué calcula después, en memoria |
+|---|---|---|
+| `GET /health` | `ping`: `select 1`, esperando 5 s como máximo por una conexión (`PING_TIMEOUT_S`) | nada |
+| `GET /v1/model`, `GET /v1/activities` | nada | la ficha o el catálogo, desde el modelo cargado y el código |
+| `GET /v1/forecasts/{id}` y todos los productos | `load` → `repository.get` ([repository.py:183](service/repository.py#L183)) | el body del producto (sección [4](#4-cómo-se-calculan-las-alertas-la-probabilidad-de-helada-y-las-recomendaciones)) o el PNG |
+| `DELETE /v1/forecasts/{id}` | `delete from public.forecasts where id = %s` | nada |
+
+- **`repository.get` hace dos `SELECT` en la misma conexión, con un cursor binario** (`binary=True`, filas como diccionarios): `select * from public.forecasts where id = %s` y, si existe, `select rh, t, u, v from public.forecast_maps where forecast_id = %s order by valid_time`. El formato binario importa: el pooler de Supabase fija `extra_float_digits = 0`, y en texto cada `real` se redondearía a 6 cifras significativas (hasta 5e-4 K en las temperaturas). `record_from_rows` ([repository.py:236](service/repository.py#L236)) rearma los mapas como float32 de forma `(horas, 4, 70, 35)` y redondea `latency_ms` a 0.1 ms (se guarda como `real`), para que el `GET` devuelva lo mismo que el `POST`.
+- **Antes de la base se validan los parámetros** que no dependen del pronóstico: `cells`, el par `lat`/`lon` de `frost` y el píxel más cercano. Un parámetro inválido responde `422` sin tocar la base.
+- **Caché HTTP, no del servidor.** El servicio no guarda en memoria los pronósticos ni los productos: cada `GET` vuelve a leer la base y, si hace falta, a calcular. Lo que ahorra trabajo es el navegador o un proxy: con `Cache-Control: public, max-age=31536000, immutable` no vuelve a pedir la URL, y con `If-None-Match` recibe `304` sin que el servicio arme el body. El `304` igual pasa por la lectura de la base (ver [Arquitectura](#arquitectura-de-la-api)).
+- **`DELETE`** borra una fila de `forecasts`; sus filas de `forecast_maps` se borran solas por `on delete cascade`. Si no había fila (`rowcount` 0), responde `404`. Las copias ya guardadas en navegadores o proxies no se pueden retirar.
+
+### Lo que nunca se guarda
+
+- **El GFS de entrada** (los frames). Solo quedan `input_start` e `input_hours`, que bastan para recalcular los avisos de contexto.
+- **Las respuestas:** los avisos (`warnings`), los `links` y el resumen min/media/máx se recalculan en cada lectura.
+- **Los productos:** la serie de un punto, las alertas, la probabilidad de helada y las recomendaciones se calculan en cada `GET` desde los mapas guardados. Como un pronóstico no cambia, el resultado es siempre el mismo y se puede cachear.
+- **Las imágenes PNG**, tanto los mapas como `frost.png`: se dibujan en cada pedido con Matplotlib.
+- **La selección de `cells`** del `POST`.
+
+### Concurrencia: qué pasa con varios pedidos a la vez
+
+- **Un proceso, varios hilos.** El contenedor corre un solo proceso `uvicorn` (`CMD` del [Dockerfile](Dockerfile), sin `--workers`). Todos los endpoints de [api.py](service/api.py) son `def`, no `async def`, así que FastAPI corre cada uno en un hilo de su threadpool (el límite por defecto de AnyIO, 40 hilos; el código no lo cambia). Mientras un `POST` calcula, el bucle de eventos sigue atendiendo otros pedidos.
+- **Dos `POST` sí corren en paralelo.** No hay ningún lock alrededor de `predict`: cada uno usa su hilo y los dos comparten el mismo modelo en memoria y la misma CPU. PyTorch usa `TORCH_THREADS` hilos (4 por defecto, `torch.set_num_threads` en [main.py:72](service/main.py#L72)), un valor global del proceso. Por eso cada `POST` tarda más cuando hay otro en curso; en la [sección 7.5](#75-requisitos-y-latencias-medidas) hay mediciones hechas con otros clientes usando la API.
+- **Dentro de un pedido nada corre en paralelo.** Inferencia, guardado y respuesta van uno detrás de otro. Las U-Nets se evalúan una por una, en lotes de 16 frames (`BATCH_SIZE` en [core/unets.py](service/core/unets.py)).
+- **Pool de conexiones:** `min_size=1`, `max_size=DATABASE_POOL_SIZE` (4 por defecto). Cada `save`, `get`, `delete` o `ping` toma una conexión y la devuelve al terminar. Si las 4 están ocupadas, el pedido espera una libre durante el tiempo por defecto de `psycopg_pool` (30 s; solo `ping` lo baja a 5 s). Si no llega, `PoolTimeout` es un `psycopg.Error`, así que la API responde `503`.
+- **Los PNG se pueden dibujar a la vez:** [core/render.py](service/core/render.py) usa objetos `Figure` de Matplotlib, sin el estado global de `pyplot`.
+
+### Restos antiguos
+
+Las tablas de la API anterior (`public.predictions` y `public.prediction_requests`) y el índice `forecast_maps_valid_time_idx`, que ninguna consulta usaba, siguen en la base. Se eliminan a mano con [sql/drop_legacy.sql](sql/drop_legacy.sql) cuando ya nadie los use. El servicio **no** lo ejecuta.
 
 ---
 
-## 6. Pesos, ejecución y recursos
+## 7. Pesos, ejecución y recursos
 
-### 6.1 Los pesos (bundle en `artifacts/`)
+### 7.1 Los pesos (bundle en `artifacts/`)
 
 | Ruta | Contenido | Tamaño |
 |---|---|---|
@@ -1743,7 +2212,7 @@ MODAL_MODULE=modal_app.app_check scripts/modal_analysis.sh --script scripts/api_
 .venv/bin/python scripts/api_bundle/write_manifest.py app_modelo/artifacts      # después de bajar el bundle
 ```
 
-### 6.2 Variables de entorno
+### 7.2 Variables de entorno
 
 | Variable | Default | Uso |
 |---|---|---|
@@ -1751,11 +2220,11 @@ MODAL_MODULE=modal_app.app_check scripts/modal_analysis.sh --script scripts/api_
 | `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_POOL_SIZE` | 5432, postgres, 4 | Puerto, nombre de la base y tamaño del pool de conexiones. |
 | `BUNDLE_DIR` (o `API_BUNDLE_DIR`) | `app_modelo/artifacts` | Carpeta del bundle. |
 | `TORCH_THREADS` | 4 | Hilos de CPU de PyTorch. |
-| `CORS_ORIGINS` | vacío (en `docker-compose.yaml`: `http://localhost:3000` si no está definida) | Orígenes de navegador permitidos, separados por comas; `*` permite cualquiera; vacío desactiva CORS. Con compose se lee de la shell o de `docker/.env`, no del `.env` de la raíz (sección 4). |
+| `CORS_ORIGINS` | vacío (en `docker-compose.yaml`: `http://localhost:3000` si no está definida) | Orígenes de navegador permitidos, separados por comas; `*` permite cualquiera; vacío desactiva CORS. Con compose se lee de la shell o de `docker/.env`, no del `.env` de la raíz (sección 5). |
 
-### 6.3 Correr con Docker
+### 7.3 Correr con Docker
 
-Desde la raíz del repositorio. Las variables de la base vienen de `.env` (salvo `CORS_ORIGINS`, ver sección 4) y la API queda en el puerto 8000:
+Desde la raíz del repositorio. Las variables de la base vienen de `.env` (salvo `CORS_ORIGINS`, ver sección 5) y la API queda en el puerto 8000:
 
 ```bash
 docker compose -f docker/docker-compose.yaml up --build -d model-api
@@ -1766,7 +2235,7 @@ docker compose -f docker/docker-compose.yaml stop model-api     # detener (down 
 - **Orden de capas:** `artifacts/` se copia antes que `service/`, así que un cambio de código no vuelve a copiar la capa de pesos.
 - **Healthcheck:** llama a `/health` cada 5 s durante el arranque (período de arranque de 120 s) y después cada 30 s.
 
-### 6.4 Correr sin Docker
+### 7.4 Correr sin Docker
 
 ```bash
 cd app_modelo
@@ -1792,7 +2261,7 @@ curl -s "localhost:8000/v1/forecasts/<id>/alerts?max_elevation_m=4000"
 curl -s -X DELETE "localhost:8000/v1/forecasts/<id>"
 ```
 
-### 6.5 Requisitos y latencias medidas
+### 7.5 Requisitos y latencias medidas
 
 **En Docker** (Docker Desktop 29.1.2 en macOS Apple Silicon, linux/aarch64, 12 CPU, VM de 7.653 GiB, `TORCH_THREADS=4`, base en el session pooler de Supabase):
 
@@ -1838,7 +2307,7 @@ curl -s -X DELETE "localhost:8000/v1/forecasts/<id>"
 
 ---
 
-## 7. Pruebas
+## 8. Pruebas
 
 **Pruebas rápidas** ([tests/test_api.py](tests/test_api.py)). Usan un modelo falso y un repositorio en memoria, así que no necesitan pesos ni base de datos. Cubren validación, errores, links, caché y `304`, CORS, `DELETE`, recomendaciones, el catálogo de actividades, los límites de `lat`/`lon` y de `max_elevation_m` contra `artifacts/static.npz`, que los ejemplos de respuesta de OpenAPI coincidan con las respuestas reales y el modo rápido: que sin `mode` todo siga igual, que `fast` llegue al modelo, se guarde y vuelva, que `turbo` dé `422`, que `fast` sean las 4 primeras U-Nets de cada familia con 0.6 / 0.4, y que con la receta v10b real solo cambie la parte de U-Nets y nunca las 00 UTC. También la probabilidad de helada: la fórmula (0.5 en el umbral, Φ(1) un σ más frío, simetría), que `artifacts/frost_sigma.json` cargue como un solo σ y que se rechacen otros formatos, los conteos y el píxel más frío de cada hora (también cuando muchas `p` valen exactamente 1), las celdas y el sitio (el mismo píxel que `point`), los límites de `threshold_c`, el `422` con una sola coordenada, el PNG con su `304` sin dibujar, los parámetros en OpenAPI y que el ejemplo de `FrostResponse` en Swagger sea la respuesta grabada. Última corrida: **58 pasaron en 4.82 s** ([log](tests/logs/test_api.log)).
 
@@ -1905,7 +2374,7 @@ La corrida guarda en `analysis/<tag>/responses/` las respuestas de sus `GET` (JS
 
 ---
 
-## 8. El agente usa esta API (y lo que falta)
+## 9. El agente usa esta API (y lo que falta)
 
 El agente (`agent-api`, carpeta [app/](../app/)) ya no llama al endpoint antiguo `POST /v1/predictions`. Sus herramientas ([app/tools/forecast_tools.py](../app/tools/forecast_tools.py) y [app/tools/catalog_tools.py](../app/tools/catalog_tools.py), con el cliente HTTP de [app/tools/model_api.py](../app/tools/model_api.py)) leen un pronóstico ya creado por su `forecast_id` (el que está en pantalla en el frontend) con `GET /v1/forecasts/{id}`, `point`, `frost`, `alerts` y `recommendations`, y el catálogo con `GET /v1/model` y `GET /v1/activities`. El agente no hace `POST`: no corre el modelo.
 
@@ -1913,12 +2382,12 @@ Lo que falta es lo mismo que para cualquier cliente: **una fuente de GFS operati
 
 ---
 
-## 9. Estructura del código
+## 10. Estructura del código
 
 ```
 app_modelo/
 ├── Dockerfile, .dockerignore, requirements.txt
-├── artifacts/                 bundle v10b y frost_sigma.json (sección 6.1; unets/, linear/ y static.npz fuera de git)
+├── artifacts/                 bundle v10b y frost_sigma.json (sección 7.1; unets/, linear/ y static.npz fuera de git)
 ├── examples/                  cliente simulado, request de ejemplo, capture_responses.py, capture_fast_mode.py,
 │                              capture_frost.py y respuestas reales
 ├── sql/                       schema.sql (tablas actuales) y drop_legacy.sql (manual)

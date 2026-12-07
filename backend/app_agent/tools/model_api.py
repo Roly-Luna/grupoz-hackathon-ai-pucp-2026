@@ -29,7 +29,7 @@ MAX_ELEVATION_M = 5781.8  # highest pixel of the grid
 CONTEXT_PREFIX = "[Contexto de la pantalla]"
 
 LIMA = timezone(timedelta(hours=-5), "America/Lima")
-GET_TIMEOUT = httpx.Timeout(30.0, connect=5.0)
+GET_TIMEOUT = httpx.Timeout(90.0, connect=5.0)
 
 NO_FORECAST_HINT = (
     "No hay un pronóstico activo. Pide al usuario que elija una fecha y presione «Predecir» "
