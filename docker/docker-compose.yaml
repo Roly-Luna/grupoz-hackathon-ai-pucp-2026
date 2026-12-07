@@ -4,7 +4,7 @@ name: wrf-downscaling
 services:
   model-api:
     build:
-      context: ../app_modelo
+      context: ../backend/app_model
     # DATABASE_HOST, DATABASE_USER and DATABASE_PASSWORD (Supabase) come from .env.
     env_file: ../.env
     environment:
@@ -19,8 +19,8 @@ services:
 
   agent-api:
     build:
-      context: ..
-      dockerfile: docker/Dockerfile
+      context: ../backend/app_agent
+      dockerfile: Dockerfile
     # Same database settings plus AGENT_MODEL and the LLM provider key (GOOGLE_API_KEY) from .env.
     env_file: ../.env
     environment:

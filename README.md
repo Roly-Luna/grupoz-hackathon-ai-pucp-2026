@@ -14,13 +14,13 @@ Hay dos APIs que comparten la red `backend` y guardan todo en Supabase:
 
 | Servicio | Puerto | Carpeta | Qué hace |
 |---|---|---|---|
-| `model-api` | 8000 | [app_modelo](app_modelo/README.md) | Sirve el modelo final (blend de 6 U-Net + ridge) y devuelve predicciones en formato submission. |
-| `agent-api` | 8001 | [app](app/README.md) | Agente conversacional (deepagents + LLM) que usa `model-api` como tool. |
+| `model-api` | 8000 | [backend/app_model](backend/app_model/README.md) | API de downscaling v10b; acepta GFS y devuelve pronósticos, mapas y productos. |
+| `agent-api` | 8001 | [backend/app_agent](backend/app_agent/README.md) | Agente conversacional (deepagents + LLM) que consume `model-api`. |
 
 ```mermaid
 flowchart LR
     User -->|POST /v1/chat| Agent[agent-api :8001]
-    Agent -->|tool: POST /v1/predictions| Model[model-api :8000]
+    Agent -->|tool: POST /v1/forecasts| Model[model-api :8000]
     Agent -->|memory + conversations| DB[(Supabase Postgres)]
     Model -->|predictions| DB
     Agent -->|prompt| LLM[LLM provider]
@@ -39,9 +39,9 @@ Las credenciales se leen sólo del `.env`, que no se versiona: `DATABASE_HOST`, 
 Con Docker Desktop abierto, desde la raíz del repo:
 
 ```bash
-docker compose -f docker/docker-compose.yaml up --build -d   # construye y levanta ambos servicios
+docker compose -f docker/docker-compose.yaml up --build -d model-api agent-api
 docker compose -f docker/docker-compose.yaml ps              # estado (healthy cuando están listos)
-docker compose -f docker/docker-compose.yaml logs -f         # logs de ambos servicios en vivo (Ctrl+C para salir)
+docker compose -f docker/docker-compose.yaml logs -f model-api agent-api
 ```
 
 `agent-api` espera a que `model-api` esté healthy, lo que toma unos segundos mientras se carga el modelo.

@@ -1,4 +1,4 @@
-# app_modelo: API del modelo de downscaling v10b
+# app_model: API del modelo de downscaling v10b
 
 Este servicio recibe el pronóstico GFS crudo de la Cordillera Blanca y, en unos segundos, devuelve mapas de 3 km tipo WRF hechos con nuestro mejor modelo de Kaggle. Los guarda y los entrega como JSON, imágenes PNG, series por punto, alertas, probabilidad de helada y recomendaciones por actividad. Si se necesita la respuesta antes, el `POST` acepta `"mode": "fast"`, que corre 8 de las 28 U-Nets ([modo rápido](#modo-rápido-mode-fast)).
 

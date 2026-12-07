@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Agent API image. Build context: this folder (app/), see docker/docker-compose.yaml.
+# Agent API image. Build context: this folder (backend/app_agent/), see docker/docker-compose.yaml.
 # The code is copied to /srv/app so that the package imports (app.main, app.agent, app.tools) keep working.
  
 FROM python:3.14-slim AS builder

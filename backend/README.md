@@ -11,7 +11,7 @@ Cada servicio tiene sus dependencias y Dockerfile. La configuracion compartida d
 
 - Docker Engine y Docker Compose.
 - Archivo `.env` en la raiz con las variables de Supabase y del proveedor LLM.
-- Artefactos locales del modelo en `backend/app_model/artifacts/`: checkpoints, `manifest.json`, `ridge_full.npz` y `data/static.npz` / `data/test.npz`.
+- Bundle de inferencia completo en `backend/app_model/artifacts/`, conforme a las rutas de `manifest.json` (pesos U-Net, coeficientes `.npz` y `static.npz`). Estos archivos grandes no se versionan en Git; sin ellos `model-api` no puede arrancar.
 
 Los archivos NPZ de la competencia no se versionan en Git. Si faltan, el servicio de modelo no podra iniciar.
 
