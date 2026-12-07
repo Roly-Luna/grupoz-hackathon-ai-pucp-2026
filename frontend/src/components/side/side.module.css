@@ -1,0 +1,187 @@
+/* Left column: forecast controls + point card (the point card scrolls inside itself if it must). */
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  height: 100%;
+}
+
+.card {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.title {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  flex: none;
+}
+
+.select,
+.recSelect {
+  appearance: none;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%237f8ca3' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E")
+    no-repeat right 8px center;
+  color: var(--text-1);
+  cursor: pointer;
+}
+
+.select {
+  flex: 1;
+  height: 30px;
+  padding: 0 26px 0 10px;
+  font-size: var(--fs-md);
+  text-overflow: ellipsis;
+}
+
+.select:hover,
+.recSelect:hover {
+  border-color: var(--border-strong);
+}
+
+.info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  min-height: 20px;
+}
+
+.sep {
+  color: var(--text-3);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.badge[data-tone='frost'] {
+  color: var(--frost);
+  background: var(--frost-soft);
+  box-shadow: inset 0 0 0 1px rgba(159, 216, 255, 0.35);
+}
+
+.badge[data-tone='ok'] {
+  color: var(--ok);
+  background: rgba(95, 211, 154, 0.12);
+}
+
+.charts {
+  flex: 1 1 0;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.stale {
+  opacity: 0.55;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  flex: 1;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  text-align: center;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+}
+
+/* ---------- Recommendation line ---------- */
+.rec {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  min-width: 0;
+  flex: none;
+}
+
+.recSelect {
+  flex: none;
+  height: 26px;
+  padding: 0 22px 0 8px;
+  font-size: var(--fs-xs);
+  background-position: right 6px center;
+}
+
+.recText {
+  min-width: 0;
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: help;
+}
+
+.recText[data-tone='ok'] {
+  color: var(--ok);
+}
+
+.recText[data-tone='warn'] {
+  color: var(--warning);
+}
+
+.recText[data-tone='bad'] {
+  color: var(--critical);
+}
+
+.recText[data-tone='frost'] {
+  color: var(--frost);
+}
+
+.recMuted {
+  color: var(--text-3);
+}
+
+.recRetry {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  font-size: inherit;
+  cursor: pointer;
+}

@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     agent_model: str = "google_genai:gemini-3.5-flash-lite"
     model_api_url: str = "http://localhost:8000"
     model_api_timeout_seconds: float = 120
+    # Seconds between ": ping" comments of /v1/chat/stream while the agent is quiet (keeps proxies from timing out).
+    stream_ping_seconds: float = 15
 
     # Supabase Postgres through the IPv4 session pooler.
     database_host: str

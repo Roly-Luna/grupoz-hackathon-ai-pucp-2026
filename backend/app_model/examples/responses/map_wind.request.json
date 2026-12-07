@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "url": "http://localhost:8000/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1/maps/wind.png?valid_time=2024-07-10T12%3A00%3A00Z",
+  "path": "/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1/maps/wind.png",
+  "query": {
+    "valid_time": "2024-07-10T12:00:00Z"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "method": "POST",
+  "url": "http://localhost:8000/v1/forecasts",
+  "path": "/v1/forecasts",
+  "query": {},
+  "body_file": "request_example.json"
+}

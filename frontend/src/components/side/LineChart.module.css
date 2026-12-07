@@ -1,0 +1,187 @@
+.figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.title {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.unit {
+  color: var(--text-3);
+  font-weight: var(--fw-regular);
+  text-transform: none;
+}
+
+.readout {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.readoutTime {
+  color: var(--text-3);
+  font-weight: var(--fw-regular);
+}
+
+.legend {
+  display: inline-flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plot {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  border-radius: var(--radius-sm);
+}
+
+.svg {
+  display: block;
+  overflow: visible;
+  max-width: none;
+}
+
+.grid {
+  stroke: rgba(255, 255, 255, 0.07);
+  stroke-width: 1;
+}
+
+.axisLabel,
+.axisLabelStrong,
+.axisDay,
+.refLabel,
+.endLabel {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.axisLabel {
+  fill: var(--text-3);
+}
+
+.axisLabelStrong {
+  fill: var(--text-1);
+  font-weight: var(--fw-semibold);
+}
+
+.axisDay {
+  fill: var(--text-3);
+  font-size: 10px;
+}
+
+.refLabel {
+  fill: var(--text-2);
+  font-size: 10.5px;
+}
+
+.endLabel {
+  fill: var(--text-2);
+}
+
+.dot {
+  stroke: var(--surface-1);
+  stroke-width: 2;
+  transition: r var(--dur-fast) var(--ease-out);
+}
+
+.crosshair {
+  stroke: var(--text-3);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.activeBand {
+  fill: var(--accent-soft);
+}
+
+.arrow {
+  stroke: var(--text-2);
+  stroke-width: 1.5;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hit {
+  fill: transparent;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.tooltip {
+  position: absolute;
+  z-index: var(--z-overlay);
+  pointer-events: none;
+  background: var(--surface-overlay);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--fs-xs);
+  color: var(--text-1);
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tooltipTime {
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltipUtc {
+  color: var(--text-3);
+  font-weight: var(--fw-regular);
+}
+
+.tooltipRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.tooltipName {
+  color: var(--text-2);
+  flex: 1;
+}
+
+.tooltipValue {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fw-semibold);
+}

@@ -1,0 +1,55 @@
+.legend {
+  margin: 0;
+  width: 210px;
+  padding: 7px 10px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-overlay);
+  backdrop-filter: blur(6px);
+}
+
+.title {
+  margin-bottom: 5px;
+  font-size: 11px;
+  font-weight: var(--fw-medium);
+  color: var(--text-2);
+  letter-spacing: 0.02em;
+}
+
+.barWrap {
+  position: relative;
+  height: 6px;
+}
+
+.bar {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.zero {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--frost);
+  border-radius: 1px;
+}
+
+.ticks {
+  position: relative;
+  height: 14px;
+  margin-top: 3px;
+}
+
+.tick {
+  position: absolute;
+  top: 0;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--text-3);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

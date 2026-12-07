@@ -1,0 +1,12 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "51"
+  },
+  "body": {
+    "status": "ok",
+    "model_loaded": true,
+    "database": "ok"
+  }
+}

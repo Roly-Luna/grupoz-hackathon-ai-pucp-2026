@@ -1,0 +1,25 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "http://localhost:8000/v1/forecasts/aa16a098-37d6-417c-a99c-48bae0695c52/frost?lat=-9.86",
+    "path": "/v1/forecasts/aa16a098-37d6-417c-a99c-48bae0695c52/frost",
+    "query": {
+      "lat": -9.86
+    }
+  },
+  "response": {
+    "status": 422,
+    "headers": {
+      "content-type": "application/json",
+      "content-length": "114"
+    },
+    "body": {
+      "detail": {
+        "message": "lat and lon must be sent together",
+        "errors": [
+          "query.lon: Field required when lat is sent"
+        ]
+      }
+    }
+  }
+}

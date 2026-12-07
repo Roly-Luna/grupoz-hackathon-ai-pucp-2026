@@ -1,0 +1,538 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "8948",
+    "cache-control": "public, max-age=31536000, immutable",
+    "etag": "\"5b228d815ae8b80b37cd92b1f749b125\""
+  },
+  "body": {
+    "forecast_id": "aa4e0013-1562-4eae-b378-adfc48eacd04",
+    "created_at": "2026-12-05T23:24:21.635585Z",
+    "model": {
+      "name": "jadnet-v10b",
+      "version": "2026.12.05"
+    },
+    "client_reference": "example-2024-07-10",
+    "mode": "fast",
+    "input": {
+      "start_time": "2024-07-09T12:00:00Z",
+      "end_time": "2024-07-11T12:00:00Z",
+      "hours": 49
+    },
+    "latency_ms": 1974.6,
+    "units": {
+      "rh": "%",
+      "t": "K",
+      "u": "m/s",
+      "v": "m/s"
+    },
+    "warnings": [],
+    "forecasts": [
+      {
+        "valid_time": "2024-07-10T00:00:00Z",
+        "summary": {
+          "rh": {
+            "min": 25.237,
+            "mean": 68.245,
+            "max": 100.0
+          },
+          "t": {
+            "min": 277.053,
+            "mean": 282.539,
+            "max": 291.142
+          },
+          "u": {
+            "min": -3.349,
+            "mean": -0.003,
+            "max": 2.024
+          },
+          "v": {
+            "min": -2.741,
+            "mean": 0.092,
+            "max": 4.391
+          }
+        },
+        "cells": [
+          {
+            "row": 10,
+            "col": 5,
+            "lat": -9.99448,
+            "lon": -77.89632,
+            "elevation_m": 731.1,
+            "rh": 72.895,
+            "t": 290.397,
+            "u": 1.321,
+            "v": 0.482
+          },
+          {
+            "row": 35,
+            "col": 17,
+            "lat": -9.32016,
+            "lon": -77.5683,
+            "elevation_m": 3080.9,
+            "rh": 64.576,
+            "t": 279.097,
+            "u": 1.473,
+            "v": 0.61
+          }
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T03:00:00Z",
+        "summary": {
+          "rh": {
+            "min": 24.499,
+            "mean": 73.793,
+            "max": 99.97
+          },
+          "t": {
+            "min": 267.576,
+            "mean": 280.746,
+            "max": 294.076
+          },
+          "u": {
+            "min": -8.181,
+            "mean": -0.569,
+            "max": 11.357
+          },
+          "v": {
+            "min": -11.367,
+            "mean": -0.348,
+            "max": 7.648
+          }
+        },
+        "cells": [
+          {
+            "row": 10,
+            "col": 5,
+            "lat": -9.99448,
+            "lon": -77.89632,
+            "elevation_m": 731.1,
+            "rh": 95.016,
+            "t": 287.428,
+            "u": 0.686,
+            "v": 0.476
+          },
+          {
+            "row": 35,
+            "col": 17,
+            "lat": -9.32016,
+            "lon": -77.5683,
+            "elevation_m": 3080.9,
+            "rh": 66.126,
+            "t": 284.111,
+            "u": -0.348,
+            "v": -0.131
+          }
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T06:00:00Z",
+        "summary": {
+          "rh": {
+            "min": 22.278,
+            "mean": 72.214,
+            "max": 99.5
+          },
+          "t": {
+            "min": 266.445,
+            "mean": 279.948,
+            "max": 293.965
+          },
+          "u": {
+            "min": -7.658,
+            "mean": -0.21,
+            "max": 10.193
+          },
+          "v": {
+            "min": -13.88,
+            "mean": -0.292,
+            "max": 7.825
+          }
+        },
+        "cells": [
+          {
+            "row": 10,
+            "col": 5,
+            "lat": -9.99448,
+            "lon": -77.89632,
+            "elevation_m": 731.1,
+            "rh": 96.372,
+            "t": 286.372,
+            "u": -0.265,
+            "v": 1.913
+          },
+          {
+            "row": 35,
+            "col": 17,
+            "lat": -9.32016,
+            "lon": -77.5683,
+            "elevation_m": 3080.9,
+            "rh": 52.376,
+            "t": 283.145,
+            "u": -1.623,
+            "v": 1.152
+          }
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T09:00:00Z",
+        "summary": {
+          "rh": {
+            "min": 20.569,
+            "mean": 70.0,
+            "max": 99.999
+          },
+          "t": {
+            "min": 265.474,
+            "mean": 279.1,
+            "max": 294.456
+          },
+          "u": {
+            "min": -8.453,
+            "mean": -0.285,
+            "max": 9.991
+          },
+          "v": {
+            "min": -15.816,
+            "mean": -0.248,
+            "max": 7.977
+          }
+        },
+        "cells": [
+          {
+            "row": 10,
+            "col": 5,
+            "lat": -9.99448,
+            "lon": -77.89632,
+            "elevation_m": 731.1,
+            "rh": 97.831,
+            "t": 285.301,
+            "u": -0.283,
+            "v": 3.336
+          },
+          {
+            "row": 35,
+            "col": 17,
+            "lat": -9.32016,
+            "lon": -77.5683,
+            "elevation_m": 3080.9,
+            "rh": 41.19,
+            "t": 282.342,
+            "u": -2.078,
+            "v": 1.489
+          }
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T12:00:00Z",
+        "summary": {
+          "rh": {
+            "min": 20.538,
+            "mean": 69.154,
+            "max": 99.952
+          },
+          "t": {
+            "min": 265.584,
+            "mean": 279.346,
+            "max": 295.223
+          },
+          "u": {
+            "min": -8.953,
+            "mean": -0.42,
+            "max": 8.371
+          },
+          "v": {
+            "min": -15.237,
+            "mean": -0.307,
+            "max": 8.32
+          }
+        },
+        "cells": [
+          {
+            "row": 10,
+            "col": 5,
+            "lat": -9.99448,
+            "lon": -77.89632,
+            "elevation_m": 731.1,
+            "rh": 96.96,
+            "t": 284.905,
+            "u": -0.544,
+            "v": 3.663
+          },
+          {
+            "row": 35,
+            "col": 17,
+            "lat": -9.32016,
+            "lon": -77.5683,
+            "elevation_m": 3080.9,
+            "rh": 43.271,
+            "t": 282.753,
+            "u": -2.155,
+            "v": 1.405
+          }
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T15:00:00Z",
+        "summary": {
+          "rh": {
+            "min": 20.064,
+            "mean": 57.061,
+            "max": 96.028
+          },
+          "t": {
+            "min": 269.967,
+            "mean": 283.722,
+            "max": 298.303
+          },
+          "u": {
+            "min": -6.094,
+            "mean": 0.433,
+            "max": 8.798
+          },
+          "v": {
+            "min": -14.734,
+            "mean": -0.168,
+            "max": 9.203
+          }
+        },
+        "cells": [
+          {
+            "row": 10,
+            "col": 5,
+            "lat": -9.99448,
+            "lon": -77.89632,
+            "elevation_m": 731.1,
+            "rh": 78.732,
+            "t": 288.868,
+            "u": 1.235,
+            "v": 3.552
+          },
+          {
+            "row": 35,
+            "col": 17,
+            "lat": -9.32016,
+            "lon": -77.5683,
+            "elevation_m": 3080.9,
+            "rh": 40.832,
+            "t": 288.736,
+            "u": -0.016,
+            "v": 1.452
+          }
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T18:00:00Z",
+        "summary": {
+          "rh": {
+            "min": 19.952,
+            "mean": 46.256,
+            "max": 88.608
+          },
+          "t": {
+            "min": 270.585,
+            "mean": 286.017,
+            "max": 298.156
+          },
+          "u": {
+            "min": -4.878,
+            "mean": 1.453,
+            "max": 8.73
+          },
+          "v": {
+            "min": -13.137,
+            "mean": -0.43,
+            "max": 9.787
+          }
+        },
+        "cells": [
+          {
+            "row": 10,
+            "col": 5,
+            "lat": -9.99448,
+            "lon": -77.89632,
+            "elevation_m": 731.1,
+            "rh": 71.14,
+            "t": 290.906,
+            "u": 2.711,
+            "v": 2.024
+          },
+          {
+            "row": 35,
+            "col": 17,
+            "lat": -9.32016,
+            "lon": -77.5683,
+            "elevation_m": 3080.9,
+            "rh": 34.385,
+            "t": 292.003,
+            "u": 3.144,
+            "v": -1.976
+          }
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T21:00:00Z",
+        "summary": {
+          "rh": {
+            "min": 20.601,
+            "mean": 52.622,
+            "max": 91.497
+          },
+          "t": {
+            "min": 271.005,
+            "mean": 285.193,
+            "max": 297.629
+          },
+          "u": {
+            "min": -7.811,
+            "mean": 1.127,
+            "max": 9.044
+          },
+          "v": {
+            "min": -13.622,
+            "mean": -0.828,
+            "max": 9.937
+          }
+        },
+        "cells": [
+          {
+            "row": 10,
+            "col": 5,
+            "lat": -9.99448,
+            "lon": -77.89632,
+            "elevation_m": 731.1,
+            "rh": 76.385,
+            "t": 290.691,
+            "u": 2.617,
+            "v": 1.471
+          },
+          {
+            "row": 35,
+            "col": 17,
+            "lat": -9.32016,
+            "lon": -77.5683,
+            "elevation_m": 3080.9,
+            "rh": 34.135,
+            "t": 290.716,
+            "u": 3.382,
+            "v": -4.653
+          }
+        ]
+      },
+      {
+        "valid_time": "2024-07-11T00:00:00Z",
+        "summary": {
+          "rh": {
+            "min": 22.069,
+            "mean": 67.784,
+            "max": 99.316
+          },
+          "t": {
+            "min": 276.204,
+            "mean": 282.544,
+            "max": 291.036
+          },
+          "u": {
+            "min": -3.094,
+            "mean": 0.306,
+            "max": 2.706
+          },
+          "v": {
+            "min": -1.792,
+            "mean": 0.399,
+            "max": 3.064
+          }
+        },
+        "cells": [
+          {
+            "row": 10,
+            "col": 5,
+            "lat": -9.99448,
+            "lon": -77.89632,
+            "elevation_m": 731.1,
+            "rh": 66.833,
+            "t": 290.216,
+            "u": -0.908,
+            "v": -0.16
+          },
+          {
+            "row": 35,
+            "col": 17,
+            "lat": -9.32016,
+            "lon": -77.5683,
+            "elevation_m": 3080.9,
+            "rh": 70.12,
+            "t": 279.827,
+            "u": 1.277,
+            "v": 0.305
+          }
+        ]
+      }
+    ],
+    "links": {
+      "self": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04",
+      "maps": [
+        {
+          "valid_time": "2024-07-10T00:00:00Z",
+          "rh": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/rh.png?valid_time=2024-07-10T00%3A00%3A00Z",
+          "t": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/t.png?valid_time=2024-07-10T00%3A00%3A00Z",
+          "wind": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/wind.png?valid_time=2024-07-10T00%3A00%3A00Z"
+        },
+        {
+          "valid_time": "2024-07-10T03:00:00Z",
+          "rh": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/rh.png?valid_time=2024-07-10T03%3A00%3A00Z",
+          "t": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/t.png?valid_time=2024-07-10T03%3A00%3A00Z",
+          "wind": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/wind.png?valid_time=2024-07-10T03%3A00%3A00Z"
+        },
+        {
+          "valid_time": "2024-07-10T06:00:00Z",
+          "rh": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/rh.png?valid_time=2024-07-10T06%3A00%3A00Z",
+          "t": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/t.png?valid_time=2024-07-10T06%3A00%3A00Z",
+          "wind": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/wind.png?valid_time=2024-07-10T06%3A00%3A00Z"
+        },
+        {
+          "valid_time": "2024-07-10T09:00:00Z",
+          "rh": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/rh.png?valid_time=2024-07-10T09%3A00%3A00Z",
+          "t": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/t.png?valid_time=2024-07-10T09%3A00%3A00Z",
+          "wind": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/wind.png?valid_time=2024-07-10T09%3A00%3A00Z"
+        },
+        {
+          "valid_time": "2024-07-10T12:00:00Z",
+          "rh": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/rh.png?valid_time=2024-07-10T12%3A00%3A00Z",
+          "t": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/t.png?valid_time=2024-07-10T12%3A00%3A00Z",
+          "wind": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/wind.png?valid_time=2024-07-10T12%3A00%3A00Z"
+        },
+        {
+          "valid_time": "2024-07-10T15:00:00Z",
+          "rh": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/rh.png?valid_time=2024-07-10T15%3A00%3A00Z",
+          "t": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/t.png?valid_time=2024-07-10T15%3A00%3A00Z",
+          "wind": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/wind.png?valid_time=2024-07-10T15%3A00%3A00Z"
+        },
+        {
+          "valid_time": "2024-07-10T18:00:00Z",
+          "rh": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/rh.png?valid_time=2024-07-10T18%3A00%3A00Z",
+          "t": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/t.png?valid_time=2024-07-10T18%3A00%3A00Z",
+          "wind": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/wind.png?valid_time=2024-07-10T18%3A00%3A00Z"
+        },
+        {
+          "valid_time": "2024-07-10T21:00:00Z",
+          "rh": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/rh.png?valid_time=2024-07-10T21%3A00%3A00Z",
+          "t": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/t.png?valid_time=2024-07-10T21%3A00%3A00Z",
+          "wind": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/wind.png?valid_time=2024-07-10T21%3A00%3A00Z"
+        },
+        {
+          "valid_time": "2024-07-11T00:00:00Z",
+          "rh": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/rh.png?valid_time=2024-07-11T00%3A00%3A00Z",
+          "t": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/t.png?valid_time=2024-07-11T00%3A00%3A00Z",
+          "wind": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/maps/wind.png?valid_time=2024-07-11T00%3A00%3A00Z"
+        }
+      ],
+      "point": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/point?lat={lat}&lon={lon}",
+      "alerts": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/alerts",
+      "recommendations": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04/recommendations?activity={activity}&lat={lat}&lon={lon}",
+      "activities": "http://localhost:8000/v1/activities"
+    }
+  }
+}

@@ -1,0 +1,302 @@
+/*
+ * Andes 3 km design tokens ("noche andina").
+ * Owner: scaffold. Other agents may only APPEND new sections at the end of this file.
+ * The colormap stops below mirror src/styles/colormaps.ts; change both together.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- Surfaces ---- */
+  --bg-0: #0b1220;
+  --bg-1: #111a2e;
+  --bg-gradient: radial-gradient(1200px 600px at 50% -10%, #16223b 0%, transparent 70%),
+    linear-gradient(180deg, var(--bg-0) 0%, var(--bg-1) 100%);
+  --surface-1: #141e33; /* cards */
+  --surface-2: #19253d; /* raised: inputs, hovered rows */
+  --surface-3: #1f2c47; /* active tab, pressed */
+  --surface-overlay: rgba(11, 18, 32, 0.78);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+
+  /* ---- Text (AA on --bg-0 and --surface-1) ---- */
+  --text-1: #e8eef8; /* primary */
+  --text-2: #a9b6cc; /* secondary */
+  --text-3: #7f8ca3; /* tertiary, captions (AA for >= 15px on --bg-0) */
+  --text-inverse: #0b1220;
+
+  /* ---- Accents ---- */
+  --accent: #5ad1e6; /* glacier cyan: primary actions, focus */
+  --accent-hover: #7fdcec;
+  --accent-soft: rgba(90, 209, 230, 0.14);
+  --frost: #9fd8ff; /* ice blue: frost-related highlights */
+  --frost-soft: rgba(159, 216, 255, 0.14);
+  /* Alert states only. */
+  --warning: #f5b041;
+  --warning-soft: rgba(245, 176, 65, 0.14);
+  --critical: #ff6b6b;
+  --critical-soft: rgba(255, 107, 107, 0.14);
+  --ok: #5fd39a;
+
+  /* ---- Typography ---- */
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --fs-base: 15px;
+  --fs-xs: 0.8rem; /* 12px */
+  --fs-sm: 0.8667rem; /* 13px */
+  --fs-md: 1rem; /* 15px */
+  --fs-lg: 1.2rem; /* 18px */
+  --fs-xl: 1.6rem; /* 24px */
+  --fs-2xl: 2.1333rem; /* 32px */
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --lh-tight: 1.2;
+  --lh-base: 1.55;
+
+  /* ---- Spacing (4px scale) ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ---- Layout ---- */
+  --content-max: 1440px;
+  --topbar-h: 64px;
+  --col-controls: 340px;
+  --col-results: 420px;
+
+  /* ---- Radius ---- */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px; /* cards */
+  --radius-pill: 999px;
+
+  /* ---- Elevation ---- */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.25);
+  --shadow-2: 0 8px 32px rgba(0, 0, 0, 0.45);
+  --glow-accent: 0 0 0 1px rgba(90, 209, 230, 0.35), 0 0 24px rgba(90, 209, 230, 0.18);
+
+  /* ---- Focus ---- */
+  --focus-ring: 0 0 0 2px var(--bg-0), 0 0 0 4px var(--accent);
+
+  /* ---- Motion ---- */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-base: 220ms;
+  --dur-slow: 480ms;
+
+  /* ---- Z layers ---- */
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-overlay: 100;
+  --z-toast: 1000;
+
+  /* ---- Colormaps (mirror of src/styles/colormaps.ts) ---- */
+  /* Temperature, degC: diverging, near-white at 0 degC so frost (< 0) pops out in blue. */
+  --cmap-t-domain-min: -20;
+  --cmap-t-domain-max: 34;
+  --cmap-t-m20: #313695;
+  --cmap-t-m12: #4575b4;
+  --cmap-t-m6: #74add1;
+  --cmap-t-m2: #abd9e9;
+  --cmap-t-0: #f4f6f8;
+  --cmap-t-p4: #fee090;
+  --cmap-t-p10: #fdae61;
+  --cmap-t-p18: #f46d43;
+  --cmap-t-p26: #d73027;
+  --cmap-t-p34: #a50026;
+  /* Stop positions are (value - min) / (max - min). */
+  --cmap-t-gradient: linear-gradient(
+    90deg,
+    #313695 0%,
+    #4575b4 14.815%,
+    #74add1 25.926%,
+    #abd9e9 33.333%,
+    #f4f6f8 37.037%,
+    #fee090 44.444%,
+    #fdae61 55.556%,
+    #f46d43 70.37%,
+    #d73027 85.185%,
+    #a50026 100%
+  );
+
+  /* Relative humidity, %: sequential teal (dark = dry, bright = humid). */
+  --cmap-rh-domain-min: 0;
+  --cmap-rh-domain-max: 100;
+  --cmap-rh-0: #10262e;
+  --cmap-rh-20: #154850;
+  --cmap-rh-40: #1a6d70;
+  --cmap-rh-60: #23938c;
+  --cmap-rh-80: #4cbfa8;
+  --cmap-rh-100: #b8f1df;
+  --cmap-rh-gradient: linear-gradient(
+    90deg,
+    #10262e 0%,
+    #154850 20%,
+    #1a6d70 40%,
+    #23938c 60%,
+    #4cbfa8 80%,
+    #b8f1df 100%
+  );
+
+  /* Wind speed, m/s: sequential purple to magenta. */
+  --cmap-wind-domain-min: 0;
+  --cmap-wind-domain-max: 20;
+  --cmap-wind-0: #1b1736;
+  --cmap-wind-3: #36296a;
+  --cmap-wind-6: #5d3a98;
+  --cmap-wind-10: #9445ad;
+  --cmap-wind-14: #c957b4;
+  --cmap-wind-20: #f6a6dc;
+  --cmap-wind-gradient: linear-gradient(
+    90deg,
+    #1b1736 0%,
+    #36296a 15%,
+    #5d3a98 30%,
+    #9445ad 50%,
+    #c957b4 70%,
+    #f6a6dc 100%
+  );
+}
+
+/* ---- Base ---- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: var(--fs-base);
+  -webkit-text-size-adjust: 100%;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-md);
+  line-height: var(--lh-base);
+  color: var(--text-1);
+  background: var(--bg-0);
+  background-image: var(--bg-gradient);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  line-height: var(--lh-tight);
+  font-weight: var(--fw-semibold);
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--accent);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+img,
+svg,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-sm);
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- Appended sections (other agents add below this line) ---- */
+
+/* ---- Layout + typography (redesign: app-like 100vh grid, compact text) ---- */
+:root {
+  --fs-base: 14px;
+  --fs-xs: 11px; /* labels, captions */
+  --fs-sm: 12px; /* secondary text */
+  --fs-md: 13px; /* body */
+  --fs-lg: 15px; /* card headings */
+  --fs-xl: 24px; /* KPI numbers */
+  --fs-2xl: 28px;
+  --lh-base: 1.45;
+
+  --content-max: 1680px;
+  --topbar-h: 52px;
+  --col-controls: clamp(300px, 21vw, 340px);
+  --col-results: clamp(340px, 24vw, 380px);
+}
+
+body {
+  font-size: var(--fs-md);
+  background-attachment: fixed;
+}
+
+/* Small uppercase label (11px), for field names and KPI captions. */
+.label-caps {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}

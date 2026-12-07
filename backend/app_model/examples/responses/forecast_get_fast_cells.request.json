@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "url": "http://localhost:8000/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04?cells=35%3A17%2C10%3A5",
+  "path": "/v1/forecasts/aa4e0013-1562-4eae-b378-adfc48eacd04",
+  "query": {
+    "cells": "35:17,10:5"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "method": "GET",
+  "url": "http://localhost:8000/v1/forecasts/aa16a098-37d6-417c-a99c-48bae0695c52/frost?threshold_c=2.0&cells=35%3A17%2C10%3A5&lat=-9.86&lon=-77.514",
+  "path": "/v1/forecasts/aa16a098-37d6-417c-a99c-48bae0695c52/frost",
+  "query": {
+    "threshold_c": 2.0,
+    "cells": "35:17,10:5",
+    "lat": -9.86,
+    "lon": -77.514
+  }
+}

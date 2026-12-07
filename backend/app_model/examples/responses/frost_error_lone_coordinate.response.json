@@ -1,0 +1,15 @@
+{
+  "status": 422,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "114"
+  },
+  "body": {
+    "detail": {
+      "message": "lat and lon must be sent together",
+      "errors": [
+        "query.lon: Field required when lat is sent"
+      ]
+    }
+  }
+}

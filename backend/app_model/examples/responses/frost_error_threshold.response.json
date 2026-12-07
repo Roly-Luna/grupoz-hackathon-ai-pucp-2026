@@ -1,0 +1,15 @@
+{
+  "status": 422,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "112"
+  },
+  "body": {
+    "detail": {
+      "message": "Invalid request",
+      "errors": [
+        "query.threshold_c: Input should be less than or equal to 5"
+      ]
+    }
+  }
+}

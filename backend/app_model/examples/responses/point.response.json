@@ -1,0 +1,127 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "1689",
+    "cache-control": "public, max-age=31536000, immutable",
+    "etag": "\"99be3def02db02a953d17546bb0f5c1d\""
+  },
+  "body": {
+    "forecast_id": "8e664f93-f11f-4fe2-8534-8370d25142d1",
+    "model": {
+      "name": "jadnet-v10b",
+      "version": "2026.12.05"
+    },
+    "location": {
+      "requested_lat": -9.53,
+      "requested_lon": -77.53,
+      "row": 27,
+      "col": 18,
+      "lat": -9.53594,
+      "lon": -77.54096,
+      "elevation_m": 3187.2,
+      "distance_km": 1.371
+    },
+    "series": [
+      {
+        "valid_time": "2024-07-10T00:00:00Z",
+        "t_k": 279.4,
+        "t_c": 6.25,
+        "rh": 73.2,
+        "dew_point_c": 1.8,
+        "wind_speed_ms": 1.9,
+        "wind_direction_deg": 239.5,
+        "u": 1.63,
+        "v": 0.96
+      },
+      {
+        "valid_time": "2024-07-10T03:00:00Z",
+        "t_k": 283.61,
+        "t_c": 10.46,
+        "rh": 51.0,
+        "dew_point_c": 0.75,
+        "wind_speed_ms": 10.42,
+        "wind_direction_deg": 264.1,
+        "u": 10.36,
+        "v": 1.08
+      },
+      {
+        "valid_time": "2024-07-10T06:00:00Z",
+        "t_k": 282.94,
+        "t_c": 9.79,
+        "rh": 50.4,
+        "dew_point_c": -0.03,
+        "wind_speed_ms": 8.97,
+        "wind_direction_deg": 261.9,
+        "u": 8.88,
+        "v": 1.26
+      },
+      {
+        "valid_time": "2024-07-10T09:00:00Z",
+        "t_k": 282.07,
+        "t_c": 8.92,
+        "rh": 42.9,
+        "dew_point_c": -3.02,
+        "wind_speed_ms": 7.66,
+        "wind_direction_deg": 258.9,
+        "u": 7.52,
+        "v": 1.48
+      },
+      {
+        "valid_time": "2024-07-10T12:00:00Z",
+        "t_k": 281.77,
+        "t_c": 8.62,
+        "rh": 47.0,
+        "dew_point_c": -2.07,
+        "wind_speed_ms": 5.47,
+        "wind_direction_deg": 254.5,
+        "u": 5.27,
+        "v": 1.46
+      },
+      {
+        "valid_time": "2024-07-10T15:00:00Z",
+        "t_k": 287.19,
+        "t_c": 14.04,
+        "rh": 40.0,
+        "dew_point_c": 0.64,
+        "wind_speed_ms": 6.74,
+        "wind_direction_deg": 260.4,
+        "u": 6.65,
+        "v": 1.13
+      },
+      {
+        "valid_time": "2024-07-10T18:00:00Z",
+        "t_k": 290.47,
+        "t_c": 17.32,
+        "rh": 33.6,
+        "dew_point_c": 1.14,
+        "wind_speed_ms": 6.63,
+        "wind_direction_deg": 285.4,
+        "u": 6.39,
+        "v": -1.76
+      },
+      {
+        "valid_time": "2024-07-10T21:00:00Z",
+        "t_k": 289.04,
+        "t_c": 15.89,
+        "rh": 37.0,
+        "dew_point_c": 1.19,
+        "wind_speed_ms": 7.52,
+        "wind_direction_deg": 300.6,
+        "u": 6.48,
+        "v": -3.83
+      },
+      {
+        "valid_time": "2024-07-11T00:00:00Z",
+        "t_k": 279.74,
+        "t_c": 6.59,
+        "rh": 68.7,
+        "dew_point_c": 1.25,
+        "wind_speed_ms": 0.54,
+        "wind_direction_deg": 287.3,
+        "u": 0.52,
+        "v": -0.16
+      }
+    ]
+  }
+}

@@ -1,4 +1,6 @@
-artifacts/
-__pycache__/
-*.py[cod]
-.venv/
+# Keep the agent image small: only the service code goes in.
+**/__pycache__
+**/*.pyc
+tests/
+.pytest_cache/
+.dockerignore

@@ -1,0 +1,469 @@
+/* Compact "Pronóstico" card and its popovers. */
+
+.card {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+}
+
+.cardTitle {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  letter-spacing: -0.005em;
+}
+
+/* ---------- Fields ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fieldLabel {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+}
+
+.fieldLabelHint {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: var(--fw-regular);
+  color: var(--text-3);
+  opacity: 0.85;
+}
+
+.fieldLabelHint::before {
+  content: '· ';
+}
+
+.field :global(.chevron) {
+  margin-left: auto;
+  color: var(--text-3);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.field [aria-expanded='true'] :global(.chevron) {
+  transform: rotate(180deg);
+}
+
+.field svg:first-child {
+  color: var(--accent);
+}
+
+.triggerValue {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.triggerWarn {
+  color: var(--warning);
+}
+
+.triggerChanged {
+  color: var(--warning);
+  font-weight: var(--fw-medium);
+}
+
+.modeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* ---------- Predict ---------- */
+.predict {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.predictBtn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--text-inverse);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: background var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.predictBtn:hover:not(:disabled) {
+  background: var(--accent-hover);
+  box-shadow: var(--glow-accent);
+}
+
+.predictBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.predictBtn[aria-busy='true'] {
+  opacity: 1;
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px rgba(90, 209, 230, 0.4);
+}
+
+.statusLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 18px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  min-width: 0;
+}
+
+.statusLine strong {
+  color: var(--text-1);
+  font-weight: var(--fw-semibold);
+}
+
+.statusLine .accent {
+  color: var(--accent);
+}
+
+.ellipsis {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.warnBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  color: var(--warning);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  cursor: help;
+}
+
+.textError {
+  color: var(--critical);
+}
+
+.textWarn {
+  color: var(--warning);
+  font-size: var(--fs-xs);
+}
+
+.accent {
+  color: var(--accent);
+}
+
+/* ---------- Buttons inside popovers ---------- */
+.linkBtn {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  margin-left: auto;
+}
+
+.linkBtn:disabled {
+  color: var(--text-3);
+  cursor: default;
+}
+
+.popFooter .linkBtn {
+  margin-left: 0;
+}
+
+.doneBtn {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-3);
+  color: var(--text-1);
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+}
+
+.doneBtn:hover {
+  border-color: var(--accent);
+}
+
+.popFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.popHint {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+
+/* ---------- Calendar ---------- */
+.calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.calHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.calTitle {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+}
+
+.calNav {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.calNav:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.calGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.calWeekday {
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  padding: 2px 0;
+}
+
+.calDay {
+  appearance: none;
+  height: 30px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.calDay:hover:not(:disabled) {
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.calDay:disabled {
+  background: transparent;
+  color: var(--text-3);
+  opacity: 0.45;
+  cursor: default;
+}
+
+.calDaySelected,
+.calDaySelected:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--text-inverse);
+  font-weight: var(--fw-semibold);
+}
+
+/* ---------- Hours ---------- */
+.hoursPop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.quickRow {
+  display: flex;
+  gap: 6px;
+}
+
+.quick {
+  appearance: none;
+  flex: 1;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  border-radius: 6px;
+  padding: 4px 0;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.quick:hover:not(:disabled) {
+  color: var(--text-1);
+  border-color: var(--border-strong);
+}
+
+.quick:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.quickOn {
+  color: var(--accent);
+  border-color: rgba(90, 209, 230, 0.5);
+  background: var(--accent-soft);
+}
+
+.hourGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.hourChip {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  text-align: left;
+}
+
+.hourChip:hover {
+  border-color: var(--border-strong);
+}
+
+.hourChipOn {
+  background: var(--accent-soft);
+  border-color: rgba(90, 209, 230, 0.5);
+  color: var(--text-1);
+}
+
+.hourLocal {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.hourLocal svg {
+  width: 11px;
+  height: 11px;
+  color: var(--frost);
+}
+
+.hourMeta {
+  font-size: 10.5px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Adjust ---------- */
+.adjustPop {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.slider {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sliderHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.sliderValue {
+  font-weight: var(--fw-semibold);
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.sliderValueChanged {
+  color: var(--warning);
+}
+
+.sliderScale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.range {
+  --fill: 50%;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent) 0 var(--fill), var(--surface-3) var(--fill) 100%);
+  cursor: pointer;
+  margin: 6px 0;
+}
+
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text-1);
+  border: 2px solid var(--accent);
+}
+
+.range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text-1);
+  border: 2px solid var(--accent);
+}

@@ -1,0 +1,27 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "http://localhost:8000/v1/forecasts/aa16a098-37d6-417c-a99c-48bae0695c52/frost?lat=-12.05&lon=-77.04",
+    "path": "/v1/forecasts/aa16a098-37d6-417c-a99c-48bae0695c52/frost",
+    "query": {
+      "lat": -12.05,
+      "lon": -77.04
+    }
+  },
+  "response": {
+    "status": 422,
+    "headers": {
+      "content-type": "application/json",
+      "content-length": "172"
+    },
+    "body": {
+      "detail": {
+        "message": "Invalid request",
+        "errors": [
+          "query.lat: Input should be greater than or equal to -10.2776",
+          "query.lon: Input should be less than or equal to -77.09"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "http://localhost:8000/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1/point?lat=-9.53&lon=-77.53",
+    "path": "/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1/point",
+    "query": {
+      "lat": -9.53,
+      "lon": -77.53
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "content-length": "1689",
+      "cache-control": "public, max-age=31536000, immutable",
+      "etag": "\"99be3def02db02a953d17546bb0f5c1d\""
+    },
+    "body": {
+      "forecast_id": "8e664f93-f11f-4fe2-8534-8370d25142d1",
+      "model": {
+        "name": "jadnet-v10b",
+        "version": "2026.12.05"
+      },
+      "location": {
+        "requested_lat": -9.53,
+        "requested_lon": -77.53,
+        "row": 27,
+        "col": 18,
+        "lat": -9.53594,
+        "lon": -77.54096,
+        "elevation_m": 3187.2,
+        "distance_km": 1.371
+      },
+      "series": [
+        {
+          "valid_time": "2024-07-10T00:00:00Z",
+          "t_k": 279.4,
+          "t_c": 6.25,
+          "rh": 73.2,
+          "dew_point_c": 1.8,
+          "wind_speed_ms": 1.9,
+          "wind_direction_deg": 239.5,
+          "u": 1.63,
+          "v": 0.96
+        },
+        {
+          "valid_time": "2024-07-10T03:00:00Z",
+          "t_k": 283.61,
+          "t_c": 10.46,
+          "rh": 51.0,
+          "dew_point_c": 0.75,
+          "wind_speed_ms": 10.42,
+          "wind_direction_deg": 264.1,
+          "u": 10.36,
+          "v": 1.08
+        },
+        "… 9 en total"
+      ]
+    }
+  }
+}

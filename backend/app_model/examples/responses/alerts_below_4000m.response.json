@@ -1,0 +1,262 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "3307",
+    "cache-control": "public, max-age=31536000, immutable",
+    "etag": "\"f21ff46388f284fb323651d66cd17b1f\""
+  },
+  "body": {
+    "forecast_id": "8e664f93-f11f-4fe2-8534-8370d25142d1",
+    "model": {
+      "name": "jadnet-v10b",
+      "version": "2026.12.05"
+    },
+    "thresholds": {
+      "frost_c": 0.0,
+      "wind_ms": 12.0,
+      "dry_rh": 20.0,
+      "max_elevation_m": 4000.0
+    },
+    "pixels_considered": 1447,
+    "rules": "Each hazard counts the considered pixels beyond its threshold: frost T < frost_c, strong wind speed > wind_ms, very dry air RH < dry_rh. area_pct is that count over the considered pixels (all 2450, or those at or below max_elevation_m). The level of an hour comes from its largest area_pct: none = no pixel, low = under 10 %, moderate = 10 % to under 30 %, high = 30 % or more. overall_level is the highest level of all hours.",
+    "overall_level": "low",
+    "times": [
+      {
+        "valid_time": "2024-07-10T00:00:00Z",
+        "level": "none",
+        "frost": {
+          "pixels": 0,
+          "area_pct": 0.0,
+          "worst": null
+        },
+        "strong_wind": {
+          "pixels": 0,
+          "area_pct": 0.0,
+          "worst": null
+        },
+        "dry_air": {
+          "pixels": 0,
+          "area_pct": 0.0,
+          "worst": null
+        }
+      },
+      {
+        "valid_time": "2024-07-10T03:00:00Z",
+        "level": "none",
+        "frost": {
+          "pixels": 0,
+          "area_pct": 0.0,
+          "worst": null
+        },
+        "strong_wind": {
+          "pixels": 0,
+          "area_pct": 0.0,
+          "worst": null
+        },
+        "dry_air": {
+          "pixels": 0,
+          "area_pct": 0.0,
+          "worst": null
+        }
+      },
+      {
+        "valid_time": "2024-07-10T06:00:00Z",
+        "level": "low",
+        "frost": {
+          "pixels": 0,
+          "area_pct": 0.0,
+          "worst": null
+        },
+        "strong_wind": {
+          "pixels": 10,
+          "area_pct": 0.69,
+          "worst": {
+            "row": 15,
+            "col": 8,
+            "lat": -9.85961,
+            "lon": -77.81432,
+            "elevation_m": 2600.4,
+            "value": 14.01,
+            "unit": "m/s"
+          }
+        },
+        "dry_air": {
+          "pixels": 0,
+          "area_pct": 0.0,
+          "worst": null
+        }
+      },
+      {
+        "valid_time": "2024-07-10T09:00:00Z",
+        "level": "low",
+        "frost": {
+          "pixels": 1,
+          "area_pct": 0.07,
+          "worst": {
+            "row": 23,
+            "col": 9,
+            "lat": -9.64383,
+            "lon": -77.78698,
+            "elevation_m": 3961.1,
+            "value": -0.49,
+            "unit": "°C"
+          }
+        },
+        "strong_wind": {
+          "pixels": 17,
+          "area_pct": 1.17,
+          "worst": {
+            "row": 15,
+            "col": 8,
+            "lat": -9.85961,
+            "lon": -77.81432,
+            "elevation_m": 2600.4,
+            "value": 16.01,
+            "unit": "m/s"
+          }
+        },
+        "dry_air": {
+          "pixels": 0,
+          "area_pct": 0.0,
+          "worst": null
+        }
+      },
+      {
+        "valid_time": "2024-07-10T12:00:00Z",
+        "level": "low",
+        "frost": {
+          "pixels": 1,
+          "area_pct": 0.07,
+          "worst": {
+            "row": 23,
+            "col": 9,
+            "lat": -9.64383,
+            "lon": -77.78698,
+            "elevation_m": 3961.1,
+            "value": -0.12,
+            "unit": "°C"
+          }
+        },
+        "strong_wind": {
+          "pixels": 17,
+          "area_pct": 1.17,
+          "worst": {
+            "row": 15,
+            "col": 9,
+            "lat": -9.85961,
+            "lon": -77.78698,
+            "elevation_m": 2639.8,
+            "value": 15.72,
+            "unit": "m/s"
+          }
+        },
+        "dry_air": {
+          "pixels": 0,
+          "area_pct": 0.0,
+          "worst": null
+        }
+      },
+      {
+        "valid_time": "2024-07-10T15:00:00Z",
+        "level": "low",
+        "frost": {
+          "pixels": 0,
+          "area_pct": 0.0,
+          "worst": null
+        },
+        "strong_wind": {
+          "pixels": 12,
+          "area_pct": 0.83,
+          "worst": {
+            "row": 15,
+            "col": 9,
+            "lat": -9.85961,
+            "lon": -77.78698,
+            "elevation_m": 2639.8,
+            "value": 15.03,
+            "unit": "m/s"
+          }
+        },
+        "dry_air": {
+          "pixels": 0,
+          "area_pct": 0.0,
+          "worst": null
+        }
+      },
+      {
+        "valid_time": "2024-07-10T18:00:00Z",
+        "level": "low",
+        "frost": {
+          "pixels": 0,
+          "area_pct": 0.0,
+          "worst": null
+        },
+        "strong_wind": {
+          "pixels": 5,
+          "area_pct": 0.35,
+          "worst": {
+            "row": 15,
+            "col": 9,
+            "lat": -9.85961,
+            "lon": -77.78698,
+            "elevation_m": 2639.8,
+            "value": 13.88,
+            "unit": "m/s"
+          }
+        },
+        "dry_air": {
+          "pixels": 0,
+          "area_pct": 0.0,
+          "worst": null
+        }
+      },
+      {
+        "valid_time": "2024-07-10T21:00:00Z",
+        "level": "low",
+        "frost": {
+          "pixels": 0,
+          "area_pct": 0.0,
+          "worst": null
+        },
+        "strong_wind": {
+          "pixels": 4,
+          "area_pct": 0.28,
+          "worst": {
+            "row": 15,
+            "col": 8,
+            "lat": -9.85961,
+            "lon": -77.81432,
+            "elevation_m": 2600.4,
+            "value": 13.62,
+            "unit": "m/s"
+          }
+        },
+        "dry_air": {
+          "pixels": 0,
+          "area_pct": 0.0,
+          "worst": null
+        }
+      },
+      {
+        "valid_time": "2024-07-11T00:00:00Z",
+        "level": "none",
+        "frost": {
+          "pixels": 0,
+          "area_pct": 0.0,
+          "worst": null
+        },
+        "strong_wind": {
+          "pixels": 0,
+          "area_pct": 0.0,
+          "worst": null
+        },
+        "dry_air": {
+          "pixels": 0,
+          "area_pct": 0.0,
+          "worst": null
+        }
+      }
+    ]
+  }
+}

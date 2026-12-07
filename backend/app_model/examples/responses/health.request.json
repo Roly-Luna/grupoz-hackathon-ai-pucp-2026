@@ -1,0 +1,6 @@
+{
+  "method": "GET",
+  "url": "http://localhost:8000/health",
+  "path": "/health",
+  "query": {}
+}

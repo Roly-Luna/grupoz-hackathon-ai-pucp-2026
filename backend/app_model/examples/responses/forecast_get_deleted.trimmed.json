@@ -1,0 +1,21 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "http://localhost:8000/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1",
+    "path": "/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1",
+    "query": {}
+  },
+  "response": {
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "content-length": "92"
+    },
+    "body": {
+      "detail": {
+        "message": "Forecast 8e664f93-f11f-4fe2-8534-8370d25142d1 not found",
+        "errors": []
+      }
+    }
+  }
+}
