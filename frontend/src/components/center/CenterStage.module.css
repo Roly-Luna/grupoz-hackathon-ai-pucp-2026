@@ -1,4 +1,5 @@
 .stage {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -208,5 +209,15 @@
 @media (max-width: 700px) {
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Narrow center (e.g. 1280 px screens): tighter segments so the header stays on one row. */
+@container (max-width: 620px) {
+  .header {
+    gap: 6px;
+  }
+  .header [role='radiogroup'] [role='radio'] {
+    padding: 3px 7px;
   }
 }

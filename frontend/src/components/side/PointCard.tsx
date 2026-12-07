@@ -1,6 +1,7 @@
 /**
  * "Punto": place select (named places + the point clicked on the terrain), one info line (elevation, Tmín, frost)
- * and three stacked charts (T with the 0 °C line, RH, wind) from GET /point, plus the recommendation line.
+ * and three stacked charts (T with the 0 °C line, RH, wind) from GET /point. Activity recommendations live in the
+ * chat panel (the agent explains them).
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -13,7 +14,6 @@ import { useStore } from '../../state/store.ts';
 import ui from '../ui/ui.module.css';
 import LineChart from './LineChart.tsx';
 import { SERIES_COLORS, defaultPlace, placeAt, pointQueryKey, shortPlaceName } from './point.ts';
-import RecommendationLine from './RecommendationLine.tsx';
 import s from './side.module.css';
 
 const MAP_POINT = '__map__';
@@ -65,13 +65,17 @@ export default function PointCard() {
   const times = series.map((r) => r.valid_time);
   const active = Math.min(Math.max(0, state.selectedHourIndex), Math.max(0, times.length - 1));
 
-  const elevation = data?.location.elevation_m
+  // While another point loads, `data` still holds the previous point (the charts dim): the info line must not show
+  // its elevation, Tmín or frost badge under the new name.
+  const fresh = query.status === 'loading' ? undefined : data;
+  const freshSeries = fresh?.series ?? [];
+  const elevation = fresh?.location.elevation_m
     ?? place?.elevationM
     ?? (grid ? latLonToPixel(grid, target.lat, target.lon)?.elevationM : undefined);
-  const tMin = series.length ? Math.min(...series.map((r) => r.t_c)) : null;
-  const frostIdx = series.flatMap((r, i) => (r.t_c < 0 ? [i] : []));
+  const tMin = freshSeries.length ? Math.min(...freshSeries.map((r) => r.t_c)) : null;
+  const frostIdx = freshSeries.flatMap((r, i) => (r.t_c < 0 ? [i] : []));
   const frostLabel = (i: number) => new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hour12: false })
-    .format(new Date(series[i].valid_time));
+    .format(new Date(freshSeries[i].valid_time));
 
   const selectHour = (index: number) => dispatch({ type: 'selectHour', index });
 
@@ -108,7 +112,7 @@ export default function PointCard() {
             <span className="tabular">Tmín {num(tMin)} °C</span>
           </>
         ) : null}
-        {data ? (
+        {fresh ? (
           frostIdx.length > 0 ? (
             <span
               className={s.badge}
@@ -133,7 +137,7 @@ export default function PointCard() {
           query.status === 'error' ? (
             <p className={s.empty}>
               No se pudo cargar la serie.{' '}
-              <button type="button" className={s.recRetry} onClick={query.retry}>Reintentar</button>
+              <button type="button" className={s.retry} onClick={query.retry}>Reintentar</button>
             </p>
           ) : (
             <p className={s.empty}>
@@ -187,8 +191,6 @@ export default function PointCard() {
           </>
         )}
       </div>
-
-      <RecommendationLine forecastId={forecastId} point={inside ? target : null} />
     </section>
   );
 }

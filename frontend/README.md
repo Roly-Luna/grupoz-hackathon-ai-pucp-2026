@@ -39,9 +39,30 @@ docker run --rm -v "$PWD/frontend":/app -w /app node:22-alpine npm run build   #
    cuando `/v1/model` lo ofrece.
 4. **Predecir.** Llama a `POST /v1/forecasts`. El historial guarda los últimos 8 pronósticos en localStorage, y
    desde ahí puedes abrir cada uno (`GET`) o borrarlo (`DELETE`).
-5. **Resultados.** Terreno 3D con las vistas GFS 27 km, IA 3 km y comparación, la hora seleccionada y flechas de
-   viento. Las pestañas muestran los mapas PNG, la serie de un punto, alertas, recomendaciones por actividad,
-   probabilidad de helada (solo si la API la expone) y la ficha del modelo.
+5. **Resultados.** Terreno 3D con las vistas GFS 27 km, IA 3 km y comparación, la hora seleccionada, flechas de
+   viento e indicadores clave. A la izquierda, el punto elegido con sus gráficos de temperatura, humedad y viento.
+
+6. **Asistente (columna derecha).** Chat con el agente de `app/` a través de `/agent/` (nginx sin buffer para SSE).
+   - Las respuestas llegan token a token desde `POST /agent/v1/chat/stream` (fetch + ReadableStream), con chips de
+     las herramientas en vivo ("Consultando riesgo de helada…"), botón para detener y la latencia al final.
+   - Cada pregunta lleva el objeto `context` (forecast_id, día, hora, lugar, lat/lon, actividad y un resumen); en
+     pantalla solo se ve el texto del usuario y la etiqueta "con contexto del pronóstico".
+   - "Obtener recomendación": eliges una actividad (nombres de `/api/v1/activities`) y el agente calcula las mejores
+     horas para el lugar y el día en pantalla.
+   - "Conversaciones": lista los hilos de este navegador (`GET /agent/v1/threads?client_id=`), permite reabrirlos,
+     borrarlos y crear uno nuevo; al recargar se reabre el último. El `client_id` es aleatorio y vive en localStorage.
+
+## Prueba E2E
+
+`e2e/smoke.spec.ts` recorre la app en vivo a 1440×900: predice el 10 jul 2024, revisa el terreno, el punto y el
+"¿Y si…?", y en el chat comprueba el streaming (el texto crece y aparecen los chips), "Obtener recomendación",
+el historial (nueva, listar, reabrir, borrar, recargar) y que no haya scroll de página. Borra los pronósticos y los
+hilos que crea.
+
+```bash
+docker run --rm --network host -e SHOTS=/shots -v "$PWD/frontend/e2e":/e2e -v /tmp/shots:/shots -w /e2e \
+  mcr.microsoft.com/playwright:v1.65.2-noble sh -c "npm ci --no-audit --no-fund && npx playwright test"
+```
 
 ## Estructura
 
