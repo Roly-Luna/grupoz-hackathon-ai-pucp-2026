@@ -1,0 +1,132 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "http://localhost:8000/v1/forecasts/aa16a098-37d6-417c-a99c-48bae0695c52/frost?threshold_c=2.0&cells=35%3A17%2C10%3A5&lat=-9.86&lon=-77.514",
+    "path": "/v1/forecasts/aa16a098-37d6-417c-a99c-48bae0695c52/frost",
+    "query": {
+      "threshold_c": 2.0,
+      "cells": "35:17,10:5",
+      "lat": -9.86,
+      "lon": -77.514
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "content-length": "4559",
+      "cache-control": "public, max-age=31536000, immutable",
+      "etag": "\"dd35d1b9a5547c61df45d48853addb2e\""
+    },
+    "body": {
+      "forecast_id": "aa16a098-37d6-417c-a99c-48bae0695c52",
+      "model": {
+        "name": "jadnet-v10b",
+        "version": "2026.12.05"
+      },
+      "threshold_c": 2.0,
+      "decision_p": 0.5,
+      "method": "p = Phi((threshold_c - T_c) / sigma_k): T_c is the v10b temperature of the pixel in °C, Phi the standard normal CDF and sigma_k = 0.8 K, one value for every hour and pixel, fitted on the near validation cut and checked on the far cut at 0 °C and 2 °C; other thresholds reuse the same sigma. A pixel counts as frost when p >= 0.5, i.e. when T_c <= threshold_c.",
+      "calibration": {
+        "sigma_k": 0.8,
+        "calibrated_thresholds_c": [
+          0.0,
+          2.0
+        ],
+        "fitted_on": "near",
+        "checked_on": "far"
+      },
+      "location": {
+        "requested_lat": -9.86,
+        "requested_lon": -77.514,
+        "row": 15,
+        "col": 19,
+        "lat": -9.85961,
+        "lon": -77.51363,
+        "elevation_m": 4371.5,
+        "distance_km": 0.059
+      },
+      "times": [
+        {
+          "valid_time": "2024-07-10T00:00:00Z",
+          "pixels": 0,
+          "area_pct": 0.0,
+          "expected_area_pct": 0.01,
+          "max_p": 0.009,
+          "max_pixel": {
+            "row": 36,
+            "col": 27,
+            "lat": -9.29319,
+            "lon": -77.29494,
+            "elevation_m": 4927.4,
+            "t_c": 3.9
+          },
+          "point": {
+            "t_c": 7.26,
+            "p": 0.0
+          },
+          "cells": [
+            {
+              "row": 10,
+              "col": 5,
+              "lat": -9.99448,
+              "lon": -77.89632,
+              "elevation_m": 731.1,
+              "t_c": 17.25,
+              "p": 0.0
+            },
+            {
+              "row": 35,
+              "col": 17,
+              "lat": -9.32016,
+              "lon": -77.5683,
+              "elevation_m": 3080.9,
+              "t_c": 5.95,
+              "p": 0.0
+            }
+          ]
+        },
+        {
+          "valid_time": "2024-07-10T03:00:00Z",
+          "pixels": 348,
+          "area_pct": 14.2,
+          "expected_area_pct": 14.53,
+          "max_p": 1.0,
+          "max_pixel": {
+            "row": 33,
+            "col": 26,
+            "lat": -9.37411,
+            "lon": -77.32228,
+            "elevation_m": 5480.9,
+            "t_c": -5.71
+          },
+          "point": {
+            "t_c": 1.21,
+            "p": 0.838
+          },
+          "cells": [
+            {
+              "row": 10,
+              "col": 5,
+              "lat": -9.99448,
+              "lon": -77.89632,
+              "elevation_m": 731.1,
+              "t_c": 14.29,
+              "p": 0.0
+            },
+            {
+              "row": 35,
+              "col": 17,
+              "lat": -9.32016,
+              "lon": -77.5683,
+              "elevation_m": 3080.9,
+              "t_c": 10.98,
+              "p": 0.0
+            }
+          ]
+        },
+        "… 9 en total"
+      ]
+    }
+  }
+}

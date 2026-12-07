@@ -1,0 +1,171 @@
+/* App shell: slim top bar + a 100vh 3-column grid (controls + point | 3D terrain | chat). */
+
+.app {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+  flex: none;
+  height: var(--topbar-h);
+  background: rgba(11, 18, 32, 0.85);
+  border-bottom: 1px solid var(--border);
+  z-index: var(--z-sticky);
+}
+
+.topbarInner {
+  max-width: var(--content-max);
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.logo {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+
+.brandName {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.brandName span {
+  color: var(--accent);
+}
+
+.tagline {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-left: 10px;
+  border-left: 1px solid var(--border);
+}
+
+.health {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-3);
+  flex: none;
+}
+
+.dotOk {
+  background: var(--ok);
+  box-shadow: 0 0 0 3px rgba(95, 211, 154, 0.18);
+}
+
+.dotWarn {
+  background: var(--warning);
+  box-shadow: 0 0 0 3px var(--warning-soft);
+}
+
+.dotBad {
+  background: var(--critical);
+  box-shadow: 0 0 0 3px var(--critical-soft);
+}
+
+/* ---------- Main grid ---------- */
+.main {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-4);
+  display: grid;
+  grid-template-columns: var(--col-controls) minmax(0, 1fr) var(--col-results);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: 'left center right';
+  gap: var(--space-4);
+}
+
+.left {
+  grid-area: left;
+  min-width: 0;
+  min-height: 0;
+}
+
+.center,
+.right {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.center {
+  grid-area: center;
+}
+
+.right {
+  grid-area: right;
+}
+
+.center > *,
+.right > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Below 1200 px the chat goes under the center and the page scrolls. */
+@media (max-width: 1199px) {
+  .app {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+  .main {
+    grid-template-columns: var(--col-controls) minmax(0, 1fr);
+    grid-template-rows: minmax(560px, calc(100vh - var(--topbar-h) - 2 * var(--space-4))) 560px;
+    grid-template-areas:
+      'left center'
+      'left right';
+  }
+}
+
+/* Below 900 px everything stacks. */
+@media (max-width: 899px) {
+  .main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 70vh 560px;
+    grid-template-areas:
+      'left'
+      'center'
+      'right';
+    padding: var(--space-3);
+  }
+  .tagline {
+    display: none;
+  }
+}

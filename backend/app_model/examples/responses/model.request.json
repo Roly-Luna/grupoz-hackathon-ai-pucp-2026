@@ -1,0 +1,6 @@
+{
+  "method": "GET",
+  "url": "http://localhost:8000/v1/model",
+  "path": "/v1/model",
+  "query": {}
+}

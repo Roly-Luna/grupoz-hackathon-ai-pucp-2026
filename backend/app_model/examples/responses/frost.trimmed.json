@@ -1,0 +1,69 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "http://localhost:8000/v1/forecasts/aa16a098-37d6-417c-a99c-48bae0695c52/frost",
+    "path": "/v1/forecasts/aa16a098-37d6-417c-a99c-48bae0695c52/frost",
+    "query": {}
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "content-length": "2414",
+      "cache-control": "public, max-age=31536000, immutable",
+      "etag": "\"6830a460dfd4304ce7d15248956da5a2\""
+    },
+    "body": {
+      "forecast_id": "aa16a098-37d6-417c-a99c-48bae0695c52",
+      "model": {
+        "name": "jadnet-v10b",
+        "version": "2026.12.05"
+      },
+      "threshold_c": 0.0,
+      "decision_p": 0.5,
+      "method": "p = Phi((threshold_c - T_c) / sigma_k): T_c is the v10b temperature of the pixel in °C, Phi the standard normal CDF and sigma_k = 0.8 K, one value for every hour and pixel, fitted on the near validation cut and checked on the far cut at 0 °C and 2 °C; other thresholds reuse the same sigma. A pixel counts as frost when p >= 0.5, i.e. when T_c <= threshold_c.",
+      "calibration": {
+        "sigma_k": 0.8,
+        "calibrated_thresholds_c": [
+          0.0,
+          2.0
+        ],
+        "fitted_on": "near",
+        "checked_on": "far"
+      },
+      "times": [
+        {
+          "valid_time": "2024-07-10T00:00:00Z",
+          "pixels": 0,
+          "area_pct": 0.0,
+          "expected_area_pct": 0.0,
+          "max_p": 0.0,
+          "max_pixel": {
+            "row": 36,
+            "col": 27,
+            "lat": -9.29319,
+            "lon": -77.29494,
+            "elevation_m": 4927.4,
+            "t_c": 3.9
+          }
+        },
+        {
+          "valid_time": "2024-07-10T03:00:00Z",
+          "pixels": 96,
+          "area_pct": 3.92,
+          "expected_area_pct": 4.43,
+          "max_p": 1.0,
+          "max_pixel": {
+            "row": 33,
+            "col": 26,
+            "lat": -9.37411,
+            "lon": -77.32228,
+            "elevation_m": 5480.9,
+            "t_c": -5.71
+          }
+        },
+        "… 9 en total"
+      ]
+    }
+  }
+}

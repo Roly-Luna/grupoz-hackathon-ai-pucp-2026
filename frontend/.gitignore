@@ -1,41 +1,8 @@
-# Dependencies
 node_modules/
-.pnp
-.pnp.*
-
-# Build outputs
 dist/
-dist-ssr/
-*.local
-
-# Vite & TypeScript caches
-.vite/
 *.tsbuildinfo
-
-# Testing & coverage
-coverage/
-
-# Logs
-logs/
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
-# Environment variables
-.env
-.env.*
-!.env.example
-
-# Editor & OS
-.DS_Store
-.vscode/*
-!.vscode/extensions.json
-.idea/
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+*.local
+# The repository root ignores lib/ (Python packaging); re-include it for the frontend sources.
+!src/lib/
+e2e/screenshots/
+e2e/test-results/

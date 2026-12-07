@@ -1,0 +1,113 @@
+{
+ "source": "app_modelo/README.md, table 'Lugares de ejemplo dentro del dominio' (approximate coordinates; row/col = nearest WRF pixel, row 0 = south; elevationM = mean terrain height of that 3 km pixel)",
+ "places": [
+  {
+   "name": "Huaraz, ciudad",
+   "lat": -9.527,
+   "lon": -77.528,
+   "row": 27,
+   "col": 18,
+   "elevationM": 3187.2,
+   "distanceKm": 1.733
+  },
+  {
+   "name": "Carhuaz",
+   "lat": -9.282,
+   "lon": -77.646,
+   "row": 36,
+   "col": 14,
+   "elevationM": 2870.9,
+   "distanceKm": 1.325
+  },
+  {
+   "name": "Yungay",
+   "lat": -9.139,
+   "lon": -77.744,
+   "row": 42,
+   "col": 11,
+   "elevationM": 2952.2,
+   "distanceKm": 1.537
+  },
+  {
+   "name": "Caraz",
+   "lat": -9.048,
+   "lon": -77.81,
+   "row": 45,
+   "col": 8,
+   "elevationM": 2292.8,
+   "distanceKm": 0.546
+  },
+  {
+   "name": "Recuay",
+   "lat": -9.722,
+   "lon": -77.456,
+   "row": 20,
+   "col": 21,
+   "elevationM": 3533.0,
+   "distanceKm": 0.445
+  },
+  {
+   "name": "Chavín de Huántar, sitio arqueológico",
+   "lat": -9.594,
+   "lon": -77.177,
+   "row": 25,
+   "col": 31,
+   "elevationM": 3702.7,
+   "distanceKm": 1.049
+  },
+  {
+   "name": "Huascarán Sur, cumbre",
+   "lat": -9.122,
+   "lon": -77.604,
+   "row": 42,
+   "col": 16,
+   "elevationM": 5649.4,
+   "distanceKm": 1.384
+  },
+  {
+   "name": "Glaciar Pastoruri",
+   "lat": -9.92,
+   "lon": -77.18,
+   "row": 13,
+   "col": 31,
+   "elevationM": 4882.8,
+   "distanceKm": 0.941
+  },
+  {
+   "name": "Cátac",
+   "lat": -9.804,
+   "lon": -77.43,
+   "row": 17,
+   "col": 22,
+   "elevationM": 3643.5,
+   "distanceKm": 0.257
+  },
+  {
+   "name": "Lagunas de Llanganuco",
+   "lat": -9.072,
+   "lon": -77.643,
+   "row": 44,
+   "col": 14,
+   "elevationM": 4208.3,
+   "distanceKm": 1.002
+  },
+  {
+   "name": "Laguna 69",
+   "lat": -9.011,
+   "lon": -77.611,
+   "row": 46,
+   "col": 15,
+   "elevationM": 4703.1,
+   "distanceKm": 1.906
+  },
+  {
+   "name": "Laguna Churup",
+   "lat": -9.478,
+   "lon": -77.423,
+   "row": 29,
+   "col": 22,
+   "elevationM": 4436.3,
+   "distanceKm": 1.045
+  }
+ ]
+}

@@ -1,0 +1,112 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "http://localhost:8000/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1/recommendations?activity=outdoor_works&lat=-9.53&lon=-77.53",
+    "path": "/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1/recommendations",
+    "query": {
+      "activity": "outdoor_works",
+      "lat": -9.53,
+      "lon": -77.53
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "content-length": "4164",
+      "cache-control": "public, max-age=31536000, immutable",
+      "etag": "\"1f81e0256537d7631b6028cce9bf4a88\""
+    },
+    "body": {
+      "forecast_id": "8e664f93-f11f-4fe2-8534-8370d25142d1",
+      "model": {
+        "name": "jadnet-v10b",
+        "version": "2026.12.05"
+      },
+      "activity": {
+        "id": "outdoor_works",
+        "name": "Obras y vaciado de concreto"
+      },
+      "method": "Rule-based heuristic on the model forecast at the nearest WRF pixel, not a trained model. Each rule scores 1 inside its ideal range, 0.5 inside its tolerated range and 0 outside (inclusive bounds). An hour scores 0 if any rule fails, otherwise the mean of its rule scores; status good = every rule ideal, fair = every rule at least tolerated, poor = some rule fails. best_windows merges consecutive good hours (3 h apart), or fair hours when none is good, best first (most hours, then highest score, then earliest). Wind chill follows the Environment Canada / NWS formula (T <= 10 °C and wind >= 4.8 km/h, otherwise it equals T). Local time is America/Lima (UTC-5, no daylight saving).",
+      "location": {
+        "requested_lat": -9.53,
+        "requested_lon": -77.53,
+        "row": 27,
+        "col": 18,
+        "lat": -9.53594,
+        "lon": -77.54096,
+        "elevation_m": 3187.2,
+        "distance_km": 1.371
+      },
+      "summary": "Ningún horario pronosticado es ideal para trabajar en obra o vaciar concreto; el más aceptable es el 10/07 de 01:00 a 19:00 hora de Lima.",
+      "act_before": null,
+      "act_before_local": null,
+      "best_windows": [
+        {
+          "start": "2024-07-10T06:00:00Z",
+          "end": "2024-07-11T00:00:00Z",
+          "start_local": "2024-07-10T01:00:00-05:00",
+          "end_local": "2024-07-10T19:00:00-05:00",
+          "slots": 7,
+          "quality": "fair",
+          "score": 0.786
+        },
+        {
+          "start": "2024-07-10T00:00:00Z",
+          "end": "2024-07-10T00:00:00Z",
+          "start_local": "2024-07-09T19:00:00-05:00",
+          "end_local": "2024-07-09T19:00:00-05:00",
+          "slots": 1,
+          "quality": "fair",
+          "score": 0.833
+        }
+      ],
+      "avoid": [
+        {
+          "valid_time": "2024-07-10T03:00:00Z",
+          "local_time": "2024-07-09T22:00:00-05:00",
+          "reasons": [
+            "viento 10.4 m/s ✗"
+          ]
+        }
+      ],
+      "times": [
+        {
+          "valid_time": "2024-07-10T00:00:00Z",
+          "local_time": "2024-07-09T19:00:00-05:00",
+          "score": 0.833,
+          "status": "fair",
+          "conditions": {
+            "t_c": 6.25,
+            "rh": 73.2,
+            "wind_speed_ms": 1.9,
+            "wind_chill_c": 4.92
+          },
+          "reasons": [
+            "temperatura 6.3 °C ~",
+            "viento 1.9 m/s ✓",
+            "… 3 en total"
+          ]
+        },
+        {
+          "valid_time": "2024-07-10T03:00:00Z",
+          "local_time": "2024-07-09T22:00:00-05:00",
+          "score": 0.0,
+          "status": "poor",
+          "conditions": {
+            "t_c": 10.46,
+            "rh": 51.0,
+            "wind_speed_ms": 10.42,
+            "wind_chill_c": 10.46
+          },
+          "reasons": [
+            "temperatura 10.5 °C ✓",
+            "viento 10.4 m/s ✗",
+            "… 3 en total"
+          ]
+        },
+        "… 9 en total"
+      ]
+    }
+  }
+}

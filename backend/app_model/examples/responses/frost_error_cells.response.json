@@ -1,0 +1,15 @@
+{
+  "status": 422,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "104"
+  },
+  "body": {
+    "detail": {
+      "message": "Invalid cells",
+      "errors": [
+        "'70:0' is outside the grid (rows 0-69, columns 0-34)"
+      ]
+    }
+  }
+}

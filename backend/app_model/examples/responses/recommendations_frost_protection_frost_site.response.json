@@ -1,0 +1,207 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "3975",
+    "cache-control": "public, max-age=31536000, immutable",
+    "etag": "\"64f9ab511fc1ee0e1c0f28d72767a18d\""
+  },
+  "body": {
+    "forecast_id": "8e664f93-f11f-4fe2-8534-8370d25142d1",
+    "model": {
+      "name": "jadnet-v10b",
+      "version": "2026.12.05"
+    },
+    "activity": {
+      "id": "frost_protection",
+      "name": "Protección de cultivos y ganado ante heladas"
+    },
+    "method": "Rule-based heuristic on the model forecast at the nearest WRF pixel, not a trained model. Each rule scores 1 inside its ideal range, 0.5 inside its tolerated range and 0 outside (inclusive bounds). An hour scores 0 if any rule fails, otherwise the mean of its rule scores; status good = every rule ideal, fair = every rule at least tolerated, poor = some rule fails. best_windows merges consecutive good hours (3 h apart), or fair hours when none is good, best first (most hours, then highest score, then earliest). Wind chill follows the Environment Canada / NWS formula (T <= 10 °C and wind >= 4.8 km/h, otherwise it equals T). Local time is America/Lima (UTC-5, no daylight saving).",
+    "location": {
+      "requested_lat": -9.86,
+      "requested_lon": -77.514,
+      "row": 15,
+      "col": 19,
+      "lat": -9.85961,
+      "lon": -77.51363,
+      "elevation_m": 4371.5,
+      "distance_km": 0.059
+    },
+    "summary": "Helada prevista desde el 10/07 a las 04:00 hora de Lima (mínima -0.7 °C, con riesgo desde el 09/07 a las 22:00): proteja cultivos y ganado antes de esa hora.",
+    "act_before": "2024-07-10T09:00:00Z",
+    "act_before_local": "2024-07-10T04:00:00-05:00",
+    "best_windows": [
+      {
+        "start": "2024-07-10T15:00:00Z",
+        "end": "2024-07-11T00:00:00Z",
+        "start_local": "2024-07-10T10:00:00-05:00",
+        "end_local": "2024-07-10T19:00:00-05:00",
+        "slots": 4,
+        "quality": "good",
+        "score": 1.0
+      },
+      {
+        "start": "2024-07-10T00:00:00Z",
+        "end": "2024-07-10T00:00:00Z",
+        "start_local": "2024-07-09T19:00:00-05:00",
+        "end_local": "2024-07-09T19:00:00-05:00",
+        "slots": 1,
+        "quality": "good",
+        "score": 1.0
+      }
+    ],
+    "avoid": [
+      {
+        "valid_time": "2024-07-10T09:00:00Z",
+        "local_time": "2024-07-10T04:00:00-05:00",
+        "reasons": [
+          "helada -0.7 °C ✗"
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T12:00:00Z",
+        "local_time": "2024-07-10T07:00:00-05:00",
+        "reasons": [
+          "helada -0.2 °C ✗"
+        ]
+      }
+    ],
+    "times": [
+      {
+        "valid_time": "2024-07-10T00:00:00Z",
+        "local_time": "2024-07-09T19:00:00-05:00",
+        "score": 1.0,
+        "status": "good",
+        "conditions": {
+          "t_c": 7.26,
+          "rh": 74.4,
+          "wind_speed_ms": 1.34,
+          "wind_chill_c": 6.7
+        },
+        "reasons": [
+          "sin riesgo de helada 7.3 °C ✓"
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T03:00:00Z",
+        "local_time": "2024-07-09T22:00:00-05:00",
+        "score": 0.5,
+        "status": "fair",
+        "conditions": {
+          "t_c": 1.21,
+          "rh": 84.6,
+          "wind_speed_ms": 2.05,
+          "wind_chill_c": -1.12
+        },
+        "reasons": [
+          "riesgo de helada 1.2 °C ~"
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T06:00:00Z",
+        "local_time": "2024-07-10T01:00:00-05:00",
+        "score": 0.5,
+        "status": "fair",
+        "conditions": {
+          "t_c": 0.11,
+          "rh": 89.9,
+          "wind_speed_ms": 2.29,
+          "wind_chill_c": -2.69
+        },
+        "reasons": [
+          "riesgo de helada 0.1 °C ~"
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T09:00:00Z",
+        "local_time": "2024-07-10T04:00:00-05:00",
+        "score": 0.0,
+        "status": "poor",
+        "conditions": {
+          "t_c": -0.66,
+          "rh": 86.8,
+          "wind_speed_ms": 2.69,
+          "wind_chill_c": -4.02
+        },
+        "reasons": [
+          "helada -0.7 °C ✗"
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T12:00:00Z",
+        "local_time": "2024-07-10T07:00:00-05:00",
+        "score": 0.0,
+        "status": "poor",
+        "conditions": {
+          "t_c": -0.24,
+          "rh": 87.7,
+          "wind_speed_ms": 2.16,
+          "wind_chill_c": -2.95
+        },
+        "reasons": [
+          "helada -0.2 °C ✗"
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T15:00:00Z",
+        "local_time": "2024-07-10T10:00:00-05:00",
+        "score": 1.0,
+        "status": "good",
+        "conditions": {
+          "t_c": 4.14,
+          "rh": 63.2,
+          "wind_speed_ms": 2.66,
+          "wind_chill_c": 1.72
+        },
+        "reasons": [
+          "sin riesgo de helada 4.1 °C ✓"
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T18:00:00Z",
+        "local_time": "2024-07-10T13:00:00-05:00",
+        "score": 1.0,
+        "status": "good",
+        "conditions": {
+          "t_c": 6.43,
+          "rh": 50.8,
+          "wind_speed_ms": 4.31,
+          "wind_chill_c": 3.44
+        },
+        "reasons": [
+          "sin riesgo de helada 6.4 °C ✓"
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T21:00:00Z",
+        "local_time": "2024-07-10T16:00:00-05:00",
+        "score": 1.0,
+        "status": "good",
+        "conditions": {
+          "t_c": 5.27,
+          "rh": 56.7,
+          "wind_speed_ms": 3.63,
+          "wind_chill_c": 2.39
+        },
+        "reasons": [
+          "sin riesgo de helada 5.3 °C ✓"
+        ]
+      },
+      {
+        "valid_time": "2024-07-11T00:00:00Z",
+        "local_time": "2024-07-10T19:00:00-05:00",
+        "score": 1.0,
+        "status": "good",
+        "conditions": {
+          "t_c": 6.1,
+          "rh": 70.5,
+          "wind_speed_ms": 1.22,
+          "wind_chill_c": 6.1
+        },
+        "reasons": [
+          "sin riesgo de helada 6.1 °C ✓"
+        ]
+      }
+    ]
+  }
+}

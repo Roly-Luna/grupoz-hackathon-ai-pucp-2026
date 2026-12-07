@@ -1,0 +1,391 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "4559",
+    "cache-control": "public, max-age=31536000, immutable",
+    "etag": "\"dd35d1b9a5547c61df45d48853addb2e\""
+  },
+  "body": {
+    "forecast_id": "aa16a098-37d6-417c-a99c-48bae0695c52",
+    "model": {
+      "name": "jadnet-v10b",
+      "version": "2026.12.05"
+    },
+    "threshold_c": 2.0,
+    "decision_p": 0.5,
+    "method": "p = Phi((threshold_c - T_c) / sigma_k): T_c is the v10b temperature of the pixel in °C, Phi the standard normal CDF and sigma_k = 0.8 K, one value for every hour and pixel, fitted on the near validation cut and checked on the far cut at 0 °C and 2 °C; other thresholds reuse the same sigma. A pixel counts as frost when p >= 0.5, i.e. when T_c <= threshold_c.",
+    "calibration": {
+      "sigma_k": 0.8,
+      "calibrated_thresholds_c": [
+        0.0,
+        2.0
+      ],
+      "fitted_on": "near",
+      "checked_on": "far"
+    },
+    "location": {
+      "requested_lat": -9.86,
+      "requested_lon": -77.514,
+      "row": 15,
+      "col": 19,
+      "lat": -9.85961,
+      "lon": -77.51363,
+      "elevation_m": 4371.5,
+      "distance_km": 0.059
+    },
+    "times": [
+      {
+        "valid_time": "2024-07-10T00:00:00Z",
+        "pixels": 0,
+        "area_pct": 0.0,
+        "expected_area_pct": 0.01,
+        "max_p": 0.009,
+        "max_pixel": {
+          "row": 36,
+          "col": 27,
+          "lat": -9.29319,
+          "lon": -77.29494,
+          "elevation_m": 4927.4,
+          "t_c": 3.9
+        },
+        "point": {
+          "t_c": 7.26,
+          "p": 0.0
+        },
+        "cells": [
+          {
+            "row": 10,
+            "col": 5,
+            "lat": -9.99448,
+            "lon": -77.89632,
+            "elevation_m": 731.1,
+            "t_c": 17.25,
+            "p": 0.0
+          },
+          {
+            "row": 35,
+            "col": 17,
+            "lat": -9.32016,
+            "lon": -77.5683,
+            "elevation_m": 3080.9,
+            "t_c": 5.95,
+            "p": 0.0
+          }
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T03:00:00Z",
+        "pixels": 348,
+        "area_pct": 14.2,
+        "expected_area_pct": 14.53,
+        "max_p": 1.0,
+        "max_pixel": {
+          "row": 33,
+          "col": 26,
+          "lat": -9.37411,
+          "lon": -77.32228,
+          "elevation_m": 5480.9,
+          "t_c": -5.71
+        },
+        "point": {
+          "t_c": 1.21,
+          "p": 0.838
+        },
+        "cells": [
+          {
+            "row": 10,
+            "col": 5,
+            "lat": -9.99448,
+            "lon": -77.89632,
+            "elevation_m": 731.1,
+            "t_c": 14.29,
+            "p": 0.0
+          },
+          {
+            "row": 35,
+            "col": 17,
+            "lat": -9.32016,
+            "lon": -77.5683,
+            "elevation_m": 3080.9,
+            "t_c": 10.98,
+            "p": 0.0
+          }
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T06:00:00Z",
+        "pixels": 483,
+        "area_pct": 19.71,
+        "expected_area_pct": 19.86,
+        "max_p": 1.0,
+        "max_pixel": {
+          "row": 44,
+          "col": 20,
+          "lat": -9.07741,
+          "lon": -77.4863,
+          "elevation_m": 4998.0,
+          "t_c": -6.71
+        },
+        "point": {
+          "t_c": 0.11,
+          "p": 0.991
+        },
+        "cells": [
+          {
+            "row": 10,
+            "col": 5,
+            "lat": -9.99448,
+            "lon": -77.89632,
+            "elevation_m": 731.1,
+            "t_c": 13.21,
+            "p": 0.0
+          },
+          {
+            "row": 35,
+            "col": 17,
+            "lat": -9.32016,
+            "lon": -77.5683,
+            "elevation_m": 3080.9,
+            "t_c": 10.07,
+            "p": 0.0
+          }
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T09:00:00Z",
+        "pixels": 660,
+        "area_pct": 26.94,
+        "expected_area_pct": 26.25,
+        "max_p": 1.0,
+        "max_pixel": {
+          "row": 44,
+          "col": 20,
+          "lat": -9.07741,
+          "lon": -77.4863,
+          "elevation_m": 4998.0,
+          "t_c": -7.76
+        },
+        "point": {
+          "t_c": -0.66,
+          "p": 1.0
+        },
+        "cells": [
+          {
+            "row": 10,
+            "col": 5,
+            "lat": -9.99448,
+            "lon": -77.89632,
+            "elevation_m": 731.1,
+            "t_c": 12.15,
+            "p": 0.0
+          },
+          {
+            "row": 35,
+            "col": 17,
+            "lat": -9.32016,
+            "lon": -77.5683,
+            "elevation_m": 3080.9,
+            "t_c": 9.23,
+            "p": 0.0
+          }
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T12:00:00Z",
+        "pixels": 535,
+        "area_pct": 21.84,
+        "expected_area_pct": 22.43,
+        "max_p": 1.0,
+        "max_pixel": {
+          "row": 44,
+          "col": 20,
+          "lat": -9.07741,
+          "lon": -77.4863,
+          "elevation_m": 4998.0,
+          "t_c": -7.66
+        },
+        "point": {
+          "t_c": -0.24,
+          "p": 0.997
+        },
+        "cells": [
+          {
+            "row": 10,
+            "col": 5,
+            "lat": -9.99448,
+            "lon": -77.89632,
+            "elevation_m": 731.1,
+            "t_c": 11.79,
+            "p": 0.0
+          },
+          {
+            "row": 35,
+            "col": 17,
+            "lat": -9.32016,
+            "lon": -77.5683,
+            "elevation_m": 3080.9,
+            "t_c": 9.62,
+            "p": 0.0
+          }
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T15:00:00Z",
+        "pixels": 72,
+        "area_pct": 2.94,
+        "expected_area_pct": 3.38,
+        "max_p": 1.0,
+        "max_pixel": {
+          "row": 43,
+          "col": 16,
+          "lat": -9.10438,
+          "lon": -77.59563,
+          "elevation_m": 5590.0,
+          "t_c": -3.22
+        },
+        "point": {
+          "t_c": 4.14,
+          "p": 0.004
+        },
+        "cells": [
+          {
+            "row": 10,
+            "col": 5,
+            "lat": -9.99448,
+            "lon": -77.89632,
+            "elevation_m": 731.1,
+            "t_c": 15.72,
+            "p": 0.0
+          },
+          {
+            "row": 35,
+            "col": 17,
+            "lat": -9.32016,
+            "lon": -77.5683,
+            "elevation_m": 3080.9,
+            "t_c": 15.55,
+            "p": 0.0
+          }
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T18:00:00Z",
+        "pixels": 25,
+        "area_pct": 1.02,
+        "expected_area_pct": 1.31,
+        "max_p": 1.0,
+        "max_pixel": {
+          "row": 43,
+          "col": 16,
+          "lat": -9.10438,
+          "lon": -77.59563,
+          "elevation_m": 5590.0,
+          "t_c": -2.58
+        },
+        "point": {
+          "t_c": 6.43,
+          "p": 0.0
+        },
+        "cells": [
+          {
+            "row": 10,
+            "col": 5,
+            "lat": -9.99448,
+            "lon": -77.89632,
+            "elevation_m": 731.1,
+            "t_c": 17.87,
+            "p": 0.0
+          },
+          {
+            "row": 35,
+            "col": 17,
+            "lat": -9.32016,
+            "lon": -77.5683,
+            "elevation_m": 3080.9,
+            "t_c": 18.9,
+            "p": 0.0
+          }
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T21:00:00Z",
+        "pixels": 36,
+        "area_pct": 1.47,
+        "expected_area_pct": 1.76,
+        "max_p": 1.0,
+        "max_pixel": {
+          "row": 43,
+          "col": 16,
+          "lat": -9.10438,
+          "lon": -77.59563,
+          "elevation_m": 5590.0,
+          "t_c": -2.22
+        },
+        "point": {
+          "t_c": 5.27,
+          "p": 0.0
+        },
+        "cells": [
+          {
+            "row": 10,
+            "col": 5,
+            "lat": -9.99448,
+            "lon": -77.89632,
+            "elevation_m": 731.1,
+            "t_c": 17.61,
+            "p": 0.0
+          },
+          {
+            "row": 35,
+            "col": 17,
+            "lat": -9.32016,
+            "lon": -77.5683,
+            "elevation_m": 3080.9,
+            "t_c": 17.53,
+            "p": 0.0
+          }
+        ]
+      },
+      {
+        "valid_time": "2024-07-11T00:00:00Z",
+        "pixels": 0,
+        "area_pct": 0.0,
+        "expected_area_pct": 0.18,
+        "max_p": 0.094,
+        "max_pixel": {
+          "row": 6,
+          "col": 34,
+          "lat": -10.10237,
+          "lon": -77.1036,
+          "elevation_m": 4402.0,
+          "t_c": 3.05
+        },
+        "point": {
+          "t_c": 6.1,
+          "p": 0.0
+        },
+        "cells": [
+          {
+            "row": 10,
+            "col": 5,
+            "lat": -9.99448,
+            "lon": -77.89632,
+            "elevation_m": 731.1,
+            "t_c": 17.07,
+            "p": 0.0
+          },
+          {
+            "row": 35,
+            "col": 17,
+            "lat": -9.32016,
+            "lon": -77.5683,
+            "elevation_m": 3080.9,
+            "t_c": 6.68,
+            "p": 0.0
+          }
+        ]
+      }
+    ]
+  }
+}

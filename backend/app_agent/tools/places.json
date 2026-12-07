@@ -1,0 +1,122 @@
+{
+ "source": "Copied from frontend/public/data/places.json (app_modelo/README.md, table 'Lugares de ejemplo dentro del dominio'). Approximate coordinates; pixel = nearest WRF pixel row:col (row 0 = south); elevation_m = mean terrain height of that 3 km pixel, not of the exact spot.",
+ "places": [
+  {
+   "name": "Huaraz, ciudad",
+   "aliases": [
+    "Huaraz"
+   ],
+   "lat": -9.527,
+   "lon": -77.528,
+   "pixel": "27:18",
+   "elevation_m": 3187.2
+  },
+  {
+   "name": "Carhuaz",
+   "aliases": [],
+   "lat": -9.282,
+   "lon": -77.646,
+   "pixel": "36:14",
+   "elevation_m": 2870.9
+  },
+  {
+   "name": "Yungay",
+   "aliases": [],
+   "lat": -9.139,
+   "lon": -77.744,
+   "pixel": "42:11",
+   "elevation_m": 2952.2
+  },
+  {
+   "name": "Caraz",
+   "aliases": [],
+   "lat": -9.048,
+   "lon": -77.81,
+   "pixel": "45:8",
+   "elevation_m": 2292.8
+  },
+  {
+   "name": "Recuay",
+   "aliases": [],
+   "lat": -9.722,
+   "lon": -77.456,
+   "pixel": "20:21",
+   "elevation_m": 3533.0
+  },
+  {
+   "name": "Chavín de Huántar, sitio arqueológico",
+   "aliases": [
+    "Chavín",
+    "Chavin de Huantar"
+   ],
+   "lat": -9.594,
+   "lon": -77.177,
+   "pixel": "25:31",
+   "elevation_m": 3702.7
+  },
+  {
+   "name": "Huascarán Sur, cumbre",
+   "aliases": [
+    "Huascarán",
+    "Nevado Huascarán",
+    "Huascaran"
+   ],
+   "lat": -9.122,
+   "lon": -77.604,
+   "pixel": "42:16",
+   "elevation_m": 5649.4
+  },
+  {
+   "name": "Glaciar Pastoruri",
+   "aliases": [
+    "Pastoruri",
+    "Nevado Pastoruri"
+   ],
+   "lat": -9.92,
+   "lon": -77.18,
+   "pixel": "13:31",
+   "elevation_m": 4882.8
+  },
+  {
+   "name": "Cátac",
+   "aliases": [
+    "Catac"
+   ],
+   "lat": -9.804,
+   "lon": -77.43,
+   "pixel": "17:22",
+   "elevation_m": 3643.5
+  },
+  {
+   "name": "Lagunas de Llanganuco",
+   "aliases": [
+    "Llanganuco",
+    "Laguna Llanganuco"
+   ],
+   "lat": -9.072,
+   "lon": -77.643,
+   "pixel": "44:14",
+   "elevation_m": 4208.3
+  },
+  {
+   "name": "Laguna 69",
+   "aliases": [
+    "Laguna sesenta y nueve"
+   ],
+   "lat": -9.011,
+   "lon": -77.611,
+   "pixel": "46:15",
+   "elevation_m": 4703.1
+  },
+  {
+   "name": "Laguna Churup",
+   "aliases": [
+    "Churup"
+   ],
+   "lat": -9.478,
+   "lon": -77.423,
+   "pixel": "29:22",
+   "elevation_m": 4436.3
+  }
+ ]
+}

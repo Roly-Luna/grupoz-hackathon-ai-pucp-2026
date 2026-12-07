@@ -1,0 +1,179 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "http://localhost:8000/v1/model",
+    "path": "/v1/model",
+    "query": {}
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "content-length": "7793"
+    },
+    "body": {
+      "name": "jadnet-v10b",
+      "version": "2026.12.05",
+      "description": "Downscaling of hourly GFS forecasts (17 x 13, 0.25 deg) to WRF-like 2 m RH, 2 m T and 10 m wind maps (70 x 35, about 3 km) over the Cordillera Blanca, Peru. Ensemble of 28 U-Nets, 3 kernel ridges, 6 local MOS, a day-view MOS and a dedicated 00 UTC map, exactly as in the best Kaggle submission.",
+      "kaggle_public_score": 0.52618,
+      "recipe": "03-21 UTC: out = 0.65 unet + 0.35 lin, lin = 0.3333 kernel_ridge + 0.6667 mos, mos = 0.6667 local_mos + 0.3333 day_mos; RH clipped to 0-100 and RH below 25 % moved 0.5 of the way up to it. 00 UTC: out = utc00_map (RH clipped).",
+      "members": [
+        {
+          "name": "unet_standard",
+          "models": [
+            "fm30d3",
+            "fm30d3s7",
+            "… 16 en total"
+          ],
+          "weight": 0.39,
+          "hours_utc": "03-21",
+          "description": "16 JADNet U-Nets that correct the bilinear GFS from 5 context hours (fmo3 averages its three overlapping output hours)."
+        },
+        {
+          "name": "unet_ic",
+          "models": [
+            "fic",
+            "fics7",
+            "… 12 en total"
+          ],
+          "weight": 0.26,
+          "hours_utc": "03-21",
+          "description": "12 JADNet U-Nets that also read the GFS at 00 UTC of the day (initial condition of the WRF run); ficctx*/ficw12* use context hours up to 6 h / 12 h away."
+        },
+        "… 6 en total"
+      ],
+      "modes": [
+        {
+          "name": "full",
+          "default": true,
+          "description": "All the U-Nets of the v10b Kaggle submission (default).",
+          "unet_count": 28,
+          "unets": [
+            {
+              "name": "fm30d3",
+              "family": "standard",
+              "weight": 0.0375
+            },
+            {
+              "name": "fm30d3s7",
+              "family": "standard",
+              "weight": 0.0375
+            },
+            "… 28 en total"
+          ]
+        },
+        {
+          "name": "fast",
+          "default": false,
+          "description": "The first 4 standard and the first 4 initial-condition U-Nets of unets/members.json, weights renormalised inside each family (0.6 standard / 0.4 initial-condition kept); the rest of the v10b recipe is unchanged. Faster, and slightly different maps at 03-21 UTC; 00 UTC is identical.",
+          "unet_count": 8,
+          "unets": [
+            {
+              "name": "fm30d3",
+              "family": "standard",
+              "weight": 0.15
+            },
+            {
+              "name": "fm30d3s7",
+              "family": "standard",
+              "weight": 0.15
+            },
+            "… 8 en total"
+          ]
+        }
+      ],
+      "input": {
+        "grid": {
+          "rows": 17,
+          "cols": 13,
+          "row_order": "north_to_south",
+          "col_order": "west_to_east",
+          "lats": [
+            -7.25,
+            -7.5,
+            "… 17 en total"
+          ],
+          "lons": [
+            -79.0,
+            -78.75,
+            "… 13 en total"
+          ]
+        },
+        "variables": [
+          {
+            "name": "rh",
+            "unit": "%",
+            "description": "Relative humidity at 2 m",
+            "valid_range": [
+              0.0,
+              105.0
+            ]
+          },
+          {
+            "name": "t",
+            "unit": "K",
+            "description": "Air temperature at 2 m",
+            "valid_range": [
+              180.0,
+              340.0
+            ]
+          },
+          "… 4 en total"
+        ],
+        "frames": "One frame per consecutive hour starting at start_time; each frame holds the four fields rh, t, u, v as 17 x 13 lists (row 0 = north, column 0 = west), the layout of X in train.npz.",
+        "max_frames": 96,
+        "target_hours_utc": [
+          0,
+          3,
+          "… 8 en total"
+        ],
+        "context_hours_before": 12,
+        "context_hours_after": 12,
+        "needs_full_utc_day": true,
+        "context_00_utc": {
+          "context_hours_before": 12,
+          "context_hours_after": 1,
+          "needs_full_utc_day": false
+        },
+        "recommended_window": "From 12 UTC of the previous day to 12 UTC of the next day (49 hourly frames): it gives the 8 three-hourly targets (00, 03, ..., 21 UTC) of the day, and 00 UTC of the next day, their full context."
+      },
+      "output": {
+        "grid": {
+          "rows": 70,
+          "cols": 35,
+          "row_order": "south_to_north",
+          "col_order": "west_to_east",
+          "lats": [
+            -10.2642,
+            -10.23723,
+            "… 70 en total"
+          ],
+          "lons": [
+            -78.033,
+            -78.00566,
+            "… 35 en total"
+          ]
+        },
+        "variables": [
+          {
+            "name": "rh",
+            "unit": "%",
+            "description": "Relative humidity at 2 m",
+            "valid_range": null
+          },
+          {
+            "name": "t",
+            "unit": "K",
+            "description": "Air temperature at 2 m",
+            "valid_range": null
+          },
+          "… 4 en total"
+        ],
+        "elevation_range_m": [
+          115.3,
+          5781.8
+        ]
+      }
+    }
+  }
+}

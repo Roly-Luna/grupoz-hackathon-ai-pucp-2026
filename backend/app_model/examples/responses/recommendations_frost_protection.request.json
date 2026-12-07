@@ -1,0 +1,10 @@
+{
+  "method": "GET",
+  "url": "http://localhost:8000/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1/recommendations?activity=frost_protection&lat=-9.53&lon=-77.53",
+  "path": "/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1/recommendations",
+  "query": {
+    "activity": "frost_protection",
+    "lat": -9.53,
+    "lon": -77.53
+  }
+}

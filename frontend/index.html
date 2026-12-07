@@ -3,32 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f3f6fa" />
+    <meta name="theme-color" content="#0b1220" />
     <meta
       name="description"
-      content="Andes Intelligence: meteorologia de alta resolucion para la Cordillera Blanca."
+      content="Andes 3 km: pronóstico a 3 km de humedad, temperatura y viento en los Andes a partir del GFS de 27 km, en una fracción de segundo."
     />
-    <title>Andes Intelligence | Monitoreo</title>
-    <script>
-      (() => {
-        try {
-          const saved = JSON.parse(localStorage.getItem("andes-ui") || "null");
-          const theme = saved?.state?.theme;
-          const prefersDark = matchMedia(
-            "(prefers-color-scheme: dark)",
-          ).matches;
-
-          document.documentElement.classList.toggle(
-            "dark",
-            theme === "dark" || (!theme && prefersDark),
-          );
-        } catch {
-          // El tema por defecto se aplica si no existe una preferencia valida.
-        }
-      })();
-    </script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Andes 3 km · Pronóstico de alta resolución</title>
   </head>
   <body>
+    <noscript>Esta aplicación necesita JavaScript.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

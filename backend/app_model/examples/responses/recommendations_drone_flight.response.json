@@ -1,0 +1,225 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "4211",
+    "cache-control": "public, max-age=31536000, immutable",
+    "etag": "\"19f196786b17308312c6bb9f74f6b89f\""
+  },
+  "body": {
+    "forecast_id": "8e664f93-f11f-4fe2-8534-8370d25142d1",
+    "model": {
+      "name": "jadnet-v10b",
+      "version": "2026.12.05"
+    },
+    "activity": {
+      "id": "drone_flight",
+      "name": "Vuelos de dron"
+    },
+    "method": "Rule-based heuristic on the model forecast at the nearest WRF pixel, not a trained model. Each rule scores 1 inside its ideal range, 0.5 inside its tolerated range and 0 outside (inclusive bounds). An hour scores 0 if any rule fails, otherwise the mean of its rule scores; status good = every rule ideal, fair = every rule at least tolerated, poor = some rule fails. best_windows merges consecutive good hours (3 h apart), or fair hours when none is good, best first (most hours, then highest score, then earliest). Wind chill follows the Environment Canada / NWS formula (T <= 10 °C and wind >= 4.8 km/h, otherwise it equals T). Local time is America/Lima (UTC-5, no daylight saving).",
+    "location": {
+      "requested_lat": -9.53,
+      "requested_lon": -77.53,
+      "row": 27,
+      "col": 18,
+      "lat": -9.53594,
+      "lon": -77.54096,
+      "elevation_m": 3187.2,
+      "distance_km": 1.371
+    },
+    "summary": "Mejor ventana para volar drones: el 09/07 a las 19:00 hora de Lima; 2 de los 9 horarios pronosticados tienen condiciones buenas.",
+    "act_before": null,
+    "act_before_local": null,
+    "best_windows": [
+      {
+        "start": "2024-07-10T00:00:00Z",
+        "end": "2024-07-10T00:00:00Z",
+        "start_local": "2024-07-09T19:00:00-05:00",
+        "end_local": "2024-07-09T19:00:00-05:00",
+        "slots": 1,
+        "quality": "good",
+        "score": 1.0
+      },
+      {
+        "start": "2024-07-11T00:00:00Z",
+        "end": "2024-07-11T00:00:00Z",
+        "start_local": "2024-07-10T19:00:00-05:00",
+        "end_local": "2024-07-10T19:00:00-05:00",
+        "slots": 1,
+        "quality": "good",
+        "score": 1.0
+      }
+    ],
+    "avoid": [
+      {
+        "valid_time": "2024-07-10T03:00:00Z",
+        "local_time": "2024-07-09T22:00:00-05:00",
+        "reasons": [
+          "viento 10.4 m/s ✗"
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T06:00:00Z",
+        "local_time": "2024-07-10T01:00:00-05:00",
+        "reasons": [
+          "viento 9.0 m/s ✗"
+        ]
+      }
+    ],
+    "times": [
+      {
+        "valid_time": "2024-07-10T00:00:00Z",
+        "local_time": "2024-07-09T19:00:00-05:00",
+        "score": 1.0,
+        "status": "good",
+        "conditions": {
+          "t_c": 6.25,
+          "rh": 73.2,
+          "wind_speed_ms": 1.9,
+          "wind_chill_c": 4.92
+        },
+        "reasons": [
+          "viento 1.9 m/s ✓",
+          "temperatura 6.3 °C ✓",
+          "humedad 73.2 % ✓"
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T03:00:00Z",
+        "local_time": "2024-07-09T22:00:00-05:00",
+        "score": 0.0,
+        "status": "poor",
+        "conditions": {
+          "t_c": 10.46,
+          "rh": 51.0,
+          "wind_speed_ms": 10.42,
+          "wind_chill_c": 10.46
+        },
+        "reasons": [
+          "viento 10.4 m/s ✗",
+          "temperatura 10.5 °C ✓",
+          "humedad 51.0 % ✓"
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T06:00:00Z",
+        "local_time": "2024-07-10T01:00:00-05:00",
+        "score": 0.0,
+        "status": "poor",
+        "conditions": {
+          "t_c": 9.79,
+          "rh": 50.4,
+          "wind_speed_ms": 8.97,
+          "wind_chill_c": 6.15
+        },
+        "reasons": [
+          "viento 9.0 m/s ✗",
+          "temperatura 9.8 °C ✓",
+          "humedad 50.4 % ✓"
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T09:00:00Z",
+        "local_time": "2024-07-10T04:00:00-05:00",
+        "score": 0.833,
+        "status": "fair",
+        "conditions": {
+          "t_c": 8.92,
+          "rh": 42.9,
+          "wind_speed_ms": 7.66,
+          "wind_chill_c": 5.34
+        },
+        "reasons": [
+          "viento 7.7 m/s ~",
+          "temperatura 8.9 °C ✓",
+          "humedad 42.9 % ✓"
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T12:00:00Z",
+        "local_time": "2024-07-10T07:00:00-05:00",
+        "score": 0.833,
+        "status": "fair",
+        "conditions": {
+          "t_c": 8.62,
+          "rh": 47.0,
+          "wind_speed_ms": 5.47,
+          "wind_chill_c": 5.67
+        },
+        "reasons": [
+          "viento 5.5 m/s ~",
+          "temperatura 8.6 °C ✓",
+          "humedad 47.0 % ✓"
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T15:00:00Z",
+        "local_time": "2024-07-10T10:00:00-05:00",
+        "score": 0.833,
+        "status": "fair",
+        "conditions": {
+          "t_c": 14.04,
+          "rh": 40.0,
+          "wind_speed_ms": 6.74,
+          "wind_chill_c": 14.04
+        },
+        "reasons": [
+          "viento 6.7 m/s ~",
+          "temperatura 14.0 °C ✓",
+          "humedad 40.0 % ✓"
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T18:00:00Z",
+        "local_time": "2024-07-10T13:00:00-05:00",
+        "score": 0.833,
+        "status": "fair",
+        "conditions": {
+          "t_c": 17.32,
+          "rh": 33.6,
+          "wind_speed_ms": 6.63,
+          "wind_chill_c": 17.32
+        },
+        "reasons": [
+          "viento 6.6 m/s ~",
+          "temperatura 17.3 °C ✓",
+          "humedad 33.6 % ✓"
+        ]
+      },
+      {
+        "valid_time": "2024-07-10T21:00:00Z",
+        "local_time": "2024-07-10T16:00:00-05:00",
+        "score": 0.833,
+        "status": "fair",
+        "conditions": {
+          "t_c": 15.89,
+          "rh": 37.0,
+          "wind_speed_ms": 7.52,
+          "wind_chill_c": 15.89
+        },
+        "reasons": [
+          "viento 7.5 m/s ~",
+          "temperatura 15.9 °C ✓",
+          "humedad 37.0 % ✓"
+        ]
+      },
+      {
+        "valid_time": "2024-07-11T00:00:00Z",
+        "local_time": "2024-07-10T19:00:00-05:00",
+        "score": 1.0,
+        "status": "good",
+        "conditions": {
+          "t_c": 6.59,
+          "rh": 68.7,
+          "wind_speed_ms": 0.54,
+          "wind_chill_c": 6.59
+        },
+        "reasons": [
+          "viento 0.5 m/s ✓",
+          "temperatura 6.6 °C ✓",
+          "humedad 68.7 % ✓"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "andes-3km-e2e",
+  "private": true,
+  "description": "End-to-end smoke test of the Andes 3 km frontend (runs inside the Playwright docker image).",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}

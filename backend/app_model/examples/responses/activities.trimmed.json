@@ -1,0 +1,65 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "http://localhost:8000/v1/activities",
+    "path": "/v1/activities",
+    "query": {}
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "content-length": "4209"
+    },
+    "body": {
+      "method": "Rule-based heuristic on the model forecast at the nearest WRF pixel, not a trained model. Each rule scores 1 inside its ideal range, 0.5 inside its tolerated range and 0 outside (inclusive bounds). An hour scores 0 if any rule fails, otherwise the mean of its rule scores; status good = every rule ideal, fair = every rule at least tolerated, poor = some rule fails. best_windows merges consecutive good hours (3 h apart), or fair hours when none is good, best first (most hours, then highest score, then earliest). Wind chill follows the Environment Canada / NWS formula (T <= 10 °C and wind >= 4.8 km/h, otherwise it equals T). Local time is America/Lima (UTC-5, no daylight saving).",
+      "activities": [
+        {
+          "id": "spraying",
+          "name": "Fumigación y aplicación de agroquímicos",
+          "for_whom": "Agricultores, cooperativas y técnicos agrícolas",
+          "looks_for": "Viento suave sin calma (evita deriva e inversión), temperatura templada, humedad media y sin helada",
+          "rules": [
+            {
+              "variable": "wind_speed_ms",
+              "unit": "m/s",
+              "label": "viento",
+              "ideal_min": 1.0,
+              "ideal_max": 4.0,
+              "tolerated_min": 1.0,
+              "tolerated_max": 5.0
+            },
+            {
+              "variable": "t_c",
+              "unit": "°C",
+              "label": "temperatura",
+              "ideal_min": 10.0,
+              "ideal_max": 25.0,
+              "tolerated_min": 8.0,
+              "tolerated_max": 28.0
+            },
+            "… 4 en total"
+          ]
+        },
+        {
+          "id": "frost_protection",
+          "name": "Protección de cultivos y ganado ante heladas",
+          "for_whom": "Agricultores, ganaderos de altura y gobiernos locales",
+          "looks_for": "Horas con riesgo de helada (T < 2 °C) y helada (T < 0 °C); hay que actuar antes de la primera",
+          "rules": [
+            {
+              "variable": "t_c",
+              "unit": "°C",
+              "label": "sin riesgo de helada",
+              "ideal_min": 2.0,
+              "ideal_max": null,
+              "tolerated_min": 0.0,
+              "tolerated_max": null
+            }
+          ]
+        },
+        "… 6 en total"
+      ]
+    }
+  }
+}

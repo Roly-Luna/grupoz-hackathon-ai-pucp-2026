@@ -1,0 +1,25 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "http://localhost:8000/v1/forecasts/aa16a098-37d6-417c-a99c-48bae0695c52/frost.png?valid_time=2024-07-12T06%3A00%3A00Z",
+    "path": "/v1/forecasts/aa16a098-37d6-417c-a99c-48bae0695c52/frost.png",
+    "query": {
+      "valid_time": "2024-07-12T06:00:00Z"
+    }
+  },
+  "response": {
+    "status": 422,
+    "headers": {
+      "content-type": "application/json",
+      "content-length": "347"
+    },
+    "body": {
+      "detail": {
+        "message": "The forecast has no valid_time 2024-07-12T06:00:00+00:00",
+        "errors": [
+          "Available: 2024-07-10T00:00:00+00:00, 2024-07-10T03:00:00+00:00, 2024-07-10T06:00:00+00:00, 2024-07-10T09:00:00+00:00, 2024-07-10T12:00:00+00:00, 2024-07-10T15:00:00+00:00, 2024-07-10T18:00:00+00:00, 2024-07-10T21:00:00+00:00, 2024-07-11T00:00:00+00:00"
+        ]
+      }
+    }
+  }
+}

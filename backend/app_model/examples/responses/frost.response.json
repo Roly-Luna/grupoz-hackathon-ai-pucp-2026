@@ -1,0 +1,165 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "content-length": "2414",
+    "cache-control": "public, max-age=31536000, immutable",
+    "etag": "\"6830a460dfd4304ce7d15248956da5a2\""
+  },
+  "body": {
+    "forecast_id": "aa16a098-37d6-417c-a99c-48bae0695c52",
+    "model": {
+      "name": "jadnet-v10b",
+      "version": "2026.12.05"
+    },
+    "threshold_c": 0.0,
+    "decision_p": 0.5,
+    "method": "p = Phi((threshold_c - T_c) / sigma_k): T_c is the v10b temperature of the pixel in °C, Phi the standard normal CDF and sigma_k = 0.8 K, one value for every hour and pixel, fitted on the near validation cut and checked on the far cut at 0 °C and 2 °C; other thresholds reuse the same sigma. A pixel counts as frost when p >= 0.5, i.e. when T_c <= threshold_c.",
+    "calibration": {
+      "sigma_k": 0.8,
+      "calibrated_thresholds_c": [
+        0.0,
+        2.0
+      ],
+      "fitted_on": "near",
+      "checked_on": "far"
+    },
+    "times": [
+      {
+        "valid_time": "2024-07-10T00:00:00Z",
+        "pixels": 0,
+        "area_pct": 0.0,
+        "expected_area_pct": 0.0,
+        "max_p": 0.0,
+        "max_pixel": {
+          "row": 36,
+          "col": 27,
+          "lat": -9.29319,
+          "lon": -77.29494,
+          "elevation_m": 4927.4,
+          "t_c": 3.9
+        }
+      },
+      {
+        "valid_time": "2024-07-10T03:00:00Z",
+        "pixels": 96,
+        "area_pct": 3.92,
+        "expected_area_pct": 4.43,
+        "max_p": 1.0,
+        "max_pixel": {
+          "row": 33,
+          "col": 26,
+          "lat": -9.37411,
+          "lon": -77.32228,
+          "elevation_m": 5480.9,
+          "t_c": -5.71
+        }
+      },
+      {
+        "valid_time": "2024-07-10T06:00:00Z",
+        "pixels": 143,
+        "area_pct": 5.84,
+        "expected_area_pct": 6.57,
+        "max_p": 1.0,
+        "max_pixel": {
+          "row": 44,
+          "col": 20,
+          "lat": -9.07741,
+          "lon": -77.4863,
+          "elevation_m": 4998.0,
+          "t_c": -6.71
+        }
+      },
+      {
+        "valid_time": "2024-07-10T09:00:00Z",
+        "pixels": 246,
+        "area_pct": 10.04,
+        "expected_area_pct": 10.22,
+        "max_p": 1.0,
+        "max_pixel": {
+          "row": 44,
+          "col": 20,
+          "lat": -9.07741,
+          "lon": -77.4863,
+          "elevation_m": 4998.0,
+          "t_c": -7.76
+        }
+      },
+      {
+        "valid_time": "2024-07-10T12:00:00Z",
+        "pixels": 172,
+        "area_pct": 7.02,
+        "expected_area_pct": 7.71,
+        "max_p": 1.0,
+        "max_pixel": {
+          "row": 44,
+          "col": 20,
+          "lat": -9.07741,
+          "lon": -77.4863,
+          "elevation_m": 4998.0,
+          "t_c": -7.66
+        }
+      },
+      {
+        "valid_time": "2024-07-10T15:00:00Z",
+        "pixels": 18,
+        "area_pct": 0.73,
+        "expected_area_pct": 0.8,
+        "max_p": 1.0,
+        "max_pixel": {
+          "row": 43,
+          "col": 16,
+          "lat": -9.10438,
+          "lon": -77.59563,
+          "elevation_m": 5590.0,
+          "t_c": -3.22
+        }
+      },
+      {
+        "valid_time": "2024-07-10T18:00:00Z",
+        "pixels": 6,
+        "area_pct": 0.24,
+        "expected_area_pct": 0.3,
+        "max_p": 0.999,
+        "max_pixel": {
+          "row": 43,
+          "col": 16,
+          "lat": -9.10438,
+          "lon": -77.59563,
+          "elevation_m": 5590.0,
+          "t_c": -2.58
+        }
+      },
+      {
+        "valid_time": "2024-07-10T21:00:00Z",
+        "pixels": 6,
+        "area_pct": 0.24,
+        "expected_area_pct": 0.35,
+        "max_p": 0.997,
+        "max_pixel": {
+          "row": 43,
+          "col": 16,
+          "lat": -9.10438,
+          "lon": -77.59563,
+          "elevation_m": 5590.0,
+          "t_c": -2.22
+        }
+      },
+      {
+        "valid_time": "2024-07-11T00:00:00Z",
+        "pixels": 0,
+        "area_pct": 0.0,
+        "expected_area_pct": 0.0,
+        "max_p": 0.0,
+        "max_pixel": {
+          "row": 6,
+          "col": 34,
+          "lat": -10.10237,
+          "lon": -77.1036,
+          "elevation_m": 4402.0,
+          "t_c": 3.05
+        }
+      }
+    ]
+  }
+}

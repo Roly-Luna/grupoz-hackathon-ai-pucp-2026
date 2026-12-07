@@ -1,49 +1,507 @@
 {
-  "name": "jadnet-blend-6unet-ridge",
-  "version": "2026.11.26",
-  "description": "0.6 * mean of 6 U-Net members + 0.4 * per-hour ridge; at 00 UTC every member uses the anchor.",
-  "unet_weight": 0.6,
-  "ridge_weight": 0.4,
-  "anchor_member": "v3full",
-  "members": [
-    {
-      "RH": "v3full",
-      "T": "v3full",
-      "U": "v3full",
-      "V": "v3full"
-    },
-    {
-      "RH": "v2full",
-      "T": "v2full",
-      "U": "v2full",
-      "V": "v2full"
-    },
-    {
-      "RH": "v3nodoyfull",
-      "T": "v3nodoyfull",
-      "U": "v3nodoyfull",
-      "V": "v3nodoyfull"
-    },
-    {
-      "RH": "v3s7full",
-      "T": "v3s7full",
-      "U": "v3s7full",
-      "V": "v3s7full"
-    },
-    {
-      "RH": "xthermofull",
-      "T": "xthermofull",
-      "U": "xwindfull",
-      "V": "xwindfull"
-    },
-    {
-      "RH": "xterrfull",
-      "T": "xterrfull",
-      "U": "xterrfull",
-      "V": "xterrfull"
+  "name": "jadnet-v10b",
+  "version": "2026.12.05",
+  "description": "Downscaling of hourly GFS forecasts (17 x 13, 0.25 deg) to WRF-like 2 m RH, 2 m T and 10 m wind maps (70 x 35, about 3 km) over the Cordillera Blanca, Peru. Ensemble of 28 U-Nets, 3 kernel ridges, 6 local MOS, a day-view MOS and a dedicated 00 UTC map, exactly as in the best Kaggle submission.",
+  "kaggle": {
+    "submission": "final_blend_v10b_mix8_day_w13.csv",
+    "public_score": 0.52618
+  },
+  "training": {
+    "train_end": "2024-06-30",
+    "note": "Linear models fitted on all training rows up to train_end; their recency weights and hour means are frozen there."
+  },
+  "recipe": {
+    "unet_share": 0.65,
+    "ridge_share": 0.3333333333333333,
+    "day_mos_share": 0.3333333333333333,
+    "low_rh_threshold": 25.0,
+    "low_rh_lift": 0.5
+  },
+  "input_requirements": {
+    "context_hours_before": 12,
+    "context_hours_after": 12,
+    "needs_full_utc_day": true,
+    "target_hours_utc": [
+      0,
+      3,
+      6,
+      9,
+      12,
+      15,
+      18,
+      21
+    ],
+    "context_00_utc": {
+      "context_hours_before": 12,
+      "context_hours_after": 1,
+      "needs_full_utc_day": false
     }
-  ],
-  "ridge": "ridge_full.npz",
-  "static": "data/static.npz",
-  "gfs": "data/test.npz"
+  },
+  "components": {
+    "unet_standard": {
+      "models": [
+        "fm30d3",
+        "fm30d3s7",
+        "fm30d3s11",
+        "fm30d3s23",
+        "fm30d2",
+        "fm30d2tw",
+        "fm30",
+        "fpos32",
+        "fpix",
+        "fhw1",
+        "fm30d4",
+        "fm30d4s7",
+        "fgsk",
+        "fgsks7",
+        "fhw2",
+        "fmo3"
+      ],
+      "hours_utc": "03-21",
+      "description": "16 JADNet U-Nets that correct the bilinear GFS from 5 context hours (fmo3 averages its three overlapping output hours).",
+      "file": "unets/members.json",
+      "members": [
+        {
+          "name": "fm30d3",
+          "file": "fm30d3.pt",
+          "folder": "fm30d3_k5g_c64_bs16_lr0.0002_ep20_s42_full_20261127-223441",
+          "weight": 0.0375,
+          "epoch": 20,
+          "parameters": 19883972
+        },
+        {
+          "name": "fm30d3s7",
+          "file": "fm30d3s7.pt",
+          "folder": "fm30d3s7_k5g_c64_bs16_lr0.0002_ep20_s7_full_20261127-224338",
+          "weight": 0.0375,
+          "epoch": 20,
+          "parameters": 19883972
+        },
+        {
+          "name": "fm30d3s11",
+          "file": "fm30d3s11.pt",
+          "folder": "fm30d3s11_k5g_c64_bs16_lr0.0002_ep20_s11_full_20261127-224251",
+          "weight": 0.0375,
+          "epoch": 20,
+          "parameters": 19883972
+        },
+        {
+          "name": "fm30d3s23",
+          "file": "fm30d3s23.pt",
+          "folder": "fm30d3s23_k5g_c64_bs16_lr0.0002_ep20_s23_full_20261127-224807",
+          "weight": 0.0375,
+          "epoch": 20,
+          "parameters": 19883972
+        },
+        {
+          "name": "fm30d2",
+          "file": "fm30d2.pt",
+          "folder": "fm30d2_k5g_c64_bs16_lr0.0002_ep18_s42_full_20261127-223444",
+          "weight": 0.0375,
+          "epoch": 18,
+          "parameters": 19883972
+        },
+        {
+          "name": "fm30d2tw",
+          "file": "fm30d2tw.pt",
+          "folder": "fm30d2tw_k5g_c64_bs16_lr0.0002_ep10_s42_full_20261127-223503",
+          "weight": 0.0375,
+          "epoch": 10,
+          "parameters": 39765636
+        },
+        {
+          "name": "fm30",
+          "file": "fm30.pt",
+          "folder": "fm30_k5g_c64_bs16_lr0.0002_ep13_s42_full_20261127-224216",
+          "weight": 0.0375,
+          "epoch": 13,
+          "parameters": 19883972
+        },
+        {
+          "name": "fpos32",
+          "file": "fpos32.pt",
+          "folder": "fpos32_k5g_c64_bs16_lr0.0002_ep13_s42_full_20261128-235408",
+          "weight": 0.0375,
+          "epoch": 13,
+          "parameters": 19980804
+        },
+        {
+          "name": "fpix",
+          "file": "fpix.pt",
+          "folder": "fpix_k5g_c64_bs16_lr0.0002_ep16_s42_full_20261130-003208",
+          "weight": 0.0375,
+          "epoch": 16,
+          "parameters": 20511172
+        },
+        {
+          "name": "fhw1",
+          "file": "fhw1.pt",
+          "folder": "fhw1_k5g_c64_bs16_lr0.0002_ep22_s42_full_20261130-003216",
+          "weight": 0.0375,
+          "epoch": 22,
+          "parameters": 19883972
+        },
+        {
+          "name": "fm30d4",
+          "file": "fm30d4.pt",
+          "folder": "fm30d4_k5g_c64_bs16_lr0.0002_ep20_s42_full_20261130-003143",
+          "weight": 0.0375,
+          "epoch": 20,
+          "parameters": 19883972
+        },
+        {
+          "name": "fm30d4s7",
+          "file": "fm30d4s7.pt",
+          "folder": "fm30d4s7_k5g_c64_bs16_lr0.0002_ep20_s7_full_20261130-005834",
+          "weight": 0.0375,
+          "epoch": 20,
+          "parameters": 19883972
+        },
+        {
+          "name": "fgsk",
+          "file": "fgsk.pt",
+          "folder": "fgsk_k5g_c64_bs16_lr0.0002_ep20_s42_full_20261130-004351",
+          "weight": 0.0375,
+          "epoch": 20,
+          "parameters": 19883972
+        },
+        {
+          "name": "fgsks7",
+          "file": "fgsks7.pt",
+          "folder": "fgsks7_k5g_c64_bs16_lr0.0002_ep20_s7_full_20261130-005843",
+          "weight": 0.0375,
+          "epoch": 20,
+          "parameters": 19883972
+        },
+        {
+          "name": "fhw2",
+          "file": "fhw2.pt",
+          "folder": "fhw2_k5g_c64_bs16_lr0.0002_ep22_s42_full_20261130-004352",
+          "weight": 0.0375,
+          "epoch": 22,
+          "parameters": 19883972
+        },
+        {
+          "name": "fmo3",
+          "file": "fmo3.pt",
+          "folder": "fmo3_k5g_c64_bs16_lr0.0002_ep30_s42_full_20261130-004353",
+          "weight": 0.0375,
+          "epoch": 30,
+          "parameters": 19888588
+        }
+      ]
+    },
+    "unet_ic": {
+      "models": [
+        "fic",
+        "fics7",
+        "ficgsk",
+        "ficd4",
+        "ficctx",
+        "ficctxs7",
+        "ficctxgsk",
+        "ficctxgsks7",
+        "ficctxder",
+        "ficctxders7",
+        "ficw12",
+        "ficw12s7"
+      ],
+      "hours_utc": "03-21",
+      "description": "12 JADNet U-Nets that also read the GFS at 00 UTC of the day (initial condition of the WRF run); ficctx*/ficw12* use context hours up to 6 h / 12 h away.",
+      "file": "unets/members.json",
+      "members": [
+        {
+          "name": "fic",
+          "file": "fic.pt",
+          "folder": "fic_k5g_c64_bs16_lr0.0002_ep22_s42_full_20261128-234253",
+          "weight": 0.03333333333333333,
+          "epoch": 22,
+          "parameters": 19888580
+        },
+        {
+          "name": "fics7",
+          "file": "fics7.pt",
+          "folder": "fics7_k5g_c64_bs16_lr0.0002_ep22_s7_full_20261130-003144",
+          "weight": 0.03333333333333333,
+          "epoch": 22,
+          "parameters": 19888580
+        },
+        {
+          "name": "ficgsk",
+          "file": "ficgsk.pt",
+          "folder": "ficgsk_k5g_c64_bs16_lr0.0002_ep22_s42_full_20261130-011343",
+          "weight": 0.03333333333333333,
+          "epoch": 22,
+          "parameters": 19888580
+        },
+        {
+          "name": "ficd4",
+          "file": "ficd4.pt",
+          "folder": "ficd4_k5g_c64_bs16_lr0.0002_ep22_s42_full_20261130-012412",
+          "weight": 0.03333333333333333,
+          "epoch": 22,
+          "parameters": 19888580
+        },
+        {
+          "name": "ficctx",
+          "file": "ficctx.pt",
+          "folder": "ficctx_k9g_c64_bs16_lr0.0002_ep20_s42_full_20261130-013716",
+          "weight": 0.03333333333333333,
+          "epoch": 20,
+          "parameters": 19907012
+        },
+        {
+          "name": "ficctxs7",
+          "file": "ficctxs7.pt",
+          "folder": "ficctxs7_k9g_c64_bs16_lr0.0002_ep20_s7_full_20261130-013717",
+          "weight": 0.03333333333333333,
+          "epoch": 20,
+          "parameters": 19907012
+        },
+        {
+          "name": "ficctxgsk",
+          "file": "ficctxgsk.pt",
+          "folder": "ficctxgsk_k9g_c64_bs16_lr0.0002_ep20_s42_full_20261201-160352",
+          "weight": 0.03333333333333333,
+          "epoch": 20,
+          "parameters": 19907012
+        },
+        {
+          "name": "ficctxgsks7",
+          "file": "ficctxgsks7.pt",
+          "folder": "ficctxgsks7_k9g_c64_bs16_lr0.0002_ep20_s7_full_20261201-160401",
+          "weight": 0.03333333333333333,
+          "epoch": 20,
+          "parameters": 19907012
+        },
+        {
+          "name": "ficctxder",
+          "file": "ficctxder.pt",
+          "folder": "ficctxder_k9g_c64_bs16_lr0.0002_ep27_s42_full_20261204-214604",
+          "weight": 0.03333333333333333,
+          "epoch": 27,
+          "parameters": 19909892
+        },
+        {
+          "name": "ficctxders7",
+          "file": "ficctxders7.pt",
+          "folder": "ficctxders7_k9g_c64_bs16_lr0.0002_ep27_s7_full_20261204-214603",
+          "weight": 0.03333333333333333,
+          "epoch": 27,
+          "parameters": 19909892
+        },
+        {
+          "name": "ficw12",
+          "file": "ficw12.pt",
+          "folder": "ficw12_k9g_c64_bs16_lr0.0002_ep26_s42_full_20261204-214604",
+          "weight": 0.03333333333333333,
+          "epoch": 26,
+          "parameters": 19907012
+        },
+        {
+          "name": "ficw12s7",
+          "file": "ficw12s7.pt",
+          "folder": "ficw12s7_k9g_c64_bs16_lr0.0002_ep26_s7_full_20261204-214604",
+          "weight": 0.03333333333333333,
+          "epoch": 26,
+          "parameters": 19907012
+        }
+      ]
+    },
+    "kernel_ridge": {
+      "models": [
+        "v3pt3h",
+        "v3pt3q",
+        "v3pt3e"
+      ],
+      "hours_utc": "03-21",
+      "description": "Kernel ridge regressions on PCA scores of the GFS window at several context hours; RH clipped per model before the mean.",
+      "file": "linear/kernel_ridge.npz"
+    },
+    "local_mos": {
+      "models": [
+        "m3a",
+        "m4all",
+        "m4e",
+        "m3d",
+        "m4dir",
+        "m4l5"
+      ],
+      "hours_utc": "03-21",
+      "description": "Per-pixel model output statistics on the 4 x 4 GFS cells around each pixel at offsets 0, +-1, +-3, +-6 h; RH clipped per model.",
+      "file": "linear/mos.npz"
+    },
+    "day_mos": {
+      "models": [
+        "day-view MOS (penalty x0.125)"
+      ],
+      "hours_utc": "03-21",
+      "description": "Per-pixel MOS driven by the GFS state and its daily mean and range (needs the whole UTC day).",
+      "file": "linear/day_mos.npz"
+    },
+    "utc00_map": {
+      "models": [
+        "t:uv",
+        "t:uv_r03",
+        "t:b",
+        "u:b",
+        "u:div",
+        "u:r03",
+        "u:T4",
+        "v:b",
+        "v:o4",
+        "v:div",
+        "v:o4div",
+        "rh:l12",
+        "rh:l12t30",
+        "rh:l12le",
+        "rh:l12T4",
+        "rh:lrh_l12",
+        "rh:lrh_l12le",
+        "rh:lrh_l12t30",
+        "rh:lrh_l12T4"
+      ],
+      "hours_utc": "00",
+      "description": "Per-pixel ridges fitted on 00 UTC frames only (mix8: 8 RH, 3 T, 4 U, 4 V members); uses the previous 12 hours and the next hour.",
+      "file": "linear/utc00_mix8.npz"
+    }
+  },
+  "files": [
+    {
+      "path": "linear/day_mos.npz",
+      "bytes": 35873724
+    },
+    {
+      "path": "linear/kernel_ridge.npz",
+      "bytes": 212324906
+    },
+    {
+      "path": "linear/mos.npz",
+      "bytes": 504082966
+    },
+    {
+      "path": "linear/utc00_mix8.npz",
+      "bytes": 30744880
+    },
+    {
+      "path": "static.npz",
+      "bytes": 10216
+    },
+    {
+      "path": "unets/fgsk.pt",
+      "bytes": 79816865
+    },
+    {
+      "path": "unets/fgsks7.pt",
+      "bytes": 79833445
+    },
+    {
+      "path": "unets/fhw1.pt",
+      "bytes": 79816865
+    },
+    {
+      "path": "unets/fhw2.pt",
+      "bytes": 79816865
+    },
+    {
+      "path": "unets/fic.pt",
+      "bytes": 79834943
+    },
+    {
+      "path": "unets/ficctx.pt",
+      "bytes": 79925605
+    },
+    {
+      "path": "unets/ficctxder.pt",
+      "bytes": 79944395
+    },
+    {
+      "path": "unets/ficctxders7.pt",
+      "bytes": 79945103
+    },
+    {
+      "path": "unets/ficctxgsk.pt",
+      "bytes": 79932875
+    },
+    {
+      "path": "unets/ficctxgsks7.pt",
+      "bytes": 79933583
+    },
+    {
+      "path": "unets/ficctxs7.pt",
+      "bytes": 79932521
+    },
+    {
+      "path": "unets/ficd4.pt",
+      "bytes": 79835651
+    },
+    {
+      "path": "unets/ficgsk.pt",
+      "bytes": 79851877
+    },
+    {
+      "path": "unets/fics7.pt",
+      "bytes": 79835651
+    },
+    {
+      "path": "unets/ficw12.pt",
+      "bytes": 79925605
+    },
+    {
+      "path": "unets/ficw12s7.pt",
+      "bytes": 79932521
+    },
+    {
+      "path": "unets/fm30.pt",
+      "bytes": 79816865
+    },
+    {
+      "path": "unets/fm30d2.pt",
+      "bytes": 79833445
+    },
+    {
+      "path": "unets/fm30d2tw.pt",
+      "bytes": 159479886
+    },
+    {
+      "path": "unets/fm30d3.pt",
+      "bytes": 79833445
+    },
+    {
+      "path": "unets/fm30d3s11.pt",
+      "bytes": 79840715
+    },
+    {
+      "path": "unets/fm30d3s23.pt",
+      "bytes": 79840715
+    },
+    {
+      "path": "unets/fm30d3s7.pt",
+      "bytes": 79840361
+    },
+    {
+      "path": "unets/fm30d4.pt",
+      "bytes": 79833445
+    },
+    {
+      "path": "unets/fm30d4s7.pt",
+      "bytes": 79840361
+    },
+    {
+      "path": "unets/fmo3.pt",
+      "bytes": 79835297
+    },
+    {
+      "path": "unets/fpix.pt",
+      "bytes": 82325852
+    },
+    {
+      "path": "unets/fpos32.pt",
+      "bytes": 80221090
+    },
+    {
+      "path": "unets/members.json",
+      "bytes": 7703
+    }
+  ]
 }

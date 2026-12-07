@@ -1,0 +1,106 @@
+.root {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(90, 209, 230, 0.45);
+  background: var(--accent-soft);
+  color: var(--accent);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+
+.play:hover:not(:disabled) {
+  background: rgba(90, 209, 230, 0.26);
+}
+
+.play[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--text-inverse);
+}
+
+.play:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.track {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.tick {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 26px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.night {
+  color: var(--text-3);
+}
+
+.tick:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--text-1);
+}
+
+.active,
+.active:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--text-inverse);
+  font-weight: var(--fw-semibold);
+}
+
+.tick:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.frostDot {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--frost);
+}
+
+.active .frostDot {
+  background: var(--text-inverse);
+}
+
+.current {
+  flex: none;
+  min-width: 78px;
+  text-align: right;
+  font-size: 12px;
+  color: var(--text-3);
+}

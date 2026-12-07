@@ -1,0 +1,238 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "http://localhost:8000/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1",
+    "path": "/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1",
+    "query": {}
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "content-length": "620025",
+      "cache-control": "public, max-age=31536000, immutable",
+      "etag": "\"f9be401d578fa908f073485ca81d5699\""
+    },
+    "body": {
+      "forecast_id": "8e664f93-f11f-4fe2-8534-8370d25142d1",
+      "created_at": "2026-12-05T21:29:07.675003Z",
+      "model": {
+        "name": "jadnet-v10b",
+        "version": "2026.12.05"
+      },
+      "client_reference": "example-2024-07-10",
+      "input": {
+        "start_time": "2024-07-09T12:00:00Z",
+        "end_time": "2024-07-11T12:00:00Z",
+        "hours": 49
+      },
+      "latency_ms": 7094.3,
+      "units": {
+        "rh": "%",
+        "t": "K",
+        "u": "m/s",
+        "v": "m/s"
+      },
+      "grid": {
+        "rows": 70,
+        "cols": 35,
+        "row_order": "south_to_north",
+        "col_order": "west_to_east",
+        "lats": [
+          -10.2642,
+          -10.23723,
+          "… 70 en total"
+        ],
+        "lons": [
+          -78.033,
+          -78.00566,
+          "… 35 en total"
+        ]
+      },
+      "warnings": [],
+      "forecasts": [
+        {
+          "valid_time": "2024-07-10T00:00:00Z",
+          "summary": {
+            "rh": {
+              "min": 25.237,
+              "mean": 68.245,
+              "max": 100.0
+            },
+            "t": {
+              "min": 277.053,
+              "mean": 282.539,
+              "max": 291.142
+            },
+            "u": {
+              "min": -3.349,
+              "mean": -0.003,
+              "max": 2.024
+            },
+            "v": {
+              "min": -2.741,
+              "mean": 0.092,
+              "max": 4.391
+            }
+          },
+          "grid": {
+            "rh": [
+              [
+                87.809,
+                85.075,
+                "… 35 en total"
+              ],
+              [
+                87.75,
+                85.914,
+                "… 35 en total"
+              ],
+              "… 70 en total"
+            ],
+            "t": [
+              [
+                289.045,
+                289.015,
+                "… 35 en total"
+              ],
+              [
+                289.025,
+                288.997,
+                "… 35 en total"
+              ],
+              "… 70 en total"
+            ],
+            "u": [
+              [
+                -0.568,
+                -0.28,
+                "… 35 en total"
+              ],
+              [
+                -0.323,
+                -0.037,
+                "… 35 en total"
+              ],
+              "… 70 en total"
+            ],
+            "v": [
+              [
+                4.391,
+                3.957,
+                "… 35 en total"
+              ],
+              [
+                4.136,
+                3.685,
+                "… 35 en total"
+              ],
+              "… 70 en total"
+            ]
+          }
+        },
+        {
+          "valid_time": "2024-07-10T03:00:00Z",
+          "summary": {
+            "rh": {
+              "min": 24.418,
+              "mean": 73.766,
+              "max": 99.974
+            },
+            "t": {
+              "min": 267.436,
+              "mean": 280.751,
+              "max": 294.16
+            },
+            "u": {
+              "min": -8.095,
+              "mean": -0.575,
+              "max": 11.314
+            },
+            "v": {
+              "min": -11.437,
+              "mean": -0.352,
+              "max": 7.693
+            }
+          },
+          "grid": {
+            "rh": [
+              [
+                95.67,
+                96.146,
+                "… 35 en total"
+              ],
+              [
+                95.936,
+                95.911,
+                "… 35 en total"
+              ],
+              "… 70 en total"
+            ],
+            "t": [
+              [
+                288.38,
+                287.854,
+                "… 35 en total"
+              ],
+              [
+                288.307,
+                287.936,
+                "… 35 en total"
+              ],
+              "… 70 en total"
+            ],
+            "u": [
+              [
+                -1.181,
+                -1.044,
+                "… 35 en total"
+              ],
+              [
+                -2.518,
+                -2.893,
+                "… 35 en total"
+              ],
+              "… 70 en total"
+            ],
+            "v": [
+              [
+                5.255,
+                3.314,
+                "… 35 en total"
+              ],
+              [
+                5.163,
+                2.513,
+                "… 35 en total"
+              ],
+              "… 70 en total"
+            ]
+          }
+        },
+        "… 9 en total"
+      ],
+      "links": {
+        "self": "http://localhost:8000/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1",
+        "maps": [
+          {
+            "valid_time": "2024-07-10T00:00:00Z",
+            "rh": "http://localhost:8000/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1/maps/rh.png?valid_time=2024-07-10T00%3A00%3A00Z",
+            "t": "http://localhost:8000/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1/maps/t.png?valid_time=2024-07-10T00%3A00%3A00Z",
+            "wind": "http://localhost:8000/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1/maps/wind.png?valid_time=2024-07-10T00%3A00%3A00Z"
+          },
+          {
+            "valid_time": "2024-07-10T03:00:00Z",
+            "rh": "http://localhost:8000/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1/maps/rh.png?valid_time=2024-07-10T03%3A00%3A00Z",
+            "t": "http://localhost:8000/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1/maps/t.png?valid_time=2024-07-10T03%3A00%3A00Z",
+            "wind": "http://localhost:8000/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1/maps/wind.png?valid_time=2024-07-10T03%3A00%3A00Z"
+          },
+          "… 9 en total"
+        ],
+        "point": "http://localhost:8000/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1/point?lat={lat}&lon={lon}",
+        "alerts": "http://localhost:8000/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1/alerts",
+        "recommendations": "http://localhost:8000/v1/forecasts/8e664f93-f11f-4fe2-8534-8370d25142d1/recommendations?activity={activity}&lat={lat}&lon={lon}",
+        "activities": "http://localhost:8000/v1/activities"
+      }
+    }
+  }
+}

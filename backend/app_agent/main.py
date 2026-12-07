@@ -9,10 +9,10 @@ from langgraph.checkpoint.postgres import PostgresSaver
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
-from app_agent.agent.core import create_agent
-from app_agent.api import router
-from app_agent.repository import ConversationRepository
-from app_agent.settings import get_settings
+from app.agent.core import create_agent
+from app.api import router
+from app.repository import ConversationRepository
+from app.settings import get_settings
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s")
 logger = logging.getLogger("app")
@@ -33,6 +33,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         checkpointer = PostgresSaver(pool)
         checkpointer.setup()
+        app.state.checkpointer = checkpointer
         app.state.repository = ConversationRepository(pool)
         app.state.repository.create_schema()
         app.state.agent = create_agent(settings.agent_model, checkpointer)
@@ -43,9 +44,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(
-    title="Weather agent API",
-    description="Chat agent for the GFS -> WRF downscaling challenge. It calls the model API as a tool.",
-    version="1.0.0",
+    title="Andes 3 km agent API",
+    description=(
+        "Chat assistant for mountain weather in the Cordillera Blanca (3 km frost, temperature, humidity and wind"
+        " forecasts). It calls the model API through its tools, streams answers as Server-Sent Events and keeps"
+        " the conversations per thread."
+    ),
+    version="2.0.0",
     lifespan=lifespan,
 )
 app.include_router(router)
