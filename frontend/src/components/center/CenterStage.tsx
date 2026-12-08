@@ -87,7 +87,8 @@ export default function CenterStage() {
   );
 
   // ---- fields on the terrain
-  const frost = useFrostProbability(forecast, validTime, features, frostView);
+  const tHour = useMemo(() => getField(forecast, 't', hour), [forecast, hour]);
+  const frost = useFrostProbability(forecast, validTime, features, frostView, tHour);
   const modelField = useMemo(() => getField(forecast, variable, hour), [forecast, variable, hour]);
   const field = frostView ? frost.field : modelField;
   const gfsField = useMemo(

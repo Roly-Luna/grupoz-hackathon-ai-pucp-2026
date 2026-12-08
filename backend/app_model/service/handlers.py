@@ -11,6 +11,7 @@ Stored forecasts never change, so every GET of a stored forecast or of a product
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import time
 from collections.abc import Callable
@@ -27,6 +28,8 @@ from pydantic import BaseModel
 
 from service import API_VERSION
 from service.core.grid import VARIABLES, StaticGrid
+from service.core.live_gfs import SOURCE as LIVE_SOURCE
+from service.core.live_gfs import LiveGfs, LiveGfsProvider, LiveGfsUnavailableError, default_day
 from service.core.modes import DEFAULT_MODE, ForecastMode
 from service.core.products import (
     ALERT_RULES,
@@ -100,6 +103,8 @@ from service.schemas import (
     InputRequirements,
     InputSpec,
     InputWindow,
+    LiveForecastRequest,
+    LiveGfsResponse,
     MapLinks,
     MapVariable,
     ModelCardResponse,
@@ -1181,3 +1186,103 @@ def render_frost_map(request: Request, forecast_id: UUID, valid_time: datetime |
         return render_probability_map(probability, forecaster.grid, threshold_c, FROST_DECISION_P, title)
 
     return cached_response(request, record, PNG_MEDIA_TYPE, draw)
+
+
+def live_snapshot(provider: LiveGfsProvider) -> LiveGfs:
+    """Read the current GFS download, mapping "nothing downloaded yet" to 503.
+
+    Args:
+        provider: The cached Open-Meteo download.
+
+    Returns:
+        The download (possibly stale).
+
+    Raises:
+        HTTPException: 503 when there is no download yet.
+    """
+    try:
+        return provider.get()
+    except LiveGfsUnavailableError as error:
+        raise http_error(status.HTTP_503_SERVICE_UNAVAILABLE, str(error)) from error
+
+
+def stale_warning(snapshot: LiveGfs) -> str | None:
+    """Explain why a download is older than the refresh age.
+
+    Args:
+        snapshot: The download.
+
+    Returns:
+        A Spanish warning, or None when the download is fresh.
+    """
+    if not snapshot.stale:
+        return None
+    reason = f" ({snapshot.error})" if snapshot.error else ""
+    return (f"No se pudo actualizar el GFS de Open-Meteo{reason}; se usa la última descarga, del "
+            f"{snapshot.fetched_at.strftime('%Y-%m-%d %H:%M')} UTC.")
+
+
+def latest_gfs(provider: LiveGfsProvider) -> Response:
+    """Serve the cached GFS forecast in the model's input layout (base64 float32), with its available days.
+
+    Args:
+        provider: The cached Open-Meteo download.
+
+    Returns:
+        The download body; ``Cache-Control: no-cache`` because it changes with every GFS run.
+
+    Raises:
+        HTTPException: 503 when there is no download yet.
+    """
+    snapshot = live_snapshot(provider)
+    days = sorted(snapshot.windows())
+    cube = np.ascontiguousarray(snapshot.cube, dtype="<f4")
+    body = LiveGfsResponse(
+        source=LIVE_SOURCE, fetched_at=snapshot.fetched_at, stale=snapshot.stale, warning=stale_warning(snapshot),
+        start_time=aware_utc(snapshot.times[0]), end_time=aware_utc(snapshot.times[-1]), hours=len(snapshot.times),
+        shape=list(cube.shape), variables=list(VARIABLES), layout="float32 little-endian, C order (hour, row, col, "
+        "variable); row 0 = north (lat -7.25), column 0 = west (lon -79.0)", days=days,
+        default_day=default_day(days), data=base64.b64encode(cube.tobytes()).decode("ascii"),
+    )
+    return Response(content=json_bytes(body), media_type=JSON_MEDIA_TYPE, headers={"Cache-Control": "no-cache"})
+
+
+def create_live_forecast(request: Request, body: LiveForecastRequest, provider: LiveGfsProvider,
+                         forecaster: Forecaster, repository: ForecastRepository) -> Response:
+    """Forecast a day from the current GFS: cut its 49-hour window from the download and run ``create_forecast``.
+
+    Args:
+        request: The incoming request.
+        body: The day and the options of ``POST /v1/forecasts``.
+        provider: The cached Open-Meteo download.
+        forecaster: The loaded model.
+        repository: The storage.
+
+    Returns:
+        The same 201 response as ``POST /v1/forecasts``; a stale download adds the header ``X-GFS-Warning``.
+
+    Raises:
+        HTTPException: 422 when the day has no full window in the download, 503 when there is no download.
+    """
+    snapshot = live_snapshot(provider)
+    days = sorted(snapshot.windows())
+    day = body.day or default_day(days)
+    if day is None or day not in days:
+        raise http_error(status.HTTP_422_UNPROCESSABLE_CONTENT,
+                         f"The current GFS download has no full 49-hour window for day {day}",
+                         [f"available days: {', '.join(str(d) for d in days) or 'none'}"])
+    start, frames = snapshot.window(day)
+    rounded = np.round(frames.astype(np.float64), 2)
+    gfs = {"start_time": aware_utc(start),
+           "frames": [{name: rounded[i, :, :, k].tolist() for k, name in enumerate(VARIABLES)}
+                      for i in range(len(rounded))]}
+    reference = body.client_reference or f"gfs-live {day} (descarga {snapshot.fetched_at:%Y-%m-%dT%H:%MZ})"
+    forecast_request = ForecastRequest.model_validate({
+        "gfs": gfs, "target_times": body.target_times, "cells": body.cells, "client_reference": reference,
+        "mode": body.mode,
+    })
+    response = create_forecast(request, forecast_request, forecaster, repository)
+    warning = stale_warning(snapshot)
+    if warning:
+        response.headers["X-GFS-Warning"] = warning.encode("ascii", "replace").decode("ascii")
+    return response

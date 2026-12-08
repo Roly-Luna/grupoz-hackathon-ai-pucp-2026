@@ -5,7 +5,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Body, Query, Request, Response, status
 
 from service import handlers
-from service.dependencies import ForecasterDep, MaybeForecaster, MaybeRepository, RepositoryDep
+from service.dependencies import ForecasterDep, LiveGfsDep, MaybeForecaster, MaybeRepository, RepositoryDep
 from service.schemas import (
     FORECAST_REQUEST_EXAMPLES,
     ActivitiesResponse,
@@ -20,6 +20,8 @@ from service.schemas import (
     FrostResponse,
     FrostThreshold,
     HealthResponse,
+    LiveForecastRequest,
+    LiveGfsResponse,
     Latitude,
     Longitude,
     MapVariablePath,
@@ -114,6 +116,49 @@ def create_forecast(request: Request,
         The 201 response with the forecast body.
     """
     return handlers.create_forecast(request, body, forecaster, repository)
+
+
+@router.get("/v1/gfs/latest", response_model=LiveGfsResponse, tags=["gfs"],
+            summary="Current GFS forecast from Open-Meteo, in the model's input layout",
+            responses={200: {"headers": {"Cache-Control": {"description": "no-cache", "schema": {"type": "string"}}}},
+                       **UNAVAILABLE},
+            description="The latest GFS 0.25° forecast of the 17 x 13 input grid, downloaded from Open-Meteo with the "
+                        "official gfs_forecast.py and cached (refreshed every few hours; when Open-Meteo fails, the "
+                        "previous download is served with stale=true). Lists the UTC days whose recommended 49-hour "
+                        "window is complete. Use POST /v1/forecasts/live to forecast one of them.")
+def latest_gfs(provider: LiveGfsDep) -> Response:
+    """Serve the cached GFS download.
+
+    Args:
+        provider: The Open-Meteo GFS provider.
+
+    Returns:
+        The download body.
+    """
+    return handlers.latest_gfs(provider)
+
+
+@router.post("/v1/forecasts/live", status_code=status.HTTP_201_CREATED, response_model=ForecastResponse,
+             tags=["forecasts"], summary="Downscale today's GFS forecast (Open-Meteo) to WRF maps",
+             responses={**CREATED, **INVALID, **UNAVAILABLE},
+             description="Same as POST /v1/forecasts, but the GFS frames are the 49-hour window of `day` taken from "
+                         "the current Open-Meteo forecast (GET /v1/gfs/latest). An empty body {} forecasts the night "
+                         "that starts this evening in Lima. A stale download adds the header X-GFS-Warning.")
+def create_live_forecast(request: Request, body: LiveForecastRequest, provider: LiveGfsDep,
+                         forecaster: ForecasterDep, repository: RepositoryDep) -> Response:
+    """Create a forecast from the current GFS.
+
+    Args:
+        request: The incoming request.
+        body: The day and the forecast options.
+        provider: The Open-Meteo GFS provider.
+        forecaster: The loaded model.
+        repository: The storage.
+
+    Returns:
+        The 201 response with the forecast body.
+    """
+    return handlers.create_live_forecast(request, body, provider, forecaster, repository)
 
 
 @router.get("/v1/forecasts/{forecast_id}", response_model=ForecastResponse, tags=["forecasts"],

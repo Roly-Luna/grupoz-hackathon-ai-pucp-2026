@@ -2,7 +2,7 @@
 
 API REST (FastAPI) con un único agente conversacional, el **Asistente Andes 3 km**. Usa [deepagents](https://github.com/langchain-ai/deepagents) (LangGraph) y un LLM configurable (por defecto Gemini).
 
-El agente responde sobre clima de montaña en la Cordillera Blanca: heladas, temperatura, humedad, viento a 3 km y las mejores horas para actividades de campo. Saca los números de la API del modelo ([app_modelo](../app_modelo/README.md)) a través de sus tools; nunca los inventa.
+El agente responde sobre clima de montaña en la Cordillera Blanca: heladas, temperatura, humedad, viento a 3 km y las mejores horas para actividades de campo. Saca los números de la API del modelo ([backend/app_model](../app_model/README.md)) a través de sus tools; nunca los inventa.
 
 Todo el estado se guarda en Supabase, nada en local:
 - la **memoria** del agente, es decir, los checkpoints de LangGraph por `thread_id`;
@@ -22,13 +22,13 @@ Todo el estado se guarda en Supabase, nada en local:
 
 ## Arquitectura
 
-El sistema tiene tres servicios en [docker/docker-compose.yaml](../docker/docker-compose.yaml):
+El sistema tiene tres servicios en [docker/docker-compose.yaml](../../docker/docker-compose.yaml):
 
 | Servicio | Carpeta | Puerto | Papel |
 |---|---|---|---|
-| `frontend` | [frontend/](../frontend/) | 3000 | Web (nginx). Reenvía `/agent/*` a esta API, y `/api/*` y `/v1/*` a la API del modelo. |
+| `frontend` | [frontend/](../../frontend/) | 3000 | Web (nginx). Reenvía `/agent/*` a esta API, y `/api/*` y `/v1/*` a la API del modelo. |
 | `agent-api` | `app/` (esta carpeta) | 8001 | El agente: recibe el chat, llama al LLM y a las tools, y guarda memoria y log. |
-| `model-api` | [app_modelo/](../app_modelo/README.md) | 8000 | Genera y guarda los pronósticos a 3 km. Las tools del agente lo consultan por HTTP. |
+| `model-api` | [app_model/](../app_model/README.md) | 8000 | Genera y guarda los pronósticos a 3 km. Las tools del agente lo consultan por HTTP. |
 
 Dentro del contenedor, `MODEL_API_URL` vale `http://model-api:8000`. El agente y la API del modelo usan la misma base de datos de Supabase, pero el agente solo escribe en sus propias tablas.
 
@@ -75,7 +75,7 @@ flowchart LR
 
     PLACES[("tools/places.json<br/>12 lugares del dominio<br/>find_place y nearest_place")]
 
-    subgraph MAPI["model-api :8000 · app_modelo"]
+    subgraph MAPI["model-api :8000 · backend/app_model"]
         direction TB
         M_FC["GET /v1/forecasts/{id}?cells=0:0"]
         M_PT["GET /v1/forecasts/{id}/point"]
@@ -606,14 +606,15 @@ app/
 
 ## Configuración
 
-Todas las variables se leen del `.env` de la raíz (ver [.env.example](../.env.example)), mediante [settings.py](settings.py).
+Todas las variables se leen del `.env` de la raíz (ver [.env.example](../../.env.example)), mediante [settings.py](settings.py).
 
 | Variable | Default | Uso |
 |---|---|---|
 | `AGENT_MODEL` | `google_genai:gemini-3.5-flash-lite` | LLM en formato `<provider>:<model>`. |
 | `GOOGLE_API_KEY` | (según el proveedor) | La lee LangChain para Gemini. |
 | `MODEL_API_URL` | `http://localhost:8000` | Docker Compose la fija en `http://model-api:8000`. |
-| `DATABASE_HOST` / `DATABASE_USER` / `DATABASE_PASSWORD` | (obligatorias) | Las mismas credenciales de Supabase que usa `app_modelo`. La conexión usa `sslmode=require` y `connect_timeout=10`. |
+| `DATABASE_HOST` / `DATABASE_USER` / `DATABASE_PASSWORD` | (obligatorias) | Las mismas credenciales de Supabase que usa `backend/app_model`. La conexión usa `connect_timeout=10` y `sslmode=require`, salvo con `DATABASE_SSLMODE`. |
+| `DATABASE_SSLMODE` | `require` | `disable` para el Postgres local de `docker/docker-compose.local-db.yaml`. |
 | `DATABASE_PORT` / `DATABASE_NAME` | `5432` / `postgres` | Puerto y base de datos. |
 | `DATABASE_POOL_SIZE` | `4` | Máximo de conexiones del pool que comparten la memoria y el log. |
 | `STREAM_PING_SECONDS` | `15` | Segundos sin eventos antes de cada `: ping` del stream. |
@@ -629,7 +630,7 @@ docker compose -f docker/docker-compose.yaml up -d --no-deps --no-build agent-ap
 docker compose -f docker/docker-compose.yaml logs -f agent-api
 ```
 
-En local, desde la raíz del repo y con `app_modelo` en el puerto 8000:
+En local, desde la raíz del repo y con `backend/app_model` en el puerto 8000:
 
 ```bash
 PYTHONPATH=. .venv/bin/python -m uvicorn app.main:app --env-file .env --port 8001

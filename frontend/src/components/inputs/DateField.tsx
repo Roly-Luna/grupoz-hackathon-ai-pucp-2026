@@ -1,4 +1,7 @@
-/** Fecha: a button with the chosen day that opens a calendar popover where only the valid days are enabled. */
+/**
+ * Fecha: a button with the chosen day that opens a calendar popover where only the valid days are enabled, a quick
+ * "Esta noche" pick from the live GFS, and a line under it that says where the GFS of the chosen day comes from.
+ */
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { defaultTargetTimes } from '../../data/index.ts';
@@ -29,9 +32,10 @@ interface CalendarProps {
   validDays: readonly string[];
   value: string | null;
   onSelect: (day: string) => void;
+  hint: string;
 }
 
-function Calendar({ validDays, value, onSelect }: CalendarProps) {
+function Calendar({ validDays, value, onSelect, hint }: CalendarProps) {
   const valid = useMemo(() => new Set(validDays), [validDays]);
   const months = useMemo(() => [...new Set(validDays.map(monthOf))].sort(), [validDays]);
   const first = validDays[0] ?? '2024-07-03';
@@ -128,15 +132,48 @@ function Calendar({ validDays, value, onSelect }: CalendarProps) {
           );
         })}
       </div>
-      <p className={s.popHint}>GFS real de jul–ago 2024</p>
+      <p className={s.popHint}>{hint}</p>
     </div>
+  );
+}
+
+/** "18:40" in Lima for an ISO UTC time. */
+function limaClock(iso: string): string {
+  return new Date(iso).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Lima' });
+}
+
+/** Where the GFS of the chosen day comes from: the live Open-Meteo download or the Jul–Aug 2024 archive. */
+function SourceNote({ day }: { day: string | null }) {
+  const { live, liveStatus, liveError } = useAssets();
+  if (!day) return null;
+  if (live?.days.includes(day)) {
+    return (
+      <span className={live.stale ? s.sourceWarn : s.sourceNote} title={live.warning ?? live.source}>
+        <span className={s.liveDot} aria-hidden="true" />
+        GFS de hoy (Open-Meteo) · descargado {limaClock(live.fetchedAt)}
+        {live.stale ? ' · copia en caché' : ''}
+      </span>
+    );
+  }
+  return (
+    <span className={s.sourceNote} title={liveStatus === 'error' ? `GFS en vivo no disponible: ${liveError}` : undefined}>
+      Archivo GFS jul–ago 2024{liveStatus === 'error' ? ' · GFS en vivo no disponible' : ''}
+    </span>
   );
 }
 
 export default function DateField() {
   const { state, dispatch } = useStore();
-  const { meta } = useAssets();
-  const label = state.day ? shortDayLabel(state.day) : meta ? 'Elige un día' : 'Cargando…';
+  const { meta, live, liveStatus } = useAssets();
+  const isLive = !!state.day && !!live?.days.includes(state.day);
+  const label = state.day ? shortDayLabel(state.day) : meta && liveStatus !== 'loading' ? 'Elige un día' : 'Cargando…';
+  const tonight = live?.defaultDay && meta?.validDays.includes(live.defaultDay) ? live.defaultDay : null;
+  const hint = live && live.days.length > 0
+    ? `GFS de hoy (Open-Meteo): ${live.days.length} días · archivo: jul–ago 2024`
+    : 'GFS real de jul–ago 2024 (archivo)';
+  const select = (day: string) => {
+    if (day !== state.day) dispatch({ type: 'setDay', day, targets: defaultTargetTimes(day) });
+  };
 
   return (
     <div className={s.field}>
@@ -150,23 +187,43 @@ export default function DateField() {
             <CalendarIcon />
             <span className="visually-hidden">Fecha: </span>
             <span className={s.triggerValue}>{label}</span>
+            {isLive ? <span className={s.liveTag}>En vivo</span> : null}
             <ChevronIcon />
           </>
         }
       >
         {(close) =>
           meta ? (
-            <Calendar
-              validDays={meta.validDays}
-              value={state.day}
-              onSelect={(day) => {
-                if (day !== state.day) dispatch({ type: 'setDay', day, targets: defaultTargetTimes(day) });
-                close();
-              }}
-            />
+            <div className={s.datePop}>
+              {tonight ? (
+                <div className={s.quickRow}>
+                  <button
+                    type="button"
+                    className={`${s.quick} ${state.day === tonight ? s.quickOn : ''}`}
+                    onClick={() => {
+                      select(tonight);
+                      close();
+                    }}
+                    title="La noche que empieza hoy en Lima, con el GFS más reciente"
+                  >
+                    Esta noche · GFS de hoy
+                  </button>
+                </div>
+              ) : null}
+              <Calendar
+                validDays={meta.validDays}
+                value={state.day}
+                hint={hint}
+                onSelect={(day) => {
+                  select(day);
+                  close();
+                }}
+              />
+            </div>
           ) : null
         }
       </Popover>
+      <SourceNote day={state.day} />
     </div>
   );
 }

@@ -5,6 +5,10 @@
  * the query is built from features.frostParams (a time-like parameter gets the hour's valid_time, other required
  * parameters their declared default) and the response is searched for a 70 x 35 matrix that belongs to the hour.
  * Probabilities given as 0..1 are scaled to %.
+ *
+ * The current API returns per-hour summaries plus its calibration (sigma_k, threshold_c), not the matrix. Then the
+ * map is computed here with the API's own formula, p = Phi((threshold_c - T_c) / sigma_k), on the forecast's T of
+ * that hour: the same numbers as frost.png and the per-pixel answers of the endpoint.
  */
 
 import { useEffect, useState } from 'react';
@@ -79,6 +83,29 @@ export function extractFrostField(body: Json, validTime: string): Float32Array |
   return field;
 }
 
+/** Standard normal CDF (Abramowitz-Stegun 7.1.26 erf, |error| < 1.5e-7). */
+function phi(z: number): number {
+  const x = Math.abs(z) / Math.SQRT2;
+  const t = 1 / (1 + 0.3275911 * x);
+  const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return z >= 0 ? 0.5 * (1 + y) : 0.5 * (1 - y);
+}
+
+/** Per-pixel probability (%) from the hour's temperature (degC) and the calibration the API returned. */
+export function frostFromTemperature(body: Json, tField: Float32Array | null): Float32Array | null {
+  if (!tField || tField.length !== SIZE || !isRecord(body)) return null;
+  const cal = isRecord(body.calibration) ? body.calibration : {};
+  const sigma = typeof cal.sigma_k === 'number' && cal.sigma_k > 0 ? cal.sigma_k : null;
+  const threshold = typeof body.threshold_c === 'number' ? body.threshold_c : 0;
+  if (sigma === null) return null;
+  const out = new Float32Array(SIZE);
+  for (let i = 0; i < SIZE; i++) {
+    const t = tField[i]!;
+    out[i] = Number.isFinite(t) ? 100 * phi((threshold - t) / sigma) : Number.NaN;
+  }
+  return out;
+}
+
 function buildParams(features: ApiFeatures, validTime: string): FrostParams {
   const params: FrostParams = {};
   for (const p of features.frostParams ?? []) {
@@ -101,6 +128,7 @@ export function useFrostProbability(
   validTime: string | null,
   features: ApiFeatures | null,
   enabled: boolean,
+  tField: Float32Array | null = null,
 ): FrostProbability {
   const [state, setState] = useState<FrostProbability>({ field: null, loading: false, error: null });
   const id = forecast?.forecast_id ?? null;
@@ -121,7 +149,7 @@ export function useFrostProbability(
     api
       .frost(id, buildParams(features, validTime), { signal: ctrl.signal })
       .then((body) => {
-        const field = extractFrostField(body, validTime);
+        const field = extractFrostField(body, validTime) ?? frostFromTemperature(body, tField);
         if (!field) throw new Error('Respuesta sin mapa de probabilidad');
         cache.set(key, field);
         setState({ field, loading: false, error: null });
@@ -131,6 +159,7 @@ export function useFrostProbability(
         setState({ field: null, loading: false, error: describeError(e) });
       });
     return () => ctrl.abort();
+    // tField changes with (forecast, hour), already covered by id and validTime.
   }, [enabled, features, id, validTime]);
 
   return state;

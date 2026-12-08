@@ -1,0 +1,32 @@
+# Day-view MOS ("d" in the blend: m = 2/3 m6 + 1/3 d at 01-23 UTC).
+#
+# Same estimator as the local MOS with other inputs: the GFS state at t on the 4 x 4 cells plus the daily
+# mean (4 x 4 cells) and daily range (2 x 2 cells) of every GFS variable over the whole UTC day.
+
+view: day
+penalty_multiplier: 0.125      # every lam_neff is multiplied by this (10.0 x 0.125 = 1.25)
+
+# VBASE
+base:
+  tau: 45.0
+  a: 0.3
+  sigma: 2.0
+  lams: [2.0, 1.0, 2.0, 4.0]
+  lam_neff: 10.0
+  rh_lapse: null
+
+# Designs: per_target = (thermo, thermo, wind, wind). Each block: fields, cells ("s4" = 4 x 4 stencil, "s2" = 2 x 2
+# enclosing cells), hour offsets and the column weight after standardization.
+designs:
+  thermo:
+    targets: [0, 1]
+    blocks:
+      - {fields: [rh, t, u, v], cells: s4, offsets: [0], scale: 1.0}
+      - {fields: ["dmean:rh", "dmean:t", "dmean:u", "dmean:v"], cells: s4, offsets: [0], scale: 1.0}
+      - {fields: ["drange:rh", "drange:t", "drange:u", "drange:v"], cells: s2, offsets: [0], scale: 1.0}
+  wind:
+    targets: [2, 3]
+    blocks:
+      - {fields: [t, u, v], cells: s4, offsets: [0], scale: 1.0}
+      - {fields: ["dmean:t", "dmean:u", "dmean:v"], cells: s4, offsets: [0], scale: 1.0}
+      - {fields: ["drange:t", "drange:u", "drange:v"], cells: s2, offsets: [0], scale: 1.0}

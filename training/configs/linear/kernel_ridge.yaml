@@ -1,0 +1,41 @@
+# Kernel ridges v3pt3h, v3pt3q, v3pt3e: the "r" share of the linear part (mean of the three).
+
+# Shared settings (BASE + V3_).
+pc_exponent: 0.25          # g: inside a block, principal component j is scaled by (S_j / S_1) ** g
+hour_kernel_share: 0.3     # a: hour kernel = a + (1 - a) exp(-dh^2 / 2 sigma^2)
+recency_days: 45.0         # tau: recency weights exp(-|train_end - day| / tau)
+penalties: [64.0, 128.0, 256.0, 256.0]   # lams per target (RH, T, U, V), before the version multiplier
+window: [4, 14, 3, 9]      # GFS rows 4..13, columns 3..8 (10 x 6 = 60 cells over the WRF domain)
+
+# Predictor blocks, in this order: one PCA per field over the window cells.
+raw_fields: [rh, t, u, v]
+raw_components: 64         # kv (capped at the 60 window cells)
+derived_fields: ["gx:t", "gy:t", uu, spd, div]
+derived_components: 32
+derived_weight_scale: 0.5  # derived blocks use the group weights below times 0.5
+
+# Hour-offset groups of every block (G0): offsets ("first" = first frame of the UTC day) and kernel weight.
+groups:
+  - {offsets: [0], weight: 1.0}
+  - {offsets: [-2, -1, 1, 2], weight: 4.0}
+  - {offsets: [-6, -4, 4, 6], weight: 4.0}
+  - {offsets: [first], weight: 1.0}
+
+# One kernel per WRF target ("v3pt"): U and V share one fit.
+kernels:
+  rh: {targets: [0], sigma: 2.0, drop_first_group: false, drop_rh_block: false}
+  t:  {targets: [1], sigma: 4.0, drop_first_group: true, drop_rh_block: false}
+  uv: {targets: [2, 3], sigma: 4.0, drop_first_group: true, drop_rh_block: true}
+
+# Every penalty (hours 01-23) is multiplied by the version multiplier; the 00 UTC stencil map is unchanged.
+versions:
+  v3pt3h: 0.5
+  v3pt3q: 0.25
+  v3pt3e: 0.125
+
+# 00 UTC frames (h0_stencil): per-pixel ridge on the 4 x 4 GFS cells (stencil_map), fitted on the 00 UTC rows.
+# In v10b these frames are replaced by the mix8 map, but they are kept in predictions.npz.
+stencil_00utc:
+  recency_days: 45.0
+  ridge_t_u_v: 0.1
+  ridge_rh: 0.3

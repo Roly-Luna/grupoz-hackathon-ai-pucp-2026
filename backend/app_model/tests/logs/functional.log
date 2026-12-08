@@ -1,0 +1,9 @@
+...[live] POST /v1/forecasts wall time: 9345.3 ms
+[live] POST /v1/forecasts latency_ms (server): 8792.9 ms
+.s..[live] POST /v1/forecasts fast latency_ms (server): 2624.7 ms
+....................[live] PNG download median: 816.8 ms
+[live] PNG download max: 1707.9 ms
+.......
+=========================== short test summary info ============================
+SKIPPED [1] tests/functional/test_live_api.py:325: final_blend_v10b_mix8_day_w13_fields.npz is not in this repository (it comes from training/, see training/README.md)
+33 passed, 1 skipped in 253.47s (0:04:13)

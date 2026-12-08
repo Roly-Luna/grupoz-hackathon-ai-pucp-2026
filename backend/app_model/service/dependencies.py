@@ -4,6 +4,7 @@ from typing import Annotated
 
 from fastapi import Depends, Request, status
 
+from service.core.live_gfs import LiveGfsProvider
 from service.handlers import Forecaster, http_error
 from service.repository import ForecastRepository
 
@@ -67,7 +68,26 @@ def required_repository(repository: Annotated[ForecastRepository | None, Depends
     return repository
 
 
+def required_live_gfs(request: Request) -> LiveGfsProvider:
+    """Return the Open-Meteo GFS provider or fail with 503.
+
+    Args:
+        request: The incoming request.
+
+    Returns:
+        The provider.
+
+    Raises:
+        HTTPException: 503 when the live GFS is disabled (GFS_LIVE=false).
+    """
+    provider = getattr(request.app.state, "live_gfs", None)
+    if provider is None:
+        raise http_error(status.HTTP_503_SERVICE_UNAVAILABLE, "The live GFS download is disabled (GFS_LIVE=false)")
+    return provider
+
+
 MaybeForecaster = Annotated[Forecaster | None, Depends(optional_forecaster)]
 MaybeRepository = Annotated[ForecastRepository | None, Depends(optional_repository)]
 ForecasterDep = Annotated[Forecaster, Depends(required_forecaster)]
 RepositoryDep = Annotated[ForecastRepository, Depends(required_repository)]
+LiveGfsDep = Annotated[LiveGfsProvider, Depends(required_live_gfs)]

@@ -1,8 +1,0 @@
-{"utc":"2026-11-26T16:54:40.044Z","epoch":null,"val_loss":null,"val_skill":null,"state":"starting"}
-{"utc":"2026-11-26T16:55:40.047Z","epoch":1,"val_loss":0.6954,"val_skill":0.0119,"state":"training"}
-{"utc":"2026-11-26T16:56:40.049Z","epoch":5,"val_loss":0.5545,"val_skill":0.0539,"state":"training"}
-{"utc":"2026-11-26T16:57:40.051Z","epoch":8,"val_loss":0.5737,"val_skill":0.0484,"state":"training"}
-{"utc":"2026-11-26T16:58:40.052Z","epoch":11,"val_loss":0.5823,"val_skill":0.0456,"state":"training"}
-{"utc":"2026-11-26T16:59:40.054Z","epoch":1,"val_loss":0.5119,"val_skill":0.1757,"state":"training"}
-{"utc":"2026-11-26T17:00:40.056Z","epoch":4,"val_loss":0.3796,"val_skill":0.2358,"state":"training"}
-{"utc":"2026-11-26T17:01:40.057Z","epoch":6,"val_loss":0.3733,"val_skill":0.2397,"state":"error"}

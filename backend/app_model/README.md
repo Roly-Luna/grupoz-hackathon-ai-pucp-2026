@@ -1,6 +1,6 @@
-# app_modelo: API del modelo de downscaling v10b
+# backend/app_model: API del modelo de downscaling v10b
 
-Este servicio recibe el pronóstico GFS crudo de la Cordillera Blanca y, en unos segundos, devuelve mapas de 3 km tipo WRF hechos con nuestro mejor modelo de Kaggle. Los guarda y los entrega como JSON, imágenes PNG, series por punto, alertas, probabilidad de helada y recomendaciones por actividad. Si se necesita la respuesta antes, el `POST` acepta `"mode": "fast"`, que corre 8 de las 28 U-Nets ([modo rápido](#modo-rápido-mode-fast)).
+Este servicio recibe el pronóstico GFS crudo de la Cordillera Blanca (o lo descarga él mismo de Open-Meteo: [GFS de hoy](#313-get-v1gfslatest)) y, en unos segundos, devuelve mapas de 3 km tipo WRF hechos con nuestro mejor modelo de Kaggle. Los guarda y los entrega como JSON, imágenes PNG, series por punto, alertas, probabilidad de helada y recomendaciones por actividad. Si se necesita la respuesta antes, el `POST` acepta `"mode": "fast"`, que corre 8 de las 28 U-Nets ([modo rápido](#modo-rápido-mode-fast)).
 
 ## Índice
 - [¿Por qué la API usa `artifacts/static.npz` si no usa datos?](#por-qué-la-api-usa-artifactsstaticnpz-si-no-usa-datos)
@@ -14,7 +14,7 @@ Este servicio recibe el pronóstico GFS crudo de la Cordillera Blanca y, en unos
 6. [Base de datos: qué se guarda y cuándo](#6-base-de-datos)
 7. [Pesos, ejecución y recursos](#7-pesos-ejecución-y-recursos)
 8. [Pruebas](#8-pruebas)
-9. [El agente usa esta API (y lo que falta)](#9-el-agente-usa-esta-api-y-lo-que-falta)
+9. [El agente usa esta API](#9-el-agente-usa-esta-api)
 10. [Estructura del código](#10-estructura-del-código)
 
 ## ¿Por qué la API usa `artifacts/static.npz` si no usa datos?
@@ -115,18 +115,20 @@ Comprobado contra cada `@router` de [service/api.py](service/api.py). "Lee" quie
 
 | Método | Ruta | Qué hace | Parámetros principales | Base de datos | Respuesta |
 |---|---|---|---|---|---|
-| `GET` | [`/health`](#31-get-health) ([api.py:65](service/api.py#L65)) | Dice si el modelo está cargado y si la base responde | — | Solo `select 1` (espera una conexión del pool 5 s como máximo), no lee tablas | JSON `HealthResponse` |
-| `GET` | [`/v1/model`](#32-get-v1model) ([api.py:80](service/api.py#L80)) | Ficha del modelo: miembros, pesos, modos y la entrada GFS esperada | — | No | JSON `ModelCardResponse` |
-| `GET` | [`/v1/activities`](#33-get-v1activities) ([api.py:302](service/api.py#L302)) | Las 6 actividades con sus reglas | — | No | JSON `ActivitiesResponse` |
-| `POST` | [`/v1/forecasts`](#34-post-v1forecasts) ([api.py:96](service/api.py#L96)) | Corre el modelo, guarda el pronóstico y lo devuelve con `links` | body: `gfs.start_time`, `gfs.frames` (1 a 96), `target_times` (hasta 32), `cells`, `client_reference` (hasta 128 caracteres), `mode` (`full` o `fast`) | **Escribe** 1 fila en `forecasts` y 1 fila por hora en `forecast_maps`, en una transacción | `201` JSON `ForecastResponse`, cabeceras `Location` y `Cache-Control: no-store` |
-| `GET` | [`/v1/forecasts/{id}`](#35-get-v1forecastsid) ([api.py:119](service/api.py#L119)) | El mismo body del `POST`, desde la base | `cells` (`fila:col,…`) | Lee | JSON `ForecastResponse`, cacheable |
-| `DELETE` | [`/v1/forecasts/{id}`](#36-delete-v1forecastsid) ([api.py:141](service/api.py#L141)) | Borra el pronóstico y sus mapas | — | **Borra** la fila de `forecasts`; los mapas caen por `on delete cascade` | `204` sin body |
-| `GET` | [`/v1/forecasts/{id}/maps/{variable}.png`](#37-get-v1forecastsidmapsvariablepng) ([api.py:159](service/api.py#L159)) | Dibuja una hora: `rh`, `t` (°C) o `wind` (velocidad y flechas) | `variable`, `valid_time` | Lee | `image/png`, cacheable |
-| `GET` | [`/v1/forecasts/{id}/point`](#38-get-v1forecastsidpoint) ([api.py:181](service/api.py#L181)) | Serie del tiempo en el píxel más cercano a un sitio | `lat`, `lon` | Lee | JSON `PointResponse`, cacheable |
-| `GET` | [`/v1/forecasts/{id}/alerts`](#39-get-v1forecastsidalerts) ([api.py:203](service/api.py#L203)) | Área con helada, viento fuerte y aire seco, y un nivel por hora | `frost_c`, `wind_ms`, `dry_rh`, `max_elevation_m` | Lee | JSON `AlertsResponse`, cacheable |
-| `GET` | [`/v1/forecasts/{id}/frost`](#311-get-v1forecastsidfrost) ([api.py:225](service/api.py#L225)) | Probabilidad de helada por hora: dominio, celdas o un sitio | `threshold_c`, `cells`, `lat` y `lon` juntos | Lee | JSON `FrostResponse`, cacheable |
-| `GET` | [`/v1/forecasts/{id}/frost.png`](#312-get-v1forecastsidfrostpng) ([api.py:252](service/api.py#L252)) | Mapa de la probabilidad de helada de una hora | `valid_time`, `threshold_c` | Lee | `image/png`, cacheable |
-| `GET` | [`/v1/forecasts/{id}/recommendations`](#310-get-v1forecastsidrecommendations) ([api.py:275](service/api.py#L275)) | Califica cada hora para una actividad en un sitio y arma las mejores ventanas | `activity`, `lat`, `lon` | Lee | JSON `RecommendationsResponse`, cacheable |
+| `GET` | [`/health`](#31-get-health) ([api.py:67](service/api.py#L67)) | Dice si el modelo está cargado y si la base responde | — | Solo `select 1` (espera una conexión del pool 5 s como máximo), no lee tablas | JSON `HealthResponse` |
+| `GET` | [`/v1/model`](#32-get-v1model) ([api.py:82](service/api.py#L82)) | Ficha del modelo: miembros, pesos, modos y la entrada GFS esperada | — | No | JSON `ModelCardResponse` |
+| `GET` | [`/v1/activities`](#33-get-v1activities) ([api.py:347](service/api.py#L347)) | Las 6 actividades con sus reglas | — | No | JSON `ActivitiesResponse` |
+| `POST` | [`/v1/forecasts`](#34-post-v1forecasts) ([api.py:98](service/api.py#L98)) | Corre el modelo, guarda el pronóstico y lo devuelve con `links` | body: `gfs.start_time`, `gfs.frames` (1 a 96), `target_times` (hasta 32), `cells`, `client_reference` (hasta 128 caracteres), `mode` (`full` o `fast`) | **Escribe** 1 fila en `forecasts` y 1 fila por hora en `forecast_maps`, en una transacción | `201` JSON `ForecastResponse`, cabeceras `Location` y `Cache-Control: no-store` |
+| `GET` | [`/v1/gfs/latest`](#313-get-v1gfslatest) ([api.py:121](service/api.py#L121)) | El GFS actual de la grilla 17 × 13, descargado de Open-Meteo y guardado en caché, con los días que tienen la ventana completa | — | No | JSON `LiveGfsResponse` (cubo en base64), `Cache-Control: no-cache` |
+| `POST` | [`/v1/forecasts/live`](#314-post-v1forecastslive) ([api.py:141](service/api.py#L141)) | Igual que `POST /v1/forecasts`, pero toma del GFS actual la ventana de 49 horas de `day`. Con `{}`, la noche que empieza hoy en Lima | body: `day`, `target_times`, `cells`, `client_reference`, `mode` | **Escribe**, igual que el `POST` | `201` JSON `ForecastResponse`; con descarga vieja, cabecera `X-GFS-Warning` |
+| `GET` | [`/v1/forecasts/{id}`](#35-get-v1forecastsid) ([api.py:164](service/api.py#L164)) | El mismo body del `POST`, desde la base | `cells` (`fila:col,…`) | Lee | JSON `ForecastResponse`, cacheable |
+| `DELETE` | [`/v1/forecasts/{id}`](#36-delete-v1forecastsid) ([api.py:186](service/api.py#L186)) | Borra el pronóstico y sus mapas | — | **Borra** la fila de `forecasts`; los mapas caen por `on delete cascade` | `204` sin body |
+| `GET` | [`/v1/forecasts/{id}/maps/{variable}.png`](#37-get-v1forecastsidmapsvariablepng) ([api.py:204](service/api.py#L204)) | Dibuja una hora: `rh`, `t` (°C) o `wind` (velocidad y flechas) | `variable`, `valid_time` | Lee | `image/png`, cacheable |
+| `GET` | [`/v1/forecasts/{id}/point`](#38-get-v1forecastsidpoint) ([api.py:226](service/api.py#L226)) | Serie del tiempo en el píxel más cercano a un sitio | `lat`, `lon` | Lee | JSON `PointResponse`, cacheable |
+| `GET` | [`/v1/forecasts/{id}/alerts`](#39-get-v1forecastsidalerts) ([api.py:248](service/api.py#L248)) | Área con helada, viento fuerte y aire seco, y un nivel por hora | `frost_c`, `wind_ms`, `dry_rh`, `max_elevation_m` | Lee | JSON `AlertsResponse`, cacheable |
+| `GET` | [`/v1/forecasts/{id}/frost`](#311-get-v1forecastsidfrost) ([api.py:270](service/api.py#L270)) | Probabilidad de helada por hora: dominio, celdas o un sitio | `threshold_c`, `cells`, `lat` y `lon` juntos | Lee | JSON `FrostResponse`, cacheable |
+| `GET` | [`/v1/forecasts/{id}/frost.png`](#312-get-v1forecastsidfrostpng) ([api.py:297](service/api.py#L297)) | Mapa de la probabilidad de helada de una hora | `valid_time`, `threshold_c` | Lee | `image/png`, cacheable |
+| `GET` | [`/v1/forecasts/{id}/recommendations`](#310-get-v1forecastsidrecommendations) ([api.py:320](service/api.py#L320)) | Califica cada hora para una actividad en un sitio y arma las mejores ventanas | `activity`, `lat`, `lon` | Lee | JSON `RecommendationsResponse`, cacheable |
 
 "Cacheable" = `Cache-Control: public, max-age=31536000, immutable`, `ETag` y `304` con `If-None-Match`. FastAPI también sirve `/docs` y `/openapi.json`.
 
@@ -215,7 +217,7 @@ El `POST /v1/forecasts` acepta un campo opcional `mode`:
 
 `GET /v1/model` publica esta lista en `modes` ([sección 3.2](#32-get-v1model)). El modo se guarda con el pronóstico (columna `mode`, [sección 6](#6-base-de-datos)) y la respuesta de un pronóstico rápido trae `"mode": "fast"`; uno `full` no trae el campo.
 
-**Medido en el contenedor Docker** con [examples/capture_fast_mode.py](examples/capture_fast_mode.py): el mismo body ([request_example.json](examples/request_example.json), 49 frames, 9 horas, malla completa) se envió una vez sin `mode` y una vez con `"mode": "fast"`. Resultado en [fast_vs_full.json](examples/responses/fast_vs_full.json) y su log [fast_vs_full.log](examples/responses/fast_vs_full.log):
+**Medido en el contenedor Docker** con [examples/capture_fast_mode.py](examples/capture_fast_mode.py): el mismo body ([request_example.json](examples/request_example.json), 49 frames, 9 horas, malla completa) se envió una vez sin `mode` y una vez con `"mode": "fast"`. Resultado en [fast_vs_full.json](examples/responses/fast_vs_full.json):
 
 | | `full` | `fast` |
 |---|---|---|
@@ -231,7 +233,7 @@ Diferencia `|fast − full|` en los mismos píxeles (valores de la respuesta, re
 | 03–21 UTC (7 horas, 2450 píxeles cada una) | 2.612 | 0.298 | 0.438 | 0.438 | 0.4627 / 0.0485 / 0.0766 / 0.0694 |
 | 00 UTC (2 horas) | 0 | 0 | 0 | 0 | 0 |
 
-A las 00 UTC no hay diferencia porque esa hora sale solo del mapa mix8, que no usa U-Nets. Cuánto score se pierde al promediar menos U-Nets está estimado en la guía del modelo, [sección 10.2](../docs/guia_completa_del_modelo.md#102-cuántas-u-nets-hacen-falta). Para Kaggle y para las comparaciones con la submission se usa siempre `full`.
+A las 00 UTC no hay diferencia porque esa hora sale solo del mapa mix8, que no usa U-Nets. Cuánto score se pierde al promediar menos U-Nets está estimado en la guía del modelo, [sección 10.2](../../docs/guia_completa_del_modelo.md#102-cuántas-u-nets-hacen-falta). Para Kaggle y para las comparaciones con la submission se usa siempre `full`.
 
 ### Qué tan fiel es a la submission de Kaggle
 
@@ -306,7 +308,7 @@ El modelo solo necesita el **pronóstico GFS horario**, con el mismo formato que
 **Cliente simulado.** [examples/build_request.py](examples/build_request.py) arma el body de un día a partir de cualquier cubo GFS `.npz`:
 
 ```bash
-cd app_modelo
+cd backend/app_model
 python examples/build_request.py --gfs ../data/test.npz --day 2024-07-10 --out examples/request_example.json
 ```
 
@@ -454,7 +456,7 @@ La documentación interactiva (OpenAPI) está en `http://localhost:8000/docs`. T
   - `404` si el id no existe o ya se borró: `{"detail": {"message": "Forecast 8e664f93-f11f-4fe2-8534-8370d25142d1 not found", "errors": []}}` (respuesta real, ver [3.6](#36-delete-v1forecastsid));
   - `503` con uno de tres mensajes: `"The model is not loaded"`, `"The database is not configured"` (faltan las variables `DATABASE_*`) o `"The database is unavailable"` (la base está configurada pero no responde). Ejemplo: `{"detail": {"message": "The database is unavailable", "errors": []}}`.
 - **Caché:** un pronóstico guardado no cambia nunca. Por eso todos los `GET` de `/v1/forecasts/{id}…` responden con `Cache-Control: public, max-age=31536000, immutable` y un `ETag`. Si el cliente reenvía ese `ETag` en `If-None-Match`, la respuesta es `304` sin body. El `POST` responde `Cache-Control: no-store`.
-- **Ejemplos reales:** todos los JSON de esta sección salieron del contenedor Docker con [examples/capture_responses.py](examples/capture_responses.py), que hace el `POST` de [examples/request_example.json](examples/request_example.json) (día 2024-07-10), llama a cada endpoint y borra el pronóstico al final. Donde dice `"…"` la lista o el objeto están recortados; lo que se muestra es idéntico a la respuesta guardada. Las respuestas completas (`<nombre>.response.json`), lo que se envió (`<nombre>.request.json`) y una versión recortada (`<nombre>.trimmed.json`) están en [examples/responses/](examples/responses/). El pronóstico de los ejemplos, `8e664f93-f11f-4fe2-8534-8370d25142d1`, ya se borró, así que su id responde `404`: para probar hay que usar el id de tu propio `POST`. Los ejemplos del modo rápido (`model`, `forecast_create_fast`, `forecast_get_fast_cells`) salieron de [examples/capture_fast_mode.py](examples/capture_fast_mode.py), y los de la probabilidad de helada (`frost`, `frost_risk_site`, `map_frost`, `map_frost_risk` y `frost_error_*`) de [examples/capture_frost.py](examples/capture_frost.py), con su propio pronóstico (`aa16a098-37d6-417c-a99c-48bae0695c52`, también borrado; log en [frost.log](examples/responses/frost.log)). Los dos scripts borran lo que crean.
+- **Ejemplos reales:** todos los JSON de esta sección salieron del contenedor Docker con [examples/capture_responses.py](examples/capture_responses.py), que hace el `POST` de [examples/request_example.json](examples/request_example.json) (día 2024-07-10), llama a cada endpoint y borra el pronóstico al final. Donde dice `"…"` la lista o el objeto están recortados; lo que se muestra es idéntico a la respuesta guardada. Las respuestas completas (`<nombre>.response.json`), lo que se envió (`<nombre>.request.json`) y una versión recortada (`<nombre>.trimmed.json`) están en [examples/responses/](examples/responses/). El pronóstico de los ejemplos, `8e664f93-f11f-4fe2-8534-8370d25142d1`, ya se borró, así que su id responde `404`: para probar hay que usar el id de tu propio `POST`. Los ejemplos del modo rápido (`model`, `forecast_create_fast`, `forecast_get_fast_cells`) salieron de [examples/capture_fast_mode.py](examples/capture_fast_mode.py), y los de la probabilidad de helada (`frost`, `frost_risk_site`, `map_frost`, `map_frost_risk` y `frost_error_*`) de [examples/capture_frost.py](examples/capture_frost.py), con su propio pronóstico (`aa16a098-37d6-417c-a99c-48bae0695c52`, también borrado). Los dos scripts borran lo que crean.
 - **Los ejemplos se comprueban solos:** cada bloque JSON marcado con `<!-- schema: Modelo capture: nombre -->` se valida contra el modelo de [service/schemas.py](service/schemas.py) y se compara con la respuesta guardada en `examples/responses/` ([tests/test_readme_examples.py](tests/test_readme_examples.py)).
 
 ### Dominio del modelo y horas válidas del ejemplo
@@ -510,7 +512,7 @@ Lima (`-12.05, -77.04`) queda fuera: responde 422.
 ### Cómo probar en Swagger, paso a paso
 
 1. **Abrir Swagger.** Con el contenedor arriba (`GET /health` debe decir `"model_loaded": true`), abrir `http://localhost:8000/docs`.
-2. **Crear un pronóstico real.** El body completo del ejemplo pesa 365 kB y es incómodo de pegar en Swagger, así que lo más simple es enviarlo con `curl` desde la carpeta `app_modelo`:
+2. **Crear un pronóstico real.** El body completo del ejemplo pesa 365 kB y es incómodo de pegar en Swagger, así que lo más simple es enviarlo con `curl` desde la carpeta `backend/app_model`:
    ```bash
    curl -s -X POST http://localhost:8000/v1/forecasts \
      -H 'content-type: application/json' \
@@ -1558,7 +1560,7 @@ Cada actividad tiene su público en la tabla de reglas de arriba.
 - **`p ≥ 0.5` es lo mismo que `T ≤ threshold_c`.** Por eso `pixels` coincide con el conteo de helada de `alerts` (que usa `T < frost_c`): en las 9 horas del ejemplo, a 0 °C, los dos dan 0, 96, 143, 246, 172, 18, 6, 6 y 0 píxeles. Lo que agrega este endpoint es el grado de seguridad: `expected_area_pct`, `max_p` y la `p` de cada celda o sitio.
 - **Fórmulas y código:** [sección 4.3](#43-probabilidad-de-helada-get-frost-y-frostpng).
 
-**De dónde sale σ = 0.8 K.** Lo calibró el análisis de [docs/presentation/04_probabilidad_helada/](../docs/presentation/04_probabilidad_helada/README.md) y está en [artifacts/frost_sigma.json](artifacts/frost_sigma.json), que el servicio lee al arrancar.
+**De dónde sale σ = 0.8 K.** Lo calibró el análisis de [docs/presentation/04_probabilidad_helada/](../../docs/presentation/04_probabilidad_helada/README.md) y está en [artifacts/frost_sigma.json](artifacts/frost_sigma.json), que el servicio lee al arrancar.
 - Se ajustó en el corte de validación **cercano** (17–30 jun 2024): el σ que da el menor puntaje de Brier para 0 °C y 2 °C juntos. Ni un σ por hora, ni por noche/día, ni por altura mejoraron lo suficiente.
 - Se probó en el corte **lejano** (1–30 jun 2024), que nunca se usó para ajustar. Noches (00–12 UTC), todo el dominio:
 
@@ -1743,6 +1745,50 @@ Tamaños reales a las 12 UTC ([map_frost](examples/responses/map_frost.response.
 
 ---
 
+### 3.13 `GET /v1/gfs/latest`
+
+El GFS **de hoy**, en el formato exacto de la entrada del modelo. El servicio lo baja de Open-Meteo con [service/core/gfs_forecast.py](service/core/gfs_forecast.py), copia sin cambios del `gfs_forecast.py` del repositorio oficial de la hackathon: modelo `gfs_global`, grilla de 0.25° de 17 × 13, RH en %, T en K y U y V en m/s. [service/core/live_gfs.py](service/core/live_gfs.py) lo envuelve así:
+
+- **Caché.** Una sola descarga sirve a todos los pedidos. Se guarda en memoria y en disco (`GFS_CACHE_DIR/latest.npz`; en compose, el volumen `gfs-cache`) y se renueva cuando tiene más de `GFS_CACHE_MAX_AGE_H` horas (3 por defecto; el GFS sale cada 6 h). La descarga completa cuenta como unas 221 llamadas al plan gratis de Open-Meteo, por eso nunca se descarga en cada pedido.
+- **Respaldo.** Al arrancar, el servicio lanza la primera descarga en segundo plano. Si una renovación falla o tarda más de `GFS_WAIT_S` segundos (Open-Meteo caído o con límite 429), responde con la descarga anterior, con `stale: true` y el motivo en `warning`. Solo responde `503` si nunca hubo una descarga.
+- **Días disponibles.** Baja 48 h hacia atrás y 120 h hacia adelante. `days` lista los días UTC con la ventana recomendada completa (de las 12 UTC del día anterior a las 12 UTC del siguiente, 49 horas), y `default_day` es la noche que empieza hoy en Lima (Lima hoy + 1).
+
+```bash
+curl -s localhost:8000/v1/gfs/latest | jq '{fetched_at, stale, warning, start_time, end_time, hours, days, default_day}'
+```
+
+```json
+{
+  "fetched_at": "2026-12-07T23:31:11.969619Z",
+  "stale": false,
+  "warning": null,
+  "start_time": "2026-12-05T23:00:00Z",
+  "end_time": "2026-12-12T22:00:00Z",
+  "hours": 168,
+  "days": ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"],
+  "default_day": "2026-12-08"
+}
+```
+
+`data` es el cubo `(hours, 17, 13, 4)` en float32 little-endian y orden C (hora, fila, columna, variable), en base64. La fila 0 es el norte y la columna 0 el oeste, igual que `X` de `train.npz` y `gfs.frames[i]` del `POST`. El frontend lo decodifica para armar el mismo `POST /v1/forecasts` que con el archivo de julio y agosto de 2024, y para dibujar los bloques de 27 km.
+
+### 3.14 `POST /v1/forecasts/live`
+
+El pronóstico de hoy en un solo paso. Toma de la descarga anterior la ventana de 49 horas del día `day` y corre exactamente lo mismo que `POST /v1/forecasts`: el mismo modelo, la misma respuesta y lo mismo que se guarda en la base. Acepta los mismos campos que ese `POST`, salvo `gfs`: `target_times`, `cells`, `client_reference` y `mode`.
+
+```bash
+# La noche que empieza hoy en Lima (día por defecto), modelo completo
+curl -s -X POST localhost:8000/v1/forecasts/live -H 'content-type: application/json' -d '{}' \
+  | jq '{forecast_id, client_reference, latency_ms, input, horas: (.forecasts | length), warnings}'
+# Un día concreto, solo las 04:00 de Lima, modo rápido
+curl -s -X POST localhost:8000/v1/forecasts/live -H 'content-type: application/json' \
+  -d '{"day": "2026-12-09", "target_times": ["2026-12-09T09:00:00Z"], "mode": "fast"}'
+```
+
+Sin `client_reference`, se guarda `gfs-live <día> (descarga <hora UTC>)`. Responde `422` si `day` no tiene la ventana completa en la descarga actual (`errors` lista los días disponibles) y `503` si todavía no hay ninguna descarga. Si la descarga es vieja (`stale`), la respuesta trae la cabecera `X-GFS-Warning`.
+
+**Ojo con la temporada.** El modelo se entrenó con febrero a junio de 2024. En otras épocas del año, como la temporada de lluvias de diciembre, el día del año queda fuera de lo que vio al entrenar: los mapas son la salida del modelo, pero no tenemos verdad WRF para medir su error en esos meses.
+
 ## 4. Cómo se calculan las alertas, la probabilidad de helada y las recomendaciones
 
 Ninguno de estos productos vuelve a correr el modelo. Todos parten de los cuatro mapas guardados de cada hora (RH en %, T en K, U y V en m/s, 70×35 píxeles) y se calculan en cada `GET`. Las alertas y las recomendaciones son **reglas fijas con umbrales escritos en el código**, no modelos entrenados. Lo único ajustado con datos es el σ de la probabilidad de helada.
@@ -1840,7 +1886,7 @@ En palabras: si la temperatura real es la del modelo más un error normal de med
 
 **El PNG** ([render.py:164](service/core/render.py#L164)) pinta $100\,p$ con la escala fija de 0 a 100 % (paleta `PuBu`). La línea roja de 50 % solo se dibuja si el mapa cruza ese valor.
 
-**Cómo se calibró σ** (campo `how` de [frost_sigma.json](artifacts/frost_sigma.json) y [docs/presentation/04_probabilidad_helada/README.md](../docs/presentation/04_probabilidad_helada/README.md), sección "Cómo se eligió σ"):
+**Cómo se calibró σ** (campo `how` de [frost_sigma.json](artifacts/frost_sigma.json) y [docs/presentation/04_probabilidad_helada/README.md](../../docs/presentation/04_probabilidad_helada/README.md), sección "Cómo se eligió σ"):
 - Se probaron σ de 0.10 a 4.00 K, cada 0.01 K. Se eligió el de menor puntaje de Brier en el corte de validación **cercano** (17–30 jun 2024, 104 frames cada 3 h), sumando los umbrales 0 °C y 2 °C sobre los 2450 píxeles:
 
   $$\text{BS} = \frac{1}{N}\sum_{k=1}^{N}(p_k - o_k)^2 \qquad o_k = 1 \text{ si la T del WRF quedó bajo el umbral, si no } 0$$
@@ -2027,7 +2073,7 @@ times.forEach(t => addRow(t.valid_time, `${Math.round(100 * t.point.p)} %`, t.po
 - **Los mapas son difíciles de leer bien.** Son arreglos `real[2450]` (fila 0 = sur). Además, el pooler de Supabase redondea cada `real` a 6 cifras cuando lo envía en texto; la API los lee en formato binario para evitarlo.
 - **La API es el contrato estable.** Valida, cachea y documenta las respuestas (`/docs`). Las tablas pueden cambiar sin aviso.
 
-**CORS.** Para que un navegador en otro origen pueda llamar a la API, ese origen tiene que estar en `CORS_ORIGINS`. Es una lista separada por comas, y `*` permite cualquier origen. En [docker/docker-compose.yaml](../docker/docker-compose.yaml), el default es `http://localhost:3000`. Están permitidos los métodos `GET`, `POST` y `DELETE`, y el navegador puede leer las cabeceras `Location` y `ETag`. Si la variable está vacía, CORS está desactivado. Con docker compose, `CORS_ORIGINS` se lee de la shell (o de `docker/.env`), **no** del `.env` de la raíz: la entrada `environment:` del compose tiene prioridad sobre `env_file`. Si no está definida se usa `http://localhost:3000`; para desactivar CORS hay que definirla vacía (`CORS_ORIGINS= docker compose …`). Para un front en Vite, por ejemplo:
+**CORS.** Para que un navegador en otro origen pueda llamar a la API, ese origen tiene que estar en `CORS_ORIGINS`. Es una lista separada por comas, y `*` permite cualquier origen. En [docker/docker-compose.yaml](../../docker/docker-compose.yaml), el default es `http://localhost:3000`. Están permitidos los métodos `GET`, `POST` y `DELETE`, y el navegador puede leer las cabeceras `Location` y `ETag`. Si la variable está vacía, CORS está desactivado. Con docker compose, `CORS_ORIGINS` se lee de la shell (o de `docker/.env`), **no** del `.env` de la raíz: la entrada `environment:` del compose tiene prioridad sobre `env_file`. Si no está definida se usa `http://localhost:3000`; para desactivar CORS hay que definirla vacía (`CORS_ORIGINS= docker compose …`). Para un front en Vite, por ejemplo:
 
 ```bash
 CORS_ORIGINS=http://localhost:5173,http://localhost:3000 docker compose -f docker/docker-compose.yaml up -d model-api
@@ -2174,7 +2220,7 @@ sequenceDiagram
 
 ### Restos antiguos
 
-Las tablas de la API anterior (`public.predictions` y `public.prediction_requests`) y el índice `forecast_maps_valid_time_idx`, que ninguna consulta usaba, siguen en la base. Se eliminan a mano con [sql/drop_legacy.sql](sql/drop_legacy.sql) cuando ya nadie los use. El servicio **no** lo ejecuta.
+Las tablas de la API anterior (`public.predictions` y `public.prediction_requests`) y el índice `forecast_maps_valid_time_idx`, que ninguna consulta usaba, siguen en la base. Se pueden borrar a mano (`DROP TABLE public.prediction_requests, public.predictions; DROP INDEX forecast_maps_valid_time_idx;`) cuando ya nadie los use. El servicio **no** lo hace.
 
 ---
 
@@ -2186,7 +2232,7 @@ Las tablas de la API anterior (`public.predictions` y `public.prediction_request
 |---|---|---|
 | `manifest.json` | Nombre, versión, score de Kaggle, receta, requisitos de entrada, componentes (carpeta de run, época, parámetros y peso de cada U-Net) e inventario de archivos con sus tamaños | 13 kB |
 | `static.npz` | DEM y coordenadas de ambas mallas | 10 kB |
-| `frost_sigma.json` | σ de la probabilidad de helada (0.8 K), cómo se ajustó y sus métricas en el corte lejano; copia de [docs/presentation/04_probabilidad_helada/frost_sigma.json](../docs/presentation/04_probabilidad_helada/frost_sigma.json). `V10bForecaster.load` lo lee al arrancar y no arranca si falta o si no es la gaussiana de un solo σ | 2 kB |
+| `frost_sigma.json` | σ de la probabilidad de helada (0.8 K), cómo se ajustó y sus métricas en el corte lejano; copia de [docs/presentation/04_probabilidad_helada/frost_sigma.json](../../docs/presentation/04_probabilidad_helada/frost_sigma.json). `V10bForecaster.load` lo lee al arrancar y no arranca si falta o si no es la gaussiana de un solo σ | 2 kB |
 | `unets/*.pt` + `unets/members.json` | 28 checkpoints livianos (`state_dict`, normalizador y receta de entrada; cargan con `weights_only=True`) | 2211 MiB |
 | `linear/kernel_ridge.npz` | 3 kernel ridges en forma dual (features de las 2812 filas de entrenamiento) | 202.5 MiB |
 | `linear/mos.npz` | 6 MOS locales (coeficientes de T/U/V promediados y 5 juegos de RH) | 480.7 MiB |
@@ -2218,8 +2264,14 @@ MODAL_MODULE=modal_app.app_check scripts/modal_analysis.sh --script scripts/api_
 |---|---|---|
 | `DATABASE_HOST`, `DATABASE_USER`, `DATABASE_PASSWORD` | sin valor | Supabase (session pooler). Sin ellas el servicio arranca pero no puede guardar: `POST /v1/forecasts` responde 503 y `/health` dice `degraded`. |
 | `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_POOL_SIZE` | 5432, postgres, 4 | Puerto, nombre de la base y tamaño del pool de conexiones. |
-| `BUNDLE_DIR` (o `API_BUNDLE_DIR`) | `app_modelo/artifacts` | Carpeta del bundle. |
+| `BUNDLE_DIR` (o `API_BUNDLE_DIR`) | `artifacts/` de esta carpeta | Carpeta del bundle. |
 | `TORCH_THREADS` | 4 | Hilos de CPU de PyTorch. |
+| `DATABASE_SSLMODE` | `require` | `sslmode` de libpq: `require` para Supabase; `disable` para el Postgres local de `docker/docker-compose.local-db.yaml`. |
+| `GFS_LIVE` | `true` | Descargar el GFS actual de Open-Meteo. Con `false`, `GET /v1/gfs/latest` y `POST /v1/forecasts/live` responden 503. |
+| `GFS_CACHE_DIR` | `cache/` de esta carpeta (en compose: el volumen `gfs-cache` en `/app/cache`) | Dónde se guarda la última descarga (`latest.npz`). |
+| `GFS_CACHE_MAX_AGE_H` | 3 | Horas tras las que se renueva la descarga (el GFS sale cada 6 h). |
+| `GFS_PAST_HOURS`, `GFS_FORECAST_HOURS` | 48, 120 | Horas hacia atrás y hacia adelante que se descargan (5 días con ventana completa). |
+| `GFS_WAIT_S` | 20 | Segundos que un pedido espera una renovación antes de recibir la descarga anterior. |
 | `CORS_ORIGINS` | vacío (en `docker-compose.yaml`: `http://localhost:3000` si no está definida) | Orígenes de navegador permitidos, separados por comas; `*` permite cualquiera; vacío desactiva CORS. Con compose se lee de la shell o de `docker/.env`, no del `.env` de la raíz (sección 5). |
 
 ### 7.3 Correr con Docker
@@ -2238,7 +2290,7 @@ docker compose -f docker/docker-compose.yaml stop model-api     # detener (down 
 ### 7.4 Correr sin Docker
 
 ```bash
-cd app_modelo
+cd backend/app_model
 pip install -r requirements.txt
 set -a; source ../.env; set +a
 uvicorn service.main:app --host 0.0.0.0 --port 8000
@@ -2309,18 +2361,18 @@ curl -s -X DELETE "localhost:8000/v1/forecasts/<id>"
 
 ## 8. Pruebas
 
-**Pruebas rápidas** ([tests/test_api.py](tests/test_api.py)). Usan un modelo falso y un repositorio en memoria, así que no necesitan pesos ni base de datos. Cubren validación, errores, links, caché y `304`, CORS, `DELETE`, recomendaciones, el catálogo de actividades, los límites de `lat`/`lon` y de `max_elevation_m` contra `artifacts/static.npz`, que los ejemplos de respuesta de OpenAPI coincidan con las respuestas reales y el modo rápido: que sin `mode` todo siga igual, que `fast` llegue al modelo, se guarde y vuelva, que `turbo` dé `422`, que `fast` sean las 4 primeras U-Nets de cada familia con 0.6 / 0.4, y que con la receta v10b real solo cambie la parte de U-Nets y nunca las 00 UTC. También la probabilidad de helada: la fórmula (0.5 en el umbral, Φ(1) un σ más frío, simetría), que `artifacts/frost_sigma.json` cargue como un solo σ y que se rechacen otros formatos, los conteos y el píxel más frío de cada hora (también cuando muchas `p` valen exactamente 1), las celdas y el sitio (el mismo píxel que `point`), los límites de `threshold_c`, el `422` con una sola coordenada, el PNG con su `304` sin dibujar, los parámetros en OpenAPI y que el ejemplo de `FrostResponse` en Swagger sea la respuesta grabada. Última corrida: **58 pasaron en 4.82 s** ([log](tests/logs/test_api.log)).
+**Pruebas rápidas** ([tests/test_api.py](tests/test_api.py)). Usan un modelo falso y un repositorio en memoria, así que no necesitan pesos ni base de datos. Cubren validación, errores, links, caché y `304`, CORS, `DELETE`, recomendaciones, el catálogo de actividades, los límites de `lat`/`lon` y de `max_elevation_m` contra `artifacts/static.npz`, que los ejemplos de respuesta de OpenAPI coincidan con las respuestas reales y el modo rápido: que sin `mode` todo siga igual, que `fast` llegue al modelo, se guarde y vuelva, que `turbo` dé `422`, que `fast` sean las 4 primeras U-Nets de cada familia con 0.6 / 0.4, y que con la receta v10b real solo cambie la parte de U-Nets y nunca las 00 UTC. También la probabilidad de helada: la fórmula (0.5 en el umbral, Φ(1) un σ más frío, simetría), que `artifacts/frost_sigma.json` cargue como un solo σ y que se rechacen otros formatos, los conteos y el píxel más frío de cada hora (también cuando muchas `p` valen exactamente 1), las celdas y el sitio (el mismo píxel que `point`), los límites de `threshold_c`, el `422` con una sola coordenada, el PNG con su `304` sin dibujar, los parámetros en OpenAPI y que el ejemplo de `FrostResponse` en Swagger sea la respuesta grabada. Última corrida: **68 pasaron en 7.07 s**: 58 de aquí y 10 de [tests/test_live_gfs.py](tests/test_live_gfs.py), que prueba el GFS en vivo con un Open-Meteo falso: caché, descarga vieja, ventana y `POST /v1/forecasts/live` ([log](tests/logs/test_api.log)).
 
-**Ejemplos del README** ([tests/test_readme_examples.py](tests/test_readme_examples.py)). Sin red ni modelo. Cada bloque JSON marcado con `<!-- schema: Modelo capture: nombre -->` tiene que validar contra su modelo de [service/schemas.py](service/schemas.py), no usar campos que el modelo no declara y ser igual a la respuesta grabada en [examples/responses/](examples/responses/) en todo lo que no está recortado con `"…"`. También valida contra los modelos cada respuesta grabada, completa y recortada. Última corrida: **82 pasaron en 0.30 s** ([log](tests/logs/test_readme_examples.log)).
+**Ejemplos del README** ([tests/test_readme_examples.py](tests/test_readme_examples.py)). Sin red ni modelo. Cada bloque JSON marcado con `<!-- schema: Modelo capture: nombre -->` tiene que validar contra su modelo de [service/schemas.py](service/schemas.py), no usar campos que el modelo no declara y ser igual a la respuesta grabada en [examples/responses/](examples/responses/) en todo lo que no está recortado con `"…"`. También valida contra los modelos cada respuesta grabada, completa y recortada. Última corrida: **82 pasaron en 0.63 s** ([log](tests/logs/test_readme_examples.log)).
 
 ```bash
-cd app_modelo && python -m pytest tests/test_api.py tests/test_readme_examples.py -q
+cd backend/app_model && python -m pytest tests/test_api.py tests/test_live_gfs.py tests/test_readme_examples.py -q
 ```
 
 **Volver a grabar los ejemplos** (cuando cambie el modelo o una respuesta; con el contenedor arriba). Los del modo rápido y la comparación `fast` contra `full` se graban aparte con `API_URL=http://localhost:8000 python examples/capture_fast_mode.py | tee examples/responses/fast_vs_full.log`, y los de la probabilidad de helada con `API_URL=http://localhost:8000 python examples/capture_frost.py | tee examples/responses/frost.log` (además recalcula cada `p` desde la T del pronóstico, compara los conteos con `T ≤ threshold_c` y el píxel más frío, revisa el `304` y termina con `checks failed: 0`). El script hace el `POST` de [examples/request_example.json](examples/request_example.json), llama a todos los endpoints, guarda request y respuesta de cada llamada en `examples/responses/` y borra el pronóstico al final, aunque falle una llamada. Después hay que copiar al README los valores nuevos: `test_readme_examples.py` falla mientras no coincidan.
 
 ```bash
-cd app_modelo && API_URL=http://localhost:8000 python examples/capture_responses.py
+cd backend/app_model && API_URL=http://localhost:8000 python examples/capture_responses.py
 ```
 
 **Pruebas de funcionamiento contra la API en marcha** ([tests/functional/test_live_api.py](tests/functional/test_live_api.py)). Recorren el contenedor de punta a punta con el request de ejemplo:
@@ -2346,12 +2398,12 @@ Al final borran lo que crearon, aunque falle una prueba. Necesitan la base de da
 
 ```bash
 docker compose -f docker/docker-compose.yaml up --build -d model-api
-API_URL=http://localhost:8000 .venv/bin/python -m pytest app_modelo/tests/functional -q -s
+API_URL=http://localhost:8000 .venv/bin/python -m pytest backend/app_model/tests/functional -q -s
 ```
 
 Si el servidor corre sin `CORS_ORIGINS`, agrega `LIVE_CORS_ORIGIN=` para saltar la prueba de CORS.
 
-**Última corrida contra el contenedor** (después de agregar la probabilidad de helada): **34 pasaron en 654.13 s**: 27 de `test_live_api.py` y 7 de `test_openapi_contract.py` ([log](tests/logs/functional.log)). El contrato de Swagger ya recorre los parámetros de `frost` y `frost.png` (`threshold_c` en -5, 0, 2 y 5 y un paso afuera, `cells`, `lat`, `lon` y `valid_time`). La Mac estaba cargada (otros procesos usaban la CPU y la misma API): el `POST` del ejemplo tardó 29444.4 ms de modelo, la mediana de descarga de un PNG fue 1935.7 ms y el máximo 7571.5 ms. Las pruebas borran lo que crean, aunque fallen. Máximo de |diferencia| contra la submission por hora (RH / T / U / V), igual que en la corrida anterior:
+**Última corrida contra el contenedor** (7 de diciembre de 2026, con el GFS en vivo ya agregado): **33 pasaron y 1 se saltó en 253.47 s** ([log](tests/logs/functional.log)). Se salta `test_matches_kaggle_submission` porque `submissions/final_blend_v10b_mix8_day_w13_fields.npz` sale del entrenamiento y no está en este repositorio. Modelo: 8792.9 ms completo y 2624.7 ms rápido; descarga de un PNG: mediana 816.8 ms, máximo 1707.9 ms. **La corrida anterior, con ese archivo** (después de agregar la probabilidad de helada): **34 pasaron en 654.13 s**: 27 de `test_live_api.py` y 7 de `test_openapi_contract.py`. El contrato de Swagger ya recorre los parámetros de `frost` y `frost.png` (`threshold_c` en -5, 0, 2 y 5 y un paso afuera, `cells`, `lat`, `lon` y `valid_time`). La Mac estaba cargada (otros procesos usaban la CPU y la misma API): el `POST` del ejemplo tardó 29444.4 ms de modelo, la mediana de descarga de un PNG fue 1935.7 ms y el máximo 7571.5 ms. Las pruebas borran lo que crean, aunque fallen. Máximo de |diferencia| contra la submission por hora (RH / T / U / V), igual que en la corrida anterior:
 
 | Hora (UTC) | RH | T | U | V |
 |---|---|---|---|---|
@@ -2374,11 +2426,11 @@ La corrida guarda en `analysis/<tag>/responses/` las respuestas de sus `GET` (JS
 
 ---
 
-## 9. El agente usa esta API (y lo que falta)
+## 9. El agente usa esta API
 
-El agente (`agent-api`, carpeta [app/](../app/)) ya no llama al endpoint antiguo `POST /v1/predictions`. Sus herramientas ([app/tools/forecast_tools.py](../app/tools/forecast_tools.py) y [app/tools/catalog_tools.py](../app/tools/catalog_tools.py), con el cliente HTTP de [app/tools/model_api.py](../app/tools/model_api.py)) leen un pronóstico ya creado por su `forecast_id` (el que está en pantalla en el frontend) con `GET /v1/forecasts/{id}`, `point`, `frost`, `alerts` y `recommendations`, y el catálogo con `GET /v1/model` y `GET /v1/activities`. El agente no hace `POST`: no corre el modelo.
+El agente (`agent-api`, carpeta [backend/app_agent/](../app_agent/)) ya no llama al endpoint antiguo `POST /v1/predictions`. Sus herramientas ([tools/forecast_tools.py](../app_agent/tools/forecast_tools.py) y [tools/catalog_tools.py](../app_agent/tools/catalog_tools.py), con el cliente HTTP de [tools/model_api.py](../app_agent/tools/model_api.py)) leen un pronóstico ya creado por su `forecast_id` (el que está en pantalla en el frontend) con `GET /v1/forecasts/{id}`, `point`, `frost`, `alerts` y `recommendations`, y el catálogo con `GET /v1/model` y `GET /v1/activities`. El agente no hace `POST`: no corre el modelo.
 
-Lo que falta es lo mismo que para cualquier cliente: **una fuente de GFS operativo.** La API recibe el GFS crudo; con la ventana recomendada son 49 frames alrededor del día pedido. Hoy el frontend envía el GFS del test de Kaggle.
+El GFS operativo ya está conectado: la API lo descarga de Open-Meteo ([3.13](#313-get-v1gfslatest)) y el frontend arma con él el pronóstico de hoy (o de los días de julio y agosto de 2024 del test, para comparar). El agente lee el pronóstico que el usuario tiene en pantalla, sea de hoy o del archivo.
 
 ---
 
@@ -2390,8 +2442,8 @@ app_modelo/
 ├── artifacts/                 bundle v10b y frost_sigma.json (sección 7.1; unets/, linear/ y static.npz fuera de git)
 ├── examples/                  cliente simulado, request de ejemplo, capture_responses.py, capture_fast_mode.py,
 │                              capture_frost.py y respuestas reales
-├── sql/                       schema.sql (tablas actuales) y drop_legacy.sql (manual)
-├── tests/                     test_api.py y test_readme_examples.py (rápidas), check_equivalence.py (Modal)
+├── sql/                       schema.sql (tablas actuales)
+├── tests/                     test_api.py, test_live_gfs.py y test_readme_examples.py (rápidas), check_equivalence.py (Modal)
 │                              y functional/ (API en marcha: test_live_api.py y test_openapi_contract.py)
 └── service/
     ├── main.py                app + lifespan: carga el modelo y el pool una sola vez; CORS

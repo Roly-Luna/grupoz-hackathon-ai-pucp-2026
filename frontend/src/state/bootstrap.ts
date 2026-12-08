@@ -6,12 +6,12 @@ import { defaultTargetTimes } from '../data/index.ts';
 import { useAssets } from './assets.tsx';
 import { useStore } from './store.ts';
 
-/** The README example day, used as the default when it is available. */
+/** The README example day of the archive, the default when the live GFS is not available. */
 const PREFERRED_DAY = '2024-07-10';
 
 export function useBootstrap(): void {
   const { state, dispatch } = useStore();
-  const { meta } = useAssets();
+  const { meta, live, liveStatus } = useAssets();
   const healthy = state.health?.status === 'ok' && state.health.model_loaded;
   const featuresComplete = !!state.features && state.features.problems.length === 0;
 
@@ -49,10 +49,12 @@ export function useBootstrap(): void {
     };
   }, [healthy, dispatch]);
 
-  // Default day once the cube metadata is known.
+  // Default day once the cube metadata is known: tonight from the live GFS (Open-Meteo) when it loaded, otherwise
+  // the archive example day. Waits for the live download to succeed or fail so the archive does not win the race.
   useEffect(() => {
-    if (!meta || state.day) return;
-    const day = meta.validDays.includes(PREFERRED_DAY) ? PREFERRED_DAY : meta.validDays[0];
+    if (!meta || state.day || liveStatus === 'loading') return;
+    const liveDay = live?.defaultDay && meta.validDays.includes(live.defaultDay) ? live.defaultDay : null;
+    const day = liveDay ?? (meta.validDays.includes(PREFERRED_DAY) ? PREFERRED_DAY : meta.validDays[0]);
     if (day) dispatch({ type: 'setDay', day, targets: defaultTargetTimes(day) });
-  }, [meta, state.day, dispatch]);
+  }, [meta, live, liveStatus, state.day, dispatch]);
 }

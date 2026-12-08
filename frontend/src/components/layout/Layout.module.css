@@ -11,15 +11,15 @@
 /* ---------- Top bar ---------- */
 .topbar {
   flex: none;
-  height: var(--topbar-h);
-  background: rgba(11, 18, 32, 0.85);
+  background: rgba(8, 16, 31, 0.88);
   border-bottom: 1px solid var(--border);
   z-index: var(--z-sticky);
 }
 
 .topbarInner {
+  width: 100%;
   max-width: var(--content-max);
-  height: 100%;
+  height: var(--topbar-h);
   margin: 0 auto;
   padding: 0 var(--space-4);
   display: flex;
@@ -30,39 +30,69 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
 
 .logo {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   flex: none;
 }
 
+.brandText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+  gap: 4px;
+}
+
 .brandName {
-  font-size: var(--fs-lg);
+  font-family: var(--font-display);
+  font-size: 21px;
   font-weight: var(--fw-bold);
-  letter-spacing: -0.01em;
+  letter-spacing: 0.02em;
   white-space: nowrap;
+  color: var(--text-1);
 }
 
 .brandName span {
-  color: var(--accent);
+  color: var(--laguna);
+}
+
+.brandSub {
+  font-size: 10.5px;
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  white-space: nowrap;
 }
 
 .tagline {
   font-size: var(--fs-sm);
-  color: var(--text-3);
+  color: var(--text-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding-left: 10px;
-  border-left: 1px solid var(--border);
+  padding-left: 14px;
+  border-left: 1px solid var(--border-strong);
+}
+
+.chip {
+  margin-left: auto;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .health {
-  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -165,6 +195,14 @@
       'right';
     padding: var(--space-3);
   }
+  .tagline,
+  .chip,
+  .brandSub {
+    display: none;
+  }
+}
+
+@media (max-width: 1360px) {
   .tagline {
     display: none;
   }

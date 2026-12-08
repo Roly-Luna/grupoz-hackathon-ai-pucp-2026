@@ -133,3 +133,16 @@
   font-size: inherit;
   cursor: pointer;
 }
+
+/* ---- Tema andino (minimalista) ---- */
+.card {
+  background: var(--panel-bg);
+  box-shadow: var(--panel-shadow);
+}
+
+.title {
+  font-size: 16px;
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0;
+  color: var(--text-1);
+}

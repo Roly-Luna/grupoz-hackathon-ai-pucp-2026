@@ -3,16 +3,13 @@ import styles from './Layout.module.css';
 
 function Logo() {
   return (
-    <svg className={styles.logo} viewBox="0 0 36 36" aria-hidden="true">
-      <defs>
-        <linearGradient id="logo-g" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#9fd8ff" />
-          <stop offset="1" stopColor="#5ad1e6" />
-        </linearGradient>
-      </defs>
-      <rect width="36" height="36" rx="9" fill="#141e33" stroke="rgba(255,255,255,0.12)" />
-      <path d="M4 27 L13 13 L18 20 L23 10 L32 27 Z" fill="url(#logo-g)" opacity="0.92" />
-      <path d="M20.6 14 L23 10 L25.6 14.4 L23.6 13.4 L22 15 Z" fill="#f4f6f8" />
+    <svg className={styles.logo} viewBox="0 0 40 40" aria-hidden="true">
+      <rect x="1" y="1" width="38" height="38" rx="10" fill="#122039" stroke="rgba(106,174,255,0.45)" />
+      {/* El Inti detrás de dos nevados */}
+      <circle cx="26.5" cy="14" r="4.6" fill="#f2c14e" />
+      <path d="M4 32 L14 15 L20 23.5 L25 17 L36 32 Z" fill="#6aaeff" />
+      <path d="M14 15 L17 20 L15.2 19.3 L13.8 20.8 L12.3 19 L11.2 20 Z" fill="#eef3fb" />
+      <path d="M25 17 L27.6 20.4 L26 19.8 L24.8 21 L23.4 19.8 Z" fill="#eef3fb" />
     </svg>
   );
 }
@@ -48,11 +45,17 @@ export default function TopBar() {
       <div className={styles.topbarInner}>
         <div className={styles.brand}>
           <Logo />
-          <span className={styles.brandName}>
-            Andes <span>3 km</span>
-          </span>
-          <span className={styles.tagline}>Del GFS de 27 km a mapas de 3 km en segundos</span>
+          <div className={styles.brandText}>
+            <span className={styles.brandName}>
+              Andes <span>3 km</span>
+            </span>
+            <span className={styles.brandSub}>Cordillera Blanca · Callejón de Huaylas</span>
+          </div>
+          <span className={styles.tagline}>La helada de esta noche, en tu parcela · del GFS de 27 km a 3 km con IA</span>
         </div>
+        <span className={styles.chip} title="Dominio del modelo: 70 × 35 píxeles de 3 km, de 115 m a 5782 m">
+          Áncash · Perú
+        </span>
         <HealthDot />
       </div>
     </header>

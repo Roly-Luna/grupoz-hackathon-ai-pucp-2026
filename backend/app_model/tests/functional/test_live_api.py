@@ -6,7 +6,7 @@ submission, walk every link of the forecast and finally delete what they created
 ``submissions/final_blend_v10b_mix8_day_w13_fields.npz`` from the repository (the service never does).
 
 Run from the repository root:
-    API_URL=http://localhost:8000 python -m pytest app_modelo/tests/functional -q -s
+    API_URL=http://localhost:8000 python -m pytest backend/app_model/tests/functional -q -s
 
 ``LIVE_CORS_ORIGIN`` (default ``http://localhost:3000``) is the browser origin the server is expected to allow;
 set it to an empty string when the server runs without ``CORS_ORIGINS``.
@@ -321,6 +321,8 @@ def test_matches_kaggle_submission(forecast: LiveForecast) -> None:
     Args:
         forecast: The created forecast.
     """
+    if not SUBMISSION_FILE.exists():
+        pytest.skip(f"{SUBMISSION_FILE.name} is not in this repository (it comes from training/, see training/README.md)")
     with np.load(SUBMISSION_FILE) as reference:
         times = [str(value) for value in reference["times"]]
         blend = reference["blend"]

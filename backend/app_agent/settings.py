@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     database_user: str
     database_password: SecretStr
     database_pool_size: int = 4
+    # "require" for Supabase; "disable" for the local Postgres of docker/docker-compose.local-db.yaml.
+    database_sslmode: str = "require"
 
     @property
     def database_conninfo(self) -> str:
@@ -33,7 +35,7 @@ class Settings(BaseSettings):
             dbname=self.database_name,
             user=self.database_user,
             password=self.database_password.get_secret_value(),
-            sslmode="require",
+            sslmode=self.database_sslmode,
             connect_timeout=10,
         )
 

@@ -35,7 +35,7 @@
 .panel {
   position: fixed;
   z-index: var(--z-toast);
-  background: #17223a;
+  background: #221a38;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-2);
@@ -117,4 +117,15 @@
   to {
     transform: rotate(360deg);
   }
+}
+
+/* ---- Tema andino (minimalista) ---- */
+.segmentOn {
+  background: var(--accent-soft);
+  color: var(--laguna-hover);
+  box-shadow: inset 0 0 0 1px rgba(106, 174, 255, 0.5);
+}
+
+.panel {
+  background: var(--surface-solid);
 }

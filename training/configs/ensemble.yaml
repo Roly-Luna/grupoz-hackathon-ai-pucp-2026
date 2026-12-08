@@ -1,0 +1,99 @@
+# Blend recipe "v10b": U-Net members, linear members, weights and the 00 UTC rule (used by src.blend).
+#
+# Fractions are written as strings ("1/3") and parsed exactly (fractions.Fraction -> float), so 1/3 is the same
+# double as 1/3 in Python. Every share of the complementary part is computed as 1 - share
+# (for example 0.65 * unet + (1 - 0.65) * lin).
+#
+# Order of operations (src/ensemble/blend.py):
+#   1. unet = sum_i w_i * member_i   (float64 tensordot over the 28 members in the order below, stored as float32)
+#   2. r    = mean(kernel ridges)    (each member RH-clipped by its own fit)
+#   3. m6   = mean(local MOS)        (NaN at 00 UTC; each member RH-clipped)
+#   4. m    = 2/3 m6 + 1/3 d         at 01-23 UTC (d = day-view MOS); stays NaN at 00 UTC
+#   5. lin  = 1/3 r + (1 - 1/3) m    at 01-23 UTC; lin = r at 00 UTC   (float32)
+#   6. out  = 0.65 unet + (1 - 0.65) lin; RH clipped to [0, 100]; lift_low_end(threshold 25, share 0.5)
+#   7. out[00 UTC] = lin[00 UTC]     (no lift there)
+#   8. out[00 UTC] = mix8[00 UTC]    with RH clipped to [0, 100] (no lift)
+
+name: v10b
+reference_submission: final_blend_v10b_mix8_day_w13.csv
+
+unet:
+  # Weight of every member = family share / number of members of the family.
+  family_shares:
+    standard: "0.6"
+    ic: "0.4"
+  # Key of predictions.npz used for each member (fmo3 averages its three overlapping output hours).
+  output_key:
+    default: test
+    fmo3: test_mo
+  # Order matters only for the float64 summation order of the weighted mean. source_run: run folder of the
+  # released member (read only by tests/equivalence_*.py).
+  standard:
+    - {name: fm30d3, source_run: fm30d3_k5g_c64_bs16_lr0.0002_ep20_s42_full_20261127-223441}
+    - {name: fm30d3s7, source_run: fm30d3s7_k5g_c64_bs16_lr0.0002_ep20_s7_full_20261127-224338}
+    - {name: fm30d3s11, source_run: fm30d3s11_k5g_c64_bs16_lr0.0002_ep20_s11_full_20261127-224251}
+    - {name: fm30d3s23, source_run: fm30d3s23_k5g_c64_bs16_lr0.0002_ep20_s23_full_20261127-224807}
+    - {name: fm30d2, source_run: fm30d2_k5g_c64_bs16_lr0.0002_ep18_s42_full_20261127-223444}
+    - {name: fm30d2tw, source_run: fm30d2tw_k5g_c64_bs16_lr0.0002_ep10_s42_full_20261127-223503}
+    - {name: fm30, source_run: fm30_k5g_c64_bs16_lr0.0002_ep13_s42_full_20261127-224216}
+    - {name: fpos32, source_run: fpos32_k5g_c64_bs16_lr0.0002_ep13_s42_full_20261128-235408}
+    - {name: fpix, source_run: fpix_k5g_c64_bs16_lr0.0002_ep16_s42_full_20261130-003208}
+    - {name: fhw1, source_run: fhw1_k5g_c64_bs16_lr0.0002_ep22_s42_full_20261130-003216}
+    - {name: fm30d4, source_run: fm30d4_k5g_c64_bs16_lr0.0002_ep20_s42_full_20261130-003143}
+    - {name: fm30d4s7, source_run: fm30d4s7_k5g_c64_bs16_lr0.0002_ep20_s7_full_20261130-005834}
+    - {name: fgsk, source_run: fgsk_k5g_c64_bs16_lr0.0002_ep20_s42_full_20261130-004351}
+    - {name: fgsks7, source_run: fgsks7_k5g_c64_bs16_lr0.0002_ep20_s7_full_20261130-005843}
+    - {name: fhw2, source_run: fhw2_k5g_c64_bs16_lr0.0002_ep22_s42_full_20261130-004352}
+    - {name: fmo3, source_run: fmo3_k5g_c64_bs16_lr0.0002_ep30_s42_full_20261130-004353}
+  ic:
+    - {name: fic, source_run: fic_k5g_c64_bs16_lr0.0002_ep22_s42_full_20261128-234253}
+    - {name: fics7, source_run: fics7_k5g_c64_bs16_lr0.0002_ep22_s7_full_20261130-003144}
+    - {name: ficgsk, source_run: ficgsk_k5g_c64_bs16_lr0.0002_ep22_s42_full_20261130-011343}
+    - {name: ficd4, source_run: ficd4_k5g_c64_bs16_lr0.0002_ep22_s42_full_20261130-012412}
+    - {name: ficctx, source_run: ficctx_k9g_c64_bs16_lr0.0002_ep20_s42_full_20261130-013716}
+    - {name: ficctxs7, source_run: ficctxs7_k9g_c64_bs16_lr0.0002_ep20_s7_full_20261130-013717}
+    - {name: ficctxgsk, source_run: ficctxgsk_k9g_c64_bs16_lr0.0002_ep20_s42_full_20261201-160352}
+    - {name: ficctxgsks7, source_run: ficctxgsks7_k9g_c64_bs16_lr0.0002_ep20_s7_full_20261201-160401}
+    - {name: ficctxder, source_run: ficctxder_k9g_c64_bs16_lr0.0002_ep27_s42_full_20261204-214604}
+    - {name: ficctxders7, source_run: ficctxders7_k9g_c64_bs16_lr0.0002_ep27_s7_full_20261204-214603}
+    - {name: ficw12, source_run: ficw12_k9g_c64_bs16_lr0.0002_ep26_s42_full_20261204-214604}
+    - {name: ficw12s7, source_run: ficw12s7_k9g_c64_bs16_lr0.0002_ep26_s7_full_20261204-214604}
+
+linear:
+  # r: mean of the three kernel ridges (each RH-clipped by its own fit).
+  kernel_ridge:
+    versions: [v3pt3h, v3pt3q, v3pt3e]
+    source_runs: [kridgev3pt3h_full_20261204-230707, kridgev3pt3q_full_20261204-232251, kridgev3pt3e_full_20261204-232251]
+  # m6: mean of the six local MOS (NaN at 00 UTC, each RH-clipped).
+  mos:
+    versions: [m3a, m4all, m4e, m3d, m4dir, m4l5]
+    source_runs: [mosm3a_full_20261204-232251, mosm4all_full_20261204-232254, mosm4e_full_20261204-232253,
+                  mosm3d_full_20261204-225632, mosm4dir_full_20261204-232251, mosm4l5_full_20261204-232252]
+  # d: day-view MOS (view "day", penalty multiplier 0.125).
+  day_mos:
+    source_run: analysis/iv9_j7day
+  # The 00 UTC map "RH=mix8,T=avg3uv,U=avg4,V=avg4".
+  utc00_mix8:
+    source_run: analysis/utc00r2_p1mix8
+
+blend:
+  # Option B: m = 2/3 m6 + 1/3 d at 01-23 UTC.
+  mos_local_share: "2/3"
+  day_mos_share: "1/3"
+  # Option C: lin = 1/3 r + (1 - 1/3) m at 01-23 UTC; lin = r at 00 UTC.
+  ridge_share: "1/3"
+  # out = 0.65 unet + (1 - 0.65) lin.
+  unet_share: "0.65"
+  rh_clip: [0.0, 100.0]
+  # RH below the threshold is moved `share` of the way up to it (lift_low_end;
+  # its default threshold is 18, v10b passes 25 explicitly).
+  lift_low_end:
+    threshold: 25.0
+    share: 0.5
+  # Option A: the 00 UTC frames are the mix8 map, RH clipped, no lift.
+  utc00:
+    model: utc00_mix8
+    rh_clip: true
+
+# Scored hours (UTC) of the Kaggle test set: 264 frames x 2450 pixels = 646800 rows.
+eval_hours_utc: [0, 3, 6, 9, 12, 15, 18, 21]

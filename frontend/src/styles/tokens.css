@@ -300,3 +300,106 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
+
+/* ==================================================================================================
+ * Tema andino minimalista: "Noche en la puna".
+ * Azul de laguna andina como color principal, cielo nocturno con la silueta de la cordillera de fondo y
+ * nada más: sin franjas de colores. Lo cultural va en detalles discretos (logo con el Inti y los nevados,
+ * chakana en el asistente). Los mapas de colores de las variables (temperatura, humedad, viento) NO cambian.
+ * ================================================================================================== */
+:root {
+  /* ---- Paleta ---- */
+  --laguna: #6aaeff; /* azul principal: acciones, selección, foco */
+  --laguna-hover: #8cc1ff;
+  --laguna-deep: #2f6fd1;
+  --inti: #f2c14e; /* un solo toque cálido: el sol del logo */
+  --lana: #eef3fb;
+
+  /* ---- Superficies: noche azul ---- */
+  --bg-0: #08101f;
+  --bg-1: #0d1830;
+  --surface-1: #111d33;
+  --surface-2: #17263f;
+  --surface-3: #1e3150;
+  --surface-solid: #111d33;
+  --surface-overlay: rgba(8, 16, 31, 0.82);
+  --border: rgba(160, 195, 255, 0.1);
+  --border-strong: rgba(160, 195, 255, 0.22);
+
+  /* ---- Texto ---- */
+  --text-1: var(--lana);
+  --text-2: #b4c3da;
+  --text-3: #8496b2;
+  --text-inverse: #07101f;
+
+  /* ---- Acentos ---- */
+  --accent: var(--laguna);
+  --accent-hover: var(--laguna-hover);
+  --accent-soft: rgba(106, 174, 255, 0.14);
+  --frost: #a5e8ff; /* hielo: helada siempre en este celeste claro */
+  --frost-soft: rgba(165, 232, 255, 0.14);
+  --warning: #f5b041;
+  --warning-soft: rgba(245, 176, 65, 0.14);
+  --critical: #ff6b6b;
+  --critical-soft: rgba(255, 107, 107, 0.14);
+  --ok: #5fd39a;
+
+  --glow-accent: 0 0 0 1px rgba(106, 174, 255, 0.4), 0 0 22px rgba(106, 174, 255, 0.22);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px rgba(2, 6, 16, 0.4);
+  --shadow-2: 0 14px 40px rgba(2, 6, 16, 0.55);
+  --focus-ring: 0 0 0 2px var(--bg-0), 0 0 0 4px var(--laguna);
+
+  --topbar-h: 58px;
+  --font-display: 'Josefin Sans Variable', 'Josefin Sans', var(--font-sans);
+
+  /* ---- Paneles: liso, sin franjas ---- */
+  --panel-bg: linear-gradient(180deg, #122039 0%, #0e1a2f 100%);
+  --panel-shadow: 0 16px 36px rgba(2, 6, 16, 0.4), inset 0 1px 0 rgba(200, 220, 255, 0.04);
+
+  /* ---- Cielo de la puna ---- */
+  --stars: radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.7) 50%, transparent 51%),
+    radial-gradient(1px 1px at 27% 8%, rgba(255, 255, 255, 0.5) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 41% 22%, rgba(255, 255, 255, 0.75) 50%, transparent 51%),
+    radial-gradient(1px 1px at 58% 12%, rgba(255, 255, 255, 0.6) 50%, transparent 51%),
+    radial-gradient(1px 1px at 66% 30%, rgba(255, 255, 255, 0.4) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 79% 9%, rgba(255, 255, 255, 0.7) 50%, transparent 51%),
+    radial-gradient(1px 1px at 88% 24%, rgba(255, 255, 255, 0.5) 50%, transparent 51%),
+    radial-gradient(1px 1px at 6% 36%, rgba(255, 255, 255, 0.4) 50%, transparent 51%),
+    radial-gradient(1px 1px at 35% 40%, rgba(255, 255, 255, 0.35) 50%, transparent 51%),
+    radial-gradient(1px 1px at 93% 44%, rgba(255, 255, 255, 0.35) 50%, transparent 51%);
+  --bg-gradient: var(--stars),
+    radial-gradient(1000px 420px at 50% 112%, rgba(70, 130, 220, 0.16) 0%, transparent 72%),
+    linear-gradient(180deg, #070e1c 0%, #0b1730 60%, #0f1d3a 100%);
+  --cordillera: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 220' preserveAspectRatio='none'%3E%3Cpath d='M0 220 L0 150 L90 110 L160 135 L250 70 L300 95 L360 40 L420 92 L470 75 L560 128 L640 60 L700 18 L760 70 L820 52 L900 118 L980 80 L1040 100 L1110 38 L1170 84 L1240 66 L1320 112 L1380 90 L1440 120 L1440 220Z' fill='%23142442'/%3E%3Cpath d='M0 220 L0 180 L120 150 L230 172 L340 140 L450 168 L560 146 L690 176 L800 150 L930 172 L1050 148 L1180 170 L1300 152 L1440 168 L1440 220Z' fill='%230d1a33'/%3E%3C/svg%3E");
+}
+
+body {
+  background: var(--bg-0);
+}
+
+/* El cielo, en una capa fija (sin background-attachment: fixed, que deja costuras en algunos navegadores). */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: var(--bg-gradient);
+  pointer-events: none;
+  z-index: -2;
+}
+
+/* La cordillera, fija al pie de la ventana, detrás de todo. */
+body::before {
+  content: '';
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30vh;
+  background: var(--cordillera) no-repeat bottom center / 100% 100%;
+  pointer-events: none;
+  z-index: -1;
+}
+
+::selection {
+  background: rgba(106, 174, 255, 0.3);
+}

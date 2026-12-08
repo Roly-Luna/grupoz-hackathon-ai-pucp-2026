@@ -1,0 +1,43 @@
+# The six local MOS (m3a, m4all, m4e, m3d, m4dir, m4l5): "m6" = their mean (NaN at 00 UTC).
+
+# Defaults of every configuration.
+defaults:
+  half: 2                    # 4 x 4 GFS stencil around each group of WRF pixels
+  fvars: [0, 1, 2, 3]        # GFS variables of the stencil (RH, T, U, V)
+  offsets: [0, -3, 3]
+  first: false
+  tau: 45.0                  # recency, days
+  a: 0.3                     # hour kernel a + (1 - a) exp(-(h - H)^2 / 2 sigma^2)
+  sigma: 2.0
+  lams: [1.0, 1.0, 1.0, 1.0]
+  smooth: 0.0
+  pcs: null
+  fields: []
+  fscale: 1.0
+  lam_neff: null
+
+# The m2 candidate: derived fields on the stencil (columns x 0.7) and penalties
+# lams x lam_neff / n_eff_days.
+m2:
+  fields: [spd, uu, "gx:t", "gy:t", div]
+  fscale: 0.7
+  lams: [2.0, 1.0, 2.0, 4.0]
+  lam_neff: 40.0
+
+# The wind targets (U, V) drop the GFS-RH cells (_NORH).
+wind_fvars: [1, 2, 3]
+
+# Wind-direction rectifiers on the 2 x 2 enclosing cells (_UVDIR), U and V targets only.
+uvdir: {ndir: 8, scale: 1.4}
+
+# Versions, in the order of the blend (the mean of 6). Built as:
+#   _pt(lam_neff, offsets)              per_target = (full, full, norh, norh)
+#   wind_uvdir: true                    _with(base, (2, 3), uvdir=_UVDIR)
+#   pool: [mean, deviation] factors     _with(base, (0, 1, 2, 3), pool=...) applied last
+versions:
+  m3a:   {lam_neff: 10.0, offsets: [0, -1, 1, -3, 3]}
+  m4all: {lam_neff: 10.0, offsets: [0, -1, 1, -3, 3, -6, 6], wind_uvdir: true, pool: [0.5, 2.0]}
+  m4e:   {lam_neff: 10.0, offsets: [0, -1, 1, -3, 3, -6, 6], wind_uvdir: true}
+  m3d:   {lam_neff: 15.0, offsets: [0, -1, 1, -3, 3]}
+  m4dir: {lam_neff: 10.0, offsets: [0, -1, 1, -3, 3], wind_uvdir: true}
+  m4l5:  {lam_neff: 5.0, offsets: [0, -1, 1, -3, 3]}
