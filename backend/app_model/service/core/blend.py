@@ -1,22 +1,3 @@
-"""The v10b forecaster: every component of the best Kaggle submission (public score 0.52618), blended in real time.
-
-At 03-21 UTC (the hours the components were fitted on)::
-
-    unet = 0.6 x mean(16 standard U-Nets) + 0.4 x mean(12 initial-condition U-Nets)
-    r    = mean of the 3 kernel ridges                     m6 = mean of the 6 local MOS
-    d    = day-view MOS                                    m  = (1 - b) m6 + b d
-    lin  = a r + (1 - a) m
-    out  = w unet + (1 - w) lin, RH clipped to 0-100, RH below 25 % lifted halfway to 25 %
-
-with w = 0.65, a = 1/3 and b = 1/3. At 00 UTC, where the WRF run is re-initialised, the output is the "mix8" map
-alone (RH clipped, no lift). The weights, names and input requirements are read from ``<bundle_dir>/manifest.json``;
-the U-Net member weights come from ``<bundle_dir>/unets/members.json``. The error width used by the frost probability
-product is read from ``<bundle_dir>/frost_sigma.json``.
-
-The ``fast`` mode (``core.modes``) replaces the 28 U-Nets by the first 4 standard and the first 4 initial-condition
-ones, renormalised inside each family; everything else is the same.
-"""
-
 from __future__ import annotations
 
 import json

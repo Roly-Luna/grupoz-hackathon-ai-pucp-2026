@@ -1,18 +1,3 @@
-"""Local per-pixel MOS: the six model-output-statistics regressions of the linear share (m3a, m4all, m4e, m3d, m4dir, m4l5).
-
-WRF pixels that share the same enclosing GFS cell form a stencil group with one predictor vector per frame: the four
-GFS variables and five derived fields on the 4 x 4 cells around the group at several hour offsets, plus rectified
-wind directions on the 2 x 2 enclosing cells. Predictors are centred per hour of the day and standardized with
-constants frozen at fit time; every pixel and target hour has its own coefficients:
-
-    prediction = bilinear GFS + hour mean of the residual + ((predictors - hour mean) / sd * scale) @ coefficients
-
-The members only differ in which predictors and penalties they use, and all of them see the same standardized
-predictor for the same input, so their T, U and V coefficients are averaged exactly into one set. RH keeps one set per
-distinct member (each member is clipped to 0-100 before the mean). Only the Kaggle-scored hours 03-21 UTC are fitted;
-00 UTC rows come back as NaN.
-"""
-
 from __future__ import annotations
 
 import json

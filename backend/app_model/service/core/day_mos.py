@@ -1,15 +1,3 @@
-"""Day-view MOS: a per-pixel linear correction of the bilinear GFS map driven by the GFS state and its daily statistics.
-
-WRF pixels that share the same enclosing GFS cell form a group with one predictor matrix: the GFS fields on the 4 x 4
-cells around the group at the target hour, their daily mean (4 x 4 cells) and their daily range (2 x 2 enclosing
-cells). RH and T share one design; U and V share another without moisture inputs. Each target hour has its own
-coefficients (an hour-weighted, recency-weighted ridge fitted once on the training period and frozen in the bundle):
-
-    prediction = bilinear GFS + hour mean of the residual + ((predictors - hour mean) * scale) @ coefficients
-
-Hour 00 UTC is not modelled (the WRF run is re-initialised there): those rows come back as NaN.
-"""
-
 from __future__ import annotations
 
 import json

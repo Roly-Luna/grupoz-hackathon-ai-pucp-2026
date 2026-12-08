@@ -1,16 +1,3 @@
-"""The 28 U-Nets of the v10b blend: input building, residual decoding and their weighted mean.
-
-Each member is a JADNet that corrects the bilinear GFS: it predicts the standardized WRF - bilinear-GFS residual
-of hour t from the GFS at several context hours, the static fields and the full 17 x 13 GFS domain. Everything
-here reproduces how ``jadnet/pipeline.py`` predicted the test set (``jadnet.data.dataset.build_series``,
-``jadnet.evaluation.predict`` and ``predict_overlapping``), without the training package or any data file.
-
-Bundle layout (written by ``scripts/api_bundle/export_unets.py``)::
-
-    <bundle_dir>/unets/members.json   name, file, family, weight in the U-Net mean, output, epoch, parameters
-    <bundle_dir>/unets/<name>.pt      {"state_dict": ..., "meta": {network, inputs, normalizer, epoch, run_name}}
-"""
-
 from __future__ import annotations
 
 import json

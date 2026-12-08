@@ -1,22 +1,3 @@
-"""Export the static data assets of the frontend (public/data/) from the repository's own files.
-
-Reads only ``data/test.npz`` (the GFS test period), ``app_modelo/artifacts/static.npz`` (the API's copy of the grid
-geometry) and ``app_modelo/README.md`` (the sites table); never ``data/train.npz``. Needs only numpy.
-
-Writes:
-    public/data/gfs_test.bin        float32 little-endian, shape (n, 17, 13, 4), C order: RH %, T K, U m/s, V m/s;
-                                    GFS row 0 = north, column 0 = west (the layout of frames[i].rh[row][col]).
-    public/data/gfs_test.meta.json  times, shape, variables, units, row order, valid days and their windows.
-    public/data/grid.json           WRF dem/lats/lons (row 0 = south), GFS lats/lons (row 0 = north) and, for every
-                                    WRF pixel, the flat index of its nearest GFS cell.
-    public/data/places.json         the named sites of the README table, checked against the grid.
-
-Then verifies the cube against ``app_modelo/examples/request_example.json`` (D = 2024-07-10).
-
-Usage (from the repository root):
-    .venv/bin/python frontend/scripts/export_assets.py
-"""
-
 from __future__ import annotations
 
 import json

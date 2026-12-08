@@ -33,7 +33,7 @@ def parse_args(
     Returns:
         The parsed arguments.
     """
-    parser = argparse.ArgumentParser(prog="python -m src.export_bundle", description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(prog="python -m src.export_bundle", description="Export the inference bundle of the ensemble (U-Nets, linear members and manifest) for the model API.")
     parser.add_argument("--work", default=None, help="Work directory (default $ANDES_WORK_DIR or /content/drive/MyDrive/andes3km)")
     parser.add_argument("--recipe", type=Path, default=ENSEMBLE_CONFIG, help="Ensemble recipe (default configs/ensemble.yaml)")
     parser.add_argument("--reference-bundle", type=Path, default=None,

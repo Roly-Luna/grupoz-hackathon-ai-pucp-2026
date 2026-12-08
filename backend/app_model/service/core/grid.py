@@ -1,5 +1,3 @@
-"""The two fixed grids of the model (GFS 17 x 13 and WRF 70 x 35) and the bilinear interpolation between them."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass

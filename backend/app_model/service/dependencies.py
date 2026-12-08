@@ -1,5 +1,3 @@
-"""FastAPI dependencies: the model and the storage loaded at startup, read from ``app.state``."""
-
 from typing import Annotated
 
 from fastapi import Depends, Request, status

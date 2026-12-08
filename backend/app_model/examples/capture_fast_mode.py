@@ -1,19 +1,3 @@
-"""Record the fast mode against a running model API and compare it with the full mode on the same request.
-
-The script reads ``examples/request_example.json`` (49 GFS frames around 2024-07-10) and, on the running API:
-
-1. records ``GET /v1/model`` (it lists the U-Nets of each mode) as ``model.*``;
-2. sends the request once in full mode (no ``mode`` field, the default) and once with ``"mode": "fast"``, timing each
-   POST as seen by the client; the fast POST is recorded as ``forecast_create_fast.*`` and a ``GET`` of the stored
-   fast forecast with two cells as ``forecast_get_fast_cells.*``;
-3. compares the two forecasts hour by hour (maximum and RMS of |fast - full| per variable, from the 3-decimal values
-   of the responses) and writes the result to ``fast_vs_full.json``;
-4. deletes both forecasts, also when a step fails.
-
-Usage (from app_modelo/, with the container up; keep the log next to the outputs):
-    API_URL=http://localhost:8000 python examples/capture_fast_mode.py | tee examples/responses/fast_vs_full.log
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -38,7 +22,11 @@ def parse_args() -> argparse.Namespace:
     Returns:
         The parsed arguments (api_url, out, keep).
     """
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description=(
+        "Record the fast mode against a running model API and compare it with the full mode on the same request.\n\n"
+        "Usage (from backend/app_model/, with the container up):\n"
+        "    API_URL=http://localhost:8000 python examples/capture_fast_mode.py | tee examples/responses/fast_vs_full.log"
+    ), formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--api-url", default=os.environ.get("API_URL", DEFAULT_API_URL),
                         help=f"Base URL of the API (default: $API_URL or {DEFAULT_API_URL})")
     parser.add_argument("--out", type=Path, default=OUTPUT_DIR, help="Output directory (default: examples/responses)")

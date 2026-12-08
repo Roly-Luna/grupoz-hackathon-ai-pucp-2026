@@ -1,11 +1,3 @@
-"""Request bodies, query and path parameters, and response bodies of the HTTP API.
-
-Request models and parameters (what a client sends) and response models (what the service returns) are kept in
-separate sections. Every limit, default and example declared here is accepted by the service.
-Field names use the lower-case variable keys of the model: ``rh`` (relative humidity, %), ``t`` (temperature, K),
-``u`` and ``v`` (wind components, m/s).
-"""
-
 from __future__ import annotations
 
 from datetime import UTC, date, datetime

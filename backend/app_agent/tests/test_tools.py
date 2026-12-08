@@ -1,12 +1,3 @@
-"""Tests of the agent tools against the LIVE model API (app_modelo).
-
-Run from the repository root with the model API up on MODEL_API_URL (default http://localhost:8000):
-
-    .venv/bin/python -m pytest app/tests/test_tools.py
-
-One forecast is created from app_model/examples/request_example.json and deleted at the end.
-"""
-
 import json
 import os
 import uuid

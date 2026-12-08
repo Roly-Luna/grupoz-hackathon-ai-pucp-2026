@@ -1,9 +1,3 @@
-"""Business products derived from predicted WRF maps: site time series, area hazard alerts and frost probability.
-
-All functions take maps in the model layout: ``(4, 70, 35)`` or ``(n, 4, 70, 35)`` with channels ``rh`` (%),
-``t`` (K), ``u`` and ``v`` (m/s); row 0 is the south.
-"""
-
 from __future__ import annotations
 
 import json

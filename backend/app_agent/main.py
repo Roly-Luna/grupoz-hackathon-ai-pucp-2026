@@ -1,5 +1,3 @@
-"""Agent API: one deep agent whose memory and conversation log live in Postgres."""
-
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager

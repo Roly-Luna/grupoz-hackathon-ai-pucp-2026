@@ -38,7 +38,7 @@ def parse_args() -> argparse.Namespace:
     """
     env = os.environ.get
     submissions = REPO_ROOT / "submissions"
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description="Equivalence test of the exported bundle against the reference submission.")
     parser.add_argument("--out", type=Path, required=True, help="Output folder (work dir + report)")
     parser.add_argument("--runs-dir", type=Path, default=Path(env("JADNET_RUNS_DIR", REPO_ROOT / "artifacts/modal_volume/runs")))
     parser.add_argument("--analysis-dir", type=Path,

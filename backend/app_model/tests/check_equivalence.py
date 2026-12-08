@@ -1,21 +1,3 @@
-"""Equivalence check of the real-time API model against the v10b Kaggle submission (runs on Modal, needs the bundle).
-
-    MODAL_MODULE=modal_app.app_check scripts/modal_analysis.sh --script app_modelo/tests/check_equivalence.py \
-        --tag <tag> --big
-
-For every test day D the GFS window a client would send (the frames of ``data/test.npz`` from D-1 12 UTC to D+1 12 UTC)
-is turned into a ``GfsSeries`` and the 8 target hours of D are predicted by ``V10bForecaster`` loaded from
-``$API_BUNDLE_DIR``. The maps are compared with ``final_blend_v10b_mix8_day_w13_fields.npz`` (keys blend, unet,
-ridge = linear share): the final maps at every hour, the U-Net mean and the linear share at 03-21 UTC. Then one full
-HTTP round trip runs through FastAPI's TestClient with an in-memory repository (POST, GET, PNG maps, point, alerts);
-the bodies of the GET requests are saved in ``$OUT_DIR/responses/`` as real response examples. Exits with code 1 when a difference exceeds its tolerance.
-
-Known exception: the 00 UTC map averages the previous 12 hours of RH. When those hours are missing (2 July: 1 July is
-not in the data; 1 August: 31 July is not in the data) the submission fell back to the 12 frames before them in its
-timeline (30 June, 30 July), which a client window does not contain. Those two 00 UTC frames are reported apart, and
-for 1 August the frame is predicted again with the frames the submission used, which must match.
-"""
-
 from __future__ import annotations
 
 import json

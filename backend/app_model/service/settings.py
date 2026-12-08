@@ -1,5 +1,3 @@
-"""Runtime configuration, read from environment variables."""
-
 from functools import lru_cache
 from pathlib import Path
 

@@ -1,5 +1,3 @@
-"""HTTP endpoints. Each one receives the parsed request, calls one function of ``service.handlers`` and returns."""
-
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Query, Request, Response, status

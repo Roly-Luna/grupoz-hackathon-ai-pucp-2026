@@ -1,8 +1,3 @@
-"""Tests of the current-GFS path (Open-Meteo): the cached provider and its two endpoints, without network.
-
-Run from backend/app_model/:  python -m pytest tests/test_live_gfs.py -q
-"""
-
 from __future__ import annotations
 
 import base64

@@ -1,24 +1,3 @@
-"""Record real requests and responses of every endpoint of a running model API.
-
-The script creates one forecast from ``examples/request_example.json`` (49 GFS frames around 2024-07-10), calls
-every endpoint with working parameters, saves what it sent and what it received under ``examples/responses/`` and
-deletes the forecast at the end (also when a call fails), so nothing is left in the database.
-
-For every call ``<name>`` it writes:
-
-* ``<name>.request.json``: method, URL, query parameters and body (the POST body points to the request file instead
-  of copying its 356 KB).
-* ``<name>.response.json``: status code, the relevant headers and the body exactly as returned (PNG maps are saved as
-  ``<name>.png`` and the body field names that file). Files above 200 KB (the full 70 x 35 grid of the POST and of
-  the plain GET) are written as compact JSON.
-* ``<name>.trimmed.json``: the same request and response with every array longer than ``--keep`` elements cut to its
-  first ``--keep`` elements followed by a marker string ``"… N en total"``, the trim convention of the README
-  (see ``tests/test_readme_examples.py``).
-
-Usage (from app_modelo/, with the container up):
-    API_URL=http://localhost:8000 python examples/capture_responses.py
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -74,7 +53,11 @@ def parse_args() -> argparse.Namespace:
     Returns:
         The parsed arguments (api_url, out, keep).
     """
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description=(
+        "Record real requests and responses of every endpoint of a running model API under examples/responses/.\n\n"
+        "Usage (from backend/app_model/, with the container up):\n"
+        "    API_URL=http://localhost:8000 python examples/capture_responses.py"
+    ), formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--api-url", default=os.environ.get("API_URL", DEFAULT_API_URL),
                         help=f"Base URL of the API (default: $API_URL or {DEFAULT_API_URL})")
     parser.add_argument("--out", type=Path, default=OUTPUT_DIR, help="Output directory (default: examples/responses)")

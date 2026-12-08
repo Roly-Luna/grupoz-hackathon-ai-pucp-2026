@@ -1,5 +1,3 @@
-"""Deep agent: LLM + tools, with its state checkpointed in Postgres by thread_id."""
-
 import json
 import logging
 from collections.abc import Callable, Iterator, Sequence

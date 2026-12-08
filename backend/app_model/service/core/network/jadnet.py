@@ -1,9 +1,3 @@
-"""JADNet: residual U-Net with self-attention and FiLM conditioning, as trained for the competition (inference only).
-
-Parameter and buffer names are identical to the training code (``jadnet/models/jadnet.py``), so the exported
-state dicts load with ``strict=True``.
-"""
-
 from __future__ import annotations
 
 import torch

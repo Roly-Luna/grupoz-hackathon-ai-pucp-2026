@@ -1,17 +1,3 @@
-"""End-to-end tests against a running model API (the Docker container or any deployment).
-
-They send the real example request (49 GFS frames around 2024-07-10), compare the returned maps with the v10b Kaggle
-submission, walk every link of the forecast and finally delete what they created. They need the API at ``API_URL``
-(default ``http://localhost:8000``) with the model loaded and the database reachable; the comparison also reads
-``submissions/final_blend_v10b_mix8_day_w13_fields.npz`` from the repository (the service never does).
-
-Run from the repository root:
-    API_URL=http://localhost:8000 python -m pytest backend/app_model/tests/functional -q -s
-
-``LIVE_CORS_ORIGIN`` (default ``http://localhost:3000``) is the browser origin the server is expected to allow;
-set it to an empty string when the server runs without ``CORS_ORIGINS``.
-"""
-
 from __future__ import annotations
 
 import json

@@ -1,37 +1,3 @@
-"""Fast checks that the JSON shown in the README and recorded in examples/responses matches service/schemas.py.
-
-No network and no model: only the Pydantic models are used.
-
-Tagging a README block: put the marker comment on the line right before the opening fence (blank lines between them
-are allowed), naming a Pydantic model of ``service/schemas.py``::
-
-    <!-- schema: HealthResponse -->
-    ```json
-    {"status": "ok", "model_loaded": true, "database": "ok"}
-    ```
-
-Untagged blocks are ignored. A tagged block must be strict JSON, validate against the model and use no key that the
-model does not declare (a stale or misspelt field fails).
-
-A marker may also name the recorded response the block was taken from, ``<!-- schema: PointResponse capture: point
--->``: the block must then equal the body of ``examples/responses/point.response.json`` wherever it is not cut (the
-name ``request_example`` stands for ``examples/request_example.json``). Regenerate the recordings with
-``examples/capture_responses.py`` (the fast-mode ones with ``examples/capture_fast_mode.py`` and the frost ones with
-``examples/capture_frost.py``) and update the README when the model or the service changes.
-
-Trim convention (the same that ``examples/capture_responses.py`` writes in ``*.trimmed.json``):
-
-* A string element of an array that starts with ``…`` or ``...`` (e.g. ``"…"``, ``"… 9 en total"``,
-  ``"… 17 filas"``) marks a cut array: the marker is removed and the array is checked with the elements shown.
-* A key of an object that starts with ``…`` or ``...`` marks a cut object: the key is removed and the fields left
-  out are not required.
-* A string that ends with ``…`` (and is not a marker) is a cut string: the recorded value must start with it.
-* Errors caused by the cut itself (too few elements, missing fields of a cut object) are ignored; any other error
-  inside a cut array or object still fails.
-
-Run from app_modelo/:  python -m pytest tests/test_readme_examples.py -q
-"""
-
 from __future__ import annotations
 
 import json

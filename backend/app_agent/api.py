@@ -1,5 +1,3 @@
-"""HTTP endpoints of the agent API."""
-
 import asyncio
 import json
 import logging

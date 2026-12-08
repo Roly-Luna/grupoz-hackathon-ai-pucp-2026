@@ -1,33 +1,6 @@
 # Copied verbatim from the official hackathon repository (app/gfs_forecast.py,
 # https://github.com/D4rkPatata/Hackathon-IA-PUCP-2026). Do not edit: service/core/live_gfs.py wraps it with
 # the cache, the stale fallback and the 49-hour windows the model needs.
-"""
-Hackathon IA PUCP 2026 · Pronóstico GFS actual para tu producto.
-
-Descarga el pronóstico GFS más reciente desde Open-Meteo (gratis, sin API key) en el
-MISMO formato que el input X de la competencia:
-
-    X: (horas, 17, 13, 4)  ->  RH (%), T (K), U (m/s), V (m/s)
-    grilla 0.25°: lat -7.25 a -11.25 (fila 0 = norte), lon -79.0 a -76.0 (columna 0 = oeste)
-    times: 'YYYYMMDDHH' en UTC
-
-Uso:
-    from gfs_forecast import get_gfs_forecast, make_windows
-    X, times = get_gfs_forecast(forecast_hours=48)      # incluye 2 horas pasadas para la ventana t-2..t
-    Xw, tw = make_windows(X, times)                     # (horas, 3, 17, 13, 4) = [t-2, t-1, t]
-    Xp, tp = get_gfs_forecast(start_date="2026-07-01", end_date="2026-07-07")  # fechas pasadas
-    # ...normaliza igual que en tu entrenamiento y pásalo a tu modelo
-
-Requisitos: pip install numpy requests
-
-Límites del plan gratis de Open-Meteo: ~600 llamadas/min, 5,000/hora, 10,000/día.
-Cada descarga de la grilla completa cuenta como ~221 llamadas (una por punto).
-=> En tu producto, NO descargues en cada request del usuario: guarda el resultado
-   (cache) y refréscalo cada 1–6 horas. El GFS se actualiza 4 veces al día.
-
-Regla de la hackathon: esta función es SOLO para el producto (datos actuales).
-No la uses para bajar más data de entrenamiento ni para la submission de Kaggle.
-"""
 import json
 import os
 import time

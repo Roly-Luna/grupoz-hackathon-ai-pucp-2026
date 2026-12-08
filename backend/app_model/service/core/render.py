@@ -1,8 +1,3 @@
-"""PNG maps of a predicted hour (or of its frost probability) on the WRF grid, with terrain contours and a colour bar.
-
-Matplotlib is used through ``Figure`` objects only (no pyplot global state), so rendering is thread-safe.
-"""
-
 from __future__ import annotations
 
 import io

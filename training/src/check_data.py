@@ -134,9 +134,9 @@ def main(
         CLIError: If the data cannot be found or is malformed.
     """
     parser = argparse.ArgumentParser(
-        prog="python -m src.check_data", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        prog="python -m src.check_data", description="Find and check the raw competition files (train.npz, test.npz, static.npz)."
     )
-    parser.add_argument("--data-dir", help="Folder with train.npz, test.npz, static.npz (default: search, see above)")
+    parser.add_argument("--data-dir", help="Folder with train.npz, test.npz, static.npz (default: search $ANDES_DATA_DIR, training/data and <work>/data)")
     parser.add_argument("--work", help="Work directory (default: $ANDES_WORK_DIR or /content/drive/MyDrive/andes3km)")
     parser.add_argument(
         "--allow-other-data",

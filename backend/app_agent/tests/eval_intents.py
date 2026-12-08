@@ -1,21 +1,3 @@
-"""Live intent evaluation of the agent through ``POST /v1/chat/stream`` (not part of the unit suite).
-
-It creates one forecast in the model API from ``app_model/examples/request_example.json``, sends ten questions to
-the agent API, each in a fresh thread with the screen context of Huaraz on 2024-07-10 (one without forecast_id), and
-checks for each:
-
-- the tools the agent chose (from the ``tool_start`` events and ``done.tool_calls``) against the intent;
-- no banned words (hackathon, kaggle, competencia, concurso, leaderboard) and an answer in Spanish;
-- a spot check that the numbers with units in the answer (°C, %, m/s, m) appear in the tool results;
-- real token streaming: at least 5 ``token`` events and the first one well before ``done``.
-
-At the end it deletes every thread and the forecast it created.
-
-Usage, from the repository root, with model-api on :8000 and agent-api on :8001::
-
-    .venv/bin/python app/tests/eval_intents.py --out /path/to/dir [--runs 2]
-"""
-
 import argparse
 import json
 import re
@@ -402,7 +384,7 @@ def markdown_table(results: list[dict[str, Any]]) -> str:
 
 def main() -> int:
     """Runs the evaluation and writes ``run<N>.json`` and ``run<N>.md`` into ``--out``."""
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description="Live intent evaluation of the agent through POST /v1/chat/stream (not part of the unit suite).")
     parser.add_argument("--model-url", default="http://localhost:8000")
     parser.add_argument("--agent-url", default="http://localhost:8001")
     parser.add_argument("--out", type=Path, required=True)

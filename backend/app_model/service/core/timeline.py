@@ -1,5 +1,3 @@
-"""An hourly GFS series sent by the client and the rules that pick neighbouring hours from it."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass

@@ -1,5 +1,3 @@
-"""Persistence of the conversation log in Postgres."""
-
 from __future__ import annotations
 
 import re
