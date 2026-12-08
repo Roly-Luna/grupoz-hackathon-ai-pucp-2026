@@ -55,8 +55,20 @@ backend/app_model/artifacts/
 
 ```bash
 cp .env.example .env          # pon tu GOOGLE_API_KEY si quieres usar el chat
-docker compose -f docker/docker-compose.yaml up --build -d
+./start.sh
 ```
+
+[start.sh](start.sh) corre `docker compose -f docker/docker-compose.yaml up --build -d --wait`, espera a que los 4 contenedores estén `healthy` y al final imprime los enlaces:
+
+```text
+  Andes 3 km está listo (db, model-api, agent-api y frontend: healthy)
+
+  Web (frontend) .............. http://localhost:3000
+  Swagger API del modelo ...... http://localhost:8000/docs
+  Swagger API del asistente ... http://localhost:8001/docs
+```
+
+En la mayoría de terminales (VS Code, iTerm, Terminal) puedes abrir cada enlace con Cmd + clic. Si prefieres el comando de Docker directo, `docker compose -f docker/docker-compose.yaml up --build -d --wait` levanta lo mismo, pero sin imprimir los enlaces: Compose no permite mostrar texto propio al terminar.
 
 Solo el chat necesita una clave de LLM (`GOOGLE_API_KEY` en `.env`). Los mapas, las alertas y las recomendaciones funcionan sin ella.
 
@@ -67,7 +79,7 @@ Solo el chat necesita una clave de LLM (`GOOGLE_API_KEY` en `.env`). Los mapas, 
 | `agent-api` | [backend/app_agent/Dockerfile](backend/app_agent/Dockerfile) | `8001` | Asistente conversacional |
 | `frontend` | [frontend/Dockerfile](frontend/Dockerfile) | `3000` | Web; nginx reenvía `/api` a `model-api` y `/agent` a `agent-api` |
 
-El orden de arranque lo controla Compose: primero `db` (espera a que `pg_isready` responda), después `model-api`, y al final `agent-api` y `frontend`. El primer `build` tarda varios minutos porque instala PyTorch y copia los pesos. Cuando `docker compose -f docker/docker-compose.yaml ps` muestre los 4 servicios como `healthy`, sigue con el paso 4.
+El orden de arranque lo controla Compose: primero `db` (espera a que `pg_isready` responda), después `model-api`, y al final `agent-api` y `frontend`. El primer `build` tarda varios minutos porque instala PyTorch y copia los pesos. Cuando aparezcan los enlaces (o `docker compose -f docker/docker-compose.yaml ps` muestre los 4 servicios como `healthy`), sigue con el paso 4.
 
 **Base de datos.** Las dos APIs se conectan al contenedor `db` con las variables `DATABASE_*` que fija el compose. Las del `.env` de la raíz se ignoran. Las tablas se crean solas:
 
