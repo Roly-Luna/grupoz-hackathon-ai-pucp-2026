@@ -1,5 +1,3 @@
-"""Request and response bodies of the agent API."""
-
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field

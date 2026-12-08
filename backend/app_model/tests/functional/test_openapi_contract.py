@@ -1,22 +1,3 @@
-"""Contract tests: every value that Swagger offers works against the running model API.
-
-The tests read the live ``/openapi.json`` and create one forecast from ``examples/request_example.json`` (49 GFS frames
-around 2024-07-10). Then:
-
-* for every query or path parameter of the GET operations on a forecast, each value the document declares as default,
-  minimum, maximum, enum member, schema example or named example must answer 2xx, and a value just beyond each
-  declared minimum or maximum must answer 422;
-* for every field of the POST body but ``gfs`` (the GFS payload, covered by the example file and the named body
-  examples), each default, example, enum member and limit (minimum/maximum, minItems/maxItems, minLength/maxLength,
-  also of the fields of array items) must answer 201, and a value just beyond each limit must answer 422;
-* every named example of the POST body must answer 201.
-
-Every forecast created is deleted, also when a test fails; the ids still alive at the end are reported.
-
-Run from the repository root:
-    API_URL=http://localhost:8000 python -m pytest backend/app_model/tests/functional/test_openapi_contract.py -q
-"""
-
 from __future__ import annotations
 
 import json

@@ -1,5 +1,3 @@
-"""Conditioning of the U-Net: calendar embedding and encoder of the full GFS domain."""
-
 from __future__ import annotations
 
 import math

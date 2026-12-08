@@ -1,5 +1,3 @@
-"""Architecture settings of one exported U-Net (the subset of the training ``ModelConfig`` that inference needs)."""
-
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass

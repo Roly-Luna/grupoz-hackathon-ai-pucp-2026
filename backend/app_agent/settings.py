@@ -1,5 +1,3 @@
-"""Runtime configuration, read from environment variables (.env)."""
-
 from functools import lru_cache
 
 from psycopg.conninfo import make_conninfo

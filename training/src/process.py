@@ -648,7 +648,8 @@ def main(
         Exit code.
     """
     parser = argparse.ArgumentParser(
-        prog="python -m src.process", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        prog="python -m src.process",
+        description="Build the processed/ folder of the work directory from the raw competition files."
     )
     parser.add_argument("--work", help="Work directory (default: $ANDES_WORK_DIR or /content/drive/MyDrive/andes3km)")
     parser.add_argument("--force", action="store_true", help="Rebuild processed/ even if it is DONE")

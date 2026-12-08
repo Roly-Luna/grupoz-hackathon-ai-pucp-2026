@@ -1,21 +1,3 @@
-"""The 00 UTC map ("mix8"): per-pixel ridges fitted on the 00 UTC frames only, where the WRF run is re-initialised.
-
-Each variable is the average of several members. A member corrects the bilinear GFS value of one variable at every
-pixel with its own linear regression on GFS predictors around the pixel (coefficients frozen in the bundle):
-
-    T, U, V members:  bilinear GFS + ridge
-    RH members:       "loge"  log vapour pressure residual, turned back into RH with the averaged T map
-                      "logrh" log RH residual
-
-Predictor specs (tuples, evaluated at the 00 UTC frame; time windows follow the timestamps of the series):
-    ("st", v, half, off)    GFS variable v on the (2 half)^2 cells around the pixel at hour offset off
-    ("le", half, off)       log vapour pressure on those cells
-    ("lrh", half, off)      log RH on those cells
-    ("bil", v, off)         bilinear GFS variable v at the pixel
-    ("f", name, half, off)  derived GFS field (``features.make_field``) on those cells
-    ("lagm", v, half, n)    mean of GFS variable v over the previous n hours, on those cells
-"""
-
 from __future__ import annotations
 
 import json

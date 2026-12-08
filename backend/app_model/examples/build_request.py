@@ -1,14 +1,3 @@
-"""Simulated client: build a ``POST /v1/forecasts`` body from a GFS cube file.
-
-The service never reads files; a real client would fetch the GFS fields itself. This script takes them from any
-``.npz`` with ``X`` (n, 17, 13, 4: RH %, T K, U m/s, V m/s; row 0 north) and ``times`` (``YYYYMMDDHH`` UTC), such as
-``data/test.npz``, and writes the request for the recommended window of one day: 12 UTC of the previous day to
-12 UTC of the next day (clipped to the hours present in the file).
-
-Usage (from app_modelo/):
-    python examples/build_request.py --gfs ../data/test.npz --day 2024-07-10 --out examples/request_example.json
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -29,7 +18,11 @@ def parse_args() -> argparse.Namespace:
     Returns:
         The parsed arguments (gfs, day, out).
     """
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description=(
+        "Simulated client: build a POST /v1/forecasts body from a GFS cube file (.npz with X and times).\n\n"
+        "Usage (from backend/app_model/):\n"
+        "    python examples/build_request.py --gfs ../data/test.npz --day 2024-07-10 --out examples/request_example.json"
+    ), formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--gfs", type=Path, required=True, help="npz file with X and times")
     parser.add_argument("--day", type=pd.Timestamp, required=True, help="UTC day to forecast, YYYY-MM-DD")
     parser.add_argument("--out", type=Path, default=None, help="Output JSON file (default: stdout)")

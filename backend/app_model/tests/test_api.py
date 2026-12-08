@@ -1,8 +1,3 @@
-"""Fast tests of the HTTP layer: a fake forecaster and an in-memory repository, no weights and no database.
-
-Run from app_modelo/:  python -m pytest tests/test_api.py -q
-"""
-
 from __future__ import annotations
 
 import json

@@ -1,12 +1,3 @@
-"""API tests of the agent service, without LLM nor database.
-
-The agent is the real deepagents graph driven by a scripted fake chat model and an in-memory checkpointer, so the
-streaming, the context block and the tool events go through the actual LangGraph code. The conversation log and the
-checkpoint deletion use in-memory fakes.
-
-Run from the repository root: ``.venv/bin/python -m pytest app/tests -q``.
-"""
-
 from __future__ import annotations
 
 import json

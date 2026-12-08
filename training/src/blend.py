@@ -35,7 +35,7 @@ def parse_args(
     Returns:
         The parsed arguments.
     """
-    parser = argparse.ArgumentParser(prog="python -m src.blend", description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(prog="python -m src.blend", description="Blend the ensemble members and write the submission, the fields and the report.")
     parser.add_argument("--work", default=None, help="Work directory (default $ANDES_WORK_DIR or /content/drive/MyDrive/andes3km)")
     parser.add_argument("--recipe", type=Path, default=ENSEMBLE_CONFIG, help="Ensemble recipe (default configs/ensemble.yaml)")
     parser.add_argument("--reference", type=Path, default=None, help="Another submission CSV to compare with")

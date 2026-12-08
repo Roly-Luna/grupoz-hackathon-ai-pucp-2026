@@ -1,9 +1,3 @@
-"""HTTP client and shared helpers for the agent tools that call the model API (app_modelo).
-
-Every tool returns compact JSON for the LLM. On failure it returns ``{"error": "..."}``
-with a Spanish hint the agent can relay to the user.
-"""
-
 import json
 import uuid
 from datetime import datetime, timedelta, timezone

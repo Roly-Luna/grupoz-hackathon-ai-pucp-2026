@@ -1,14 +1,3 @@
-"""Request -> processing -> response orchestration of every endpoint.
-
-Each public function serves one endpoint of ``service/api.py``: it validates what pydantic cannot (rules that depend
-on the model, such as the context a target hour needs), runs the forecaster or reads the repository, and builds the
-response. Business errors are raised as ``HTTPException`` with an ``ErrorDetail`` body.
-
-Stored forecasts never change, so every GET of a stored forecast or of a product derived from it is sent with
-``Cache-Control: public, max-age=31536000, immutable`` and an ``ETag``, and answers ``304`` to a matching
-``If-None-Match`` without rebuilding the body. ``POST`` responses are ``no-store``.
-"""
-
 from __future__ import annotations
 
 import base64

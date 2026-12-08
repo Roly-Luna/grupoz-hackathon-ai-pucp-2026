@@ -239,7 +239,7 @@ def main(
         CLIError: If no member is given.
     """
     parser = argparse.ArgumentParser(
-        prog="python -m src.train_unet", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        prog="python -m src.train_unet", description="Train one U-Net member of the ensemble (configs/members/<member>.yaml)."
     )
     parser.add_argument("--member", help="Member name (configs/members/<member>.yaml)")
     parser.add_argument("--work", help="Work directory (default: $ANDES_WORK_DIR or /content/drive/MyDrive/andes3km)")

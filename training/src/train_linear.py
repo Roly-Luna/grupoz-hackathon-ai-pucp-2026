@@ -84,7 +84,7 @@ def parse_args(
     Returns:
         The parsed arguments.
     """
-    parser = argparse.ArgumentParser(prog="python -m src.train_linear", description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(prog="python -m src.train_linear", description="Train the linear members of the ensemble (kernel ridge and MOS) and write their predictions.")
     parser.add_argument("--model", required=True, choices=MODELS)
     parser.add_argument(
         "--version", help="Member version (kernel_ridge: v3pt3h|v3pt3q|v3pt3e; mos: m3a|m4all|m4e|m3d|m4dir|m4l5)"

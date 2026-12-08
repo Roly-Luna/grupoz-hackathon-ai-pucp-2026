@@ -1,5 +1,3 @@
-"""Persistence of forecasts in Postgres: one row per forecast and one row per predicted hour."""
-
 from __future__ import annotations
 
 import logging

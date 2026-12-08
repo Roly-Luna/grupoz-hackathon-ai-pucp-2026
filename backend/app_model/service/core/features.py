@@ -1,10 +1,3 @@
-"""GFS predictor fields and stencil indexing shared by the linear models (kernel ridge, MOS, day-view MOS, 00 UTC map).
-
-Every function reproduces, number for number, the training code it was ported from (``jadnet.kridge.make_field``,
-``jadnet.kridge._stencil`` and ``jadnet.mos.stencil_groups``). GFS cubes have shape (n, 17, 13, c), row 0 north,
-column 0 west, variables RH (%), T (K), U and V (m/s).
-"""
-
 from __future__ import annotations
 
 import numpy as np

@@ -43,7 +43,7 @@ def parse_args() -> argparse.Namespace:
     Returns:
         The parsed arguments.
     """
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(description="Refit the linear members and compare them with the original runs; writes a report.")
     parser.add_argument(
         "--data", default=os.environ.get("JADNET_DATA", "data"), help="Folder with train/test/static.npz"
     )

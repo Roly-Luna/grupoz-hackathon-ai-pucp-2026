@@ -1,13 +1,3 @@
-"""Rule-based decision support: which forecast hours suit an outdoor activity at one site.
-
-These are transparent heuristics applied to the model forecast at one WRF pixel, not a trained model. Each activity is
-a list of rules, each on one variable: temperature (°C), relative humidity (%), wind speed (m/s) or wind chill (°C).
-A rule scores 1 when the value lies in its ideal range, 0.5 when it lies only in its wider tolerated range and 0
-outside it (bounds are inclusive). A forecast hour scores 0 when any rule fails and otherwise the mean of its rule
-scores; its status is ``good`` (every rule ideal), ``fair`` (every rule at least tolerated) or ``poor``. Consecutive
-good hours (at most 3 h apart) form the best windows; when no hour is good, consecutive fair hours do.
-"""
-
 from __future__ import annotations
 
 from collections import Counter

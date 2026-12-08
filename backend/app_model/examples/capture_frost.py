@@ -1,22 +1,3 @@
-"""Record the frost probability endpoints against a running model API.
-
-The script reads ``examples/request_example.json`` (49 GFS frames around 2024-07-10) and, on the running API:
-
-1. creates one full forecast (not recorded: ``capture_responses.py`` records the POST);
-2. records ``GET /v1/forecasts/{id}/frost`` with the defaults as ``frost.*``, with ``threshold_c=2``, two cells and the
-   frost site of the README as ``frost_risk_site.*``, the frost maps of 12 UTC at 0 and 2 °C as ``map_frost.*`` and
-   ``map_frost_risk.*``, and five rejected requests as ``frost_error_*`` (a lone ``lat``, ``threshold_c=6``, a cell
-   outside the grid, a site outside the domain and a PNG hour the forecast does not have);
-3. checks the frost body against the forecast itself: every cell and site probability recomputed from the 3-decimal
-   temperature of the forecast body with the sigma the response reports, the count with p >= 0.5 against the pixels
-   at or below the threshold (bracketed by the 0.0005 K rounding of the body), max_pixel against the coldest pixel,
-   and the ETag / 304 of both endpoints;
-4. deletes the forecast, also when a step fails, and checks that its frost endpoint then answers 404.
-
-Usage (from app_modelo/, with the container up; keep the log next to the outputs):
-    API_URL=http://localhost:8000 python examples/capture_frost.py | tee examples/responses/frost.log
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -63,7 +44,11 @@ def parse_args() -> argparse.Namespace:
     Returns:
         The parsed arguments (api_url, out, keep).
     """
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description=(
+        "Record the frost probability endpoints against a running model API.\n\n"
+        "Usage (from backend/app_model/, with the container up):\n"
+        "    API_URL=http://localhost:8000 python examples/capture_frost.py | tee examples/responses/frost.log"
+    ), formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--api-url", default=os.environ.get("API_URL", DEFAULT_API_URL),
                         help=f"Base URL of the API (default: $API_URL or {DEFAULT_API_URL})")
     parser.add_argument("--out", type=Path, default=OUTPUT_DIR, help="Output directory (default: examples/responses)")

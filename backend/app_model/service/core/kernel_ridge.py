@@ -1,18 +1,3 @@
-"""Hour-smooth kernel ridge on GFS principal components: the three kernel ridges of the linear share (v3pt3h/q/e).
-
-Each predictor field (RH, T, U, V and five derived fields) is cut to the GFS cells over the WRF domain and projected on
-its training principal components. The scores at several hour offsets form feature groups; every group is centred per
-hour of the day, scaled and weighted, all with constants frozen at fit time. The model is stored in dual form:
-
-    prediction(b) = bilinear GFS(b) + target hour mean[h_b] + sum_a K(b, a) * coef[a]
-    K(b, a)       = <features(b), features(a)> * (share + (1 - share) * exp(-(h_b - h_a)^2 / 2 sigma^2))
-
-where ``a`` runs over the training frames (hours 01-23) whose features are kept in the bundle. RH, T and the two wind
-components each use their own kernel (a subset of the feature groups and an hour width). The three versions differ
-only in the ridge penalty: their T, U and V coefficients are averaged exactly into one, while RH keeps one coefficient
-set per version because each version is clipped to 0-100 before the mean.
-"""
-
 from __future__ import annotations
 
 import json

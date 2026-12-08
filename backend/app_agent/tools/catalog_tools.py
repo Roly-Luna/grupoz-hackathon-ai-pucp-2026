@@ -1,5 +1,3 @@
-"""Agent tools that describe what the system can do: the activity catalog and the model card."""
-
 import unicodedata
 from typing import Any
 

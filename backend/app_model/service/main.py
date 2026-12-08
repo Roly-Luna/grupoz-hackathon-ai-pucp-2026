@@ -1,5 +1,3 @@
-"""FastAPI application: loads the model and the database pool once, at startup."""
-
 from __future__ import annotations
 
 import logging

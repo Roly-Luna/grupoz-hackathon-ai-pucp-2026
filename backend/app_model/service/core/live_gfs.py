@@ -1,18 +1,3 @@
-"""The current GFS forecast from Open-Meteo, cached on disk, in the layout the model reads.
-
-``service/core/gfs_forecast.py`` (the official download function of the hackathon) fetches the GFS 0.25° forecast of
-the 17 x 13 grid from Open-Meteo. This module wraps it for a server:
-
-* one download is shared by every request and kept in memory and on disk (``latest.npz``), refreshed when it is older
-  than ``max_age_h`` (Open-Meteo's free plan counts every download of the grid as about 221 calls);
-* a request never waits more than ``wait_s`` seconds for a refresh: when Open-Meteo is slow, rate-limited or down, the
-  previous download is served and flagged ``stale``, as the participant guide recommends;
-* it lists the days whose recommended 49-hour window (12 UTC of the previous day to 12 UTC of the next day) is
-  complete, and cuts that window out for ``POST /v1/forecasts``.
-
-The model and the request format are the same as for any other GFS input: this module only provides the frames.
-"""
-
 from __future__ import annotations
 
 import logging

@@ -1,12 +1,3 @@
-"""Inference modes of the v10b forecaster: the full ensemble or a faster subset of its U-Nets.
-
-``full`` (the default) runs the 28 U-Nets of the Kaggle submission. ``fast`` runs only the first
-``FAST_UNETS_PER_FAMILY`` standard and the first ``FAST_UNETS_PER_FAMILY`` initial-condition U-Nets of
-``unets/members.json``, with their weights renormalised inside each family so the 0.6 standard / 0.4 initial-condition
-split of the U-Net mean is kept. Every other part of the v10b recipe (linear models, blend weights, RH rules and the
-00 UTC map) is the same in both modes.
-"""
-
 from __future__ import annotations
 
 from enum import StrEnum

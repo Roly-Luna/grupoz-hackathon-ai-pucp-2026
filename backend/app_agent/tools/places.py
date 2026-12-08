@@ -1,5 +1,3 @@
-"""Named places of the model domain (Cordillera Blanca and Callejón de Huaylas), from places.json."""
-
 import json
 import math
 import unicodedata

@@ -1,5 +1,3 @@
-"""Building blocks of the JADNet U-Net: FiLM residual block, self-attention and resampling (inference only)."""
-
 from __future__ import annotations
 
 import torch

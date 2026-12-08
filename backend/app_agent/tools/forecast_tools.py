@@ -1,8 +1,3 @@
-"""Agent tools that read a stored forecast of the model API and condense it for the LLM.
-
-All times are returned in Lima local time (UTC-5) as ``YYYY-MM-DD HH:MM``. Temperatures are in °C.
-"""
-
 from typing import Any
 
 from langchain.tools import ToolRuntime

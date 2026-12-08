@@ -879,7 +879,7 @@ def main(
     Returns:
         0 when every check passed, else 1.
     """
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description="Equivalence checks of the U-Net training code against the original runs; writes a JSON report.")
     parser.add_argument("--repo", default=str(Path(__file__).resolve().parents[2]), help="Repository root")
     parser.add_argument("--data-dir", default="data", help="Folder with train.npz, test.npz, static.npz")
     parser.add_argument(
