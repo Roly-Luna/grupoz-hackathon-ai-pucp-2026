@@ -17,15 +17,15 @@ class Settings(BaseSettings):
         bundle_dir: Folder with the model artifacts (``static.npz``, ``manifest.json``, ``unets/``, ``linear/``);
             env ``BUNDLE_DIR`` or ``API_BUNDLE_DIR``.
         torch_threads: CPU threads used by PyTorch (env ``TORCH_THREADS``).
-        database_host: Host of the Supabase session pooler (IPv4; the direct host is IPv6-only); without host, user
-            and password the service runs without storage and ``POST /v1/forecasts`` answers 503.
+        database_host: Host of the Postgres server (``db``, the Postgres container of ``docker/docker-compose.yaml``);
+            without host, user and password the service runs without storage and ``POST /v1/forecasts`` answers 503.
         database_port: Port of the database.
         database_name: Database name.
-        database_user: Database user (``postgres.<project-ref>`` on Supabase).
+        database_user: Database user.
         database_password: Database password.
         database_pool_size: Maximum number of pooled connections.
-        database_sslmode: libpq sslmode: ``require`` for Supabase (default), ``disable`` for the local Postgres of
-            ``docker/docker-compose.local-db.yaml``.
+        database_sslmode: libpq sslmode: ``prefer`` (default) uses TLS when the server offers it; docker compose sets
+            ``disable`` for its Postgres container.
         cors_origins: Comma-separated origins allowed to call the API from a browser (env ``CORS_ORIGINS``), e.g.
             ``http://localhost:5173,https://app.example.org``; ``*`` allows any origin and empty disables CORS.
         gfs_live: Whether to download the current GFS from Open-Meteo (``GET /v1/gfs/latest``,
@@ -49,7 +49,7 @@ class Settings(BaseSettings):
     database_user: str | None = None
     database_password: SecretStr | None = None
     database_pool_size: int = Field(default=4, ge=1)
-    database_sslmode: str = "require"
+    database_sslmode: str = "prefer"
 
     cors_origins: str = ""
 
@@ -71,7 +71,7 @@ class Settings(BaseSettings):
 
     @property
     def database_conninfo(self) -> str | None:
-        """Build the libpq connection string (TLS required).
+        """Build the libpq connection string.
 
         Returns:
             The connection string, or None when host, user or password is missing.

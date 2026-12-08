@@ -19,11 +19,12 @@
 ```mermaid
 flowchart LR
     OM[Open-Meteo<br/>GFS de hoy, 27 km] -->|gfs_forecast.py, caché 3 h| Model[model-api :8000<br/>modelo v10b]
-    Model -->|mapas 3 km| DB[(Postgres)]
+    Model -->|mapas 3 km| DB[(db :5432<br/>Postgres en Docker)]
     Model --> Prod[probabilidad de helada,<br/>alertas, recomendaciones]
     Web[frontend :3000<br/>terreno 3D + chat] -->|/api| Model
     Web -->|/agent| Agent[agent-api :8001<br/>asistente con LLM]
     Agent -->|herramientas| Model
+    Agent -->|memoria y conversaciones| DB
 ```
 
 1. **GFS actual.** `model-api` descarga el GFS de la grilla de 17 × 13 con el [`gfs_forecast.py` oficial](backend/app_model/service/core/gfs_forecast.py). Lo renueva cada 3 h y lo guarda en el volumen `gfs-cache`. Si Open-Meteo no responde, usa la última descarga.
@@ -50,27 +51,36 @@ backend/app_model/artifacts/
 └── linear/     ← regresiones kernel, MOS y mapa de 00 UTC (0.75 GB)
 ```
 
-**3. Configurar y levantar**
+**3. Configurar y levantar.** Un solo comando levanta los 4 contenedores: la base de datos `db` (Postgres 17), `model-api`, `agent-api` y `frontend`. No hace falta ninguna cuenta externa de base de datos.
 
 ```bash
-cp .env.example .env
+cp .env.example .env          # pon tu GOOGLE_API_KEY si quieres usar el chat
+docker compose -f docker/docker-compose.yaml up --build -d
 ```
 
-Hay dos formas de levantarlo:
+Solo el chat necesita una clave de LLM (`GOOGLE_API_KEY` en `.env`). Los mapas, las alertas y las recomendaciones funcionan sin ella.
 
-- **Sin cuentas externas (recomendado para probarlo):** usa una base de datos Postgres local. Solo el chat necesita una clave de LLM: pon `GOOGLE_API_KEY` en `.env` si quieres usarlo. Los mapas, las alertas y las recomendaciones funcionan sin clave.
+| Contenedor | Imagen | Puerto en tu máquina | Qué hace |
+|---|---|---|---|
+| `db` | `postgres:17-alpine` | ninguno (`db:5432` solo dentro de la red de Docker) | Guarda los pronósticos y las conversaciones en el volumen `pg-data` |
+| `model-api` | [backend/app_model/Dockerfile](backend/app_model/Dockerfile) | `8000` | Modelo v10b, productos y GFS de hoy |
+| `agent-api` | [backend/app_agent/Dockerfile](backend/app_agent/Dockerfile) | `8001` | Asistente conversacional |
+| `frontend` | [frontend/Dockerfile](frontend/Dockerfile) | `3000` | Web; nginx reenvía `/api` a `model-api` y `/agent` a `agent-api` |
 
-  ```bash
-  docker compose -f docker/docker-compose.yaml -f docker/docker-compose.local-db.yaml up --build -d
-  ```
+El orden de arranque lo controla Compose: primero `db` (espera a que `pg_isready` responda), después `model-api`, y al final `agent-api` y `frontend`. El primer `build` tarda varios minutos porque instala PyTorch y copia los pesos. Cuando `docker compose -f docker/docker-compose.yaml ps` muestre los 4 servicios como `healthy`, sigue con el paso 4.
 
-- **Con Supabase (como lo usa el equipo):** completa `DATABASE_HOST`, `DATABASE_USER` y `DATABASE_PASSWORD` en `.env`, con el *session pooler*, puerto 5432 (Supabase → Connect → Session pooler), y además `GOOGLE_API_KEY`.
+**Base de datos.** Las dos APIs se conectan al contenedor `db` con las variables `DATABASE_*` que fija el compose. Las del `.env` de la raíz se ignoran. Las tablas se crean solas:
 
-  ```bash
-  docker compose -f docker/docker-compose.yaml up --build -d
-  ```
+| Tabla | Servicio | Contenido |
+|---|---|---|
+| `forecasts` | model-api | Un pronóstico: modelo, ventana del GFS, horas predichas, latencia y modo (`full`/`fast`) |
+| `forecast_maps` | model-api | Los 4 mapas de 70 × 35 (rh, t, u, v) de cada hora predicha. Se borran en cascada con su pronóstico |
+| `agent_threads`, `agent_messages` | agent-api | El historial de conversaciones del chat |
+| `checkpoints`, `checkpoint_blobs`, `checkpoint_writes`, `checkpoint_migrations` | agent-api | La memoria del agente (LangGraph `PostgresSaver`) |
 
-El primer `build` tarda varios minutos (instala PyTorch y copia los pesos). Cuando `docker compose -f docker/docker-compose.yaml ps` muestre los servicios como `healthy`:
+Cuando el volumen `pg-data` está vacío, `db` corre [backend/app_model/sql/schema.sql](backend/app_model/sql/schema.sql) y [backend/app_agent/sql/schema.sql](backend/app_agent/sql/schema.sql). Además, cada servicio los vuelve a aplicar al arrancar; son idempotentes. La base usa el puerto estándar 5432 solo dentro de la red de Docker: no se publica en tu máquina, así que no choca con un Postgres que tengas instalado. Para ver las tablas y los datos desde la terminal, mira [Ver la base de datos desde la terminal](#ver-la-base-de-datos-desde-la-terminal).
+
+Puedes cambiar las credenciales con las variables `POSTGRES_DB`, `POSTGRES_USER` y `POSTGRES_PASSWORD`. Defínelas en la shell o en `docker/.env`, no en el `.env` de la raíz. Si cambias las credenciales después del primer arranque, tienes que recrear el volumen (`down -v`).
 
 **4. Usarlo:** abre **http://localhost:3000**, elige **Fecha → "Esta noche · GFS de hoy"** y pulsa **Predecir**. Haz clic en tu parcela en el mapa 3D o pregúntale al asistente: "¿Va a helar esta noche en Recuay? ¿Hasta qué hora protejo?".
 
@@ -91,13 +101,87 @@ La documentación interactiva está en http://localhost:8000/docs (modelo) y htt
 ### Comandos útiles
 
 ```bash
-alias dc='docker compose -f docker/docker-compose.yaml'   # agrega -f docker/docker-compose.local-db.yaml si usas la base local
-dc ps                                # estado de los servicios
+alias dc='docker compose -f docker/docker-compose.yaml'
+dc ps                                # estado de los 4 servicios (db, model-api, agent-api, frontend)
 dc logs -f model-api                 # logs de un servicio (aquí se ve cada descarga del GFS)
 dc restart agent-api                 # reiniciar un servicio (p. ej. tras cambiar .env)
 dc up --build -d frontend            # reconstruir solo un servicio
-dc down                              # detener y borrar los contenedores (la caché del GFS y la base local quedan en sus volúmenes)
+dc exec db psql -U andes -d andes    # consola SQL de la base
+dc down                              # detener y borrar los contenedores (la caché del GFS y la base quedan en sus volúmenes)
+dc down -v                           # además borra los volúmenes: base de datos vacía y caché del GFS limpia
 ```
+
+### Ver la base de datos desde la terminal
+
+Todos los comandos se corren desde la raíz del repositorio con los contenedores levantados. Usan el `psql` que trae el contenedor `db`, así que no necesitas instalar Postgres en tu máquina.
+
+**Consola SQL interactiva:**
+
+```bash
+docker compose -f docker/docker-compose.yaml exec db psql -U andes -d andes
+```
+
+Dentro de la consola:
+
+| Comando | Qué hace |
+|---|---|
+| `\dt` | Lista las tablas |
+| `\d forecasts` | Muestra las columnas, índices y restricciones de una tabla |
+| `\x auto` | Muestra en vertical las filas que no caben a lo ancho |
+| `select ... ;` | Corre una consulta (termina siempre en `;`) |
+| `q` | Cierra el paginador cuando un resultado es largo |
+| `\q` | Sale de la consola |
+
+**Consultas directas, sin entrar a la consola** (cada una imprime el resultado y termina):
+
+```bash
+alias dbsql='docker compose -f docker/docker-compose.yaml exec db psql -U andes -d andes'
+
+# Tablas y su estructura
+dbsql -c '\dt'
+dbsql -c '\d forecasts'
+
+# Cuántas filas tiene cada tabla
+dbsql -c "select 'forecasts' as tabla, count(*) from forecasts
+          union all select 'forecast_maps', count(*) from forecast_maps
+          union all select 'agent_threads', count(*) from agent_threads
+          union all select 'agent_messages', count(*) from agent_messages
+          union all select 'checkpoints', count(*) from checkpoints;"
+
+# Pronósticos guardados, del más reciente al más antiguo
+dbsql -c "select id, created_at, mode, input_start, input_hours, cardinality(target_times) as horas, latency_ms
+          from forecasts order by created_at desc limit 10;"
+
+# Mapas por hora de un pronóstico. Cada mapa tiene 2450 valores, así que solo se muestra el primer píxel de T en °C
+dbsql -c "select forecast_id, valid_time, round(t[1]::numeric - 273.15, 2) as t_c_pixel0, cardinality(t) as pixeles
+          from forecast_maps order by forecast_id, valid_time limit 20;"
+
+# Conversaciones del chat
+dbsql -c "select thread_id, created_at, updated_at from agent_threads order by updated_at desc limit 10;"
+
+# Mensajes del chat (pregunta, respuesta recortada, cuántas herramientas usó el agente y cuánto tardó)
+dbsql -c "select id, thread_id, created_at, left(user_message, 60) as pregunta, left(ai_message, 80) as respuesta,
+                 jsonb_array_length(tool_calls) as tools, latency_ms
+          from agent_messages order by created_at desc limit 10;"
+
+# Herramientas que llamó el agente en el último mensaje
+dbsql -At -c "select jsonb_pretty(tool_calls) from agent_messages order by created_at desc limit 1;"
+
+# Memoria del agente (checkpoints de LangGraph) por conversación
+dbsql -c "select thread_id, count(*) as checkpoints from checkpoints group by thread_id;"
+```
+
+**Exportar o borrar datos:**
+
+```bash
+# Copia de seguridad de toda la base en un archivo de tu máquina
+docker compose -f docker/docker-compose.yaml exec -T db pg_dump -U andes -d andes > backup_andes.sql
+
+# Vaciar la base: borra los contenedores y los volúmenes. La base se vuelve a crear vacía con el siguiente `up`
+docker compose -f docker/docker-compose.yaml down -v
+```
+
+`dbsql` sirve solo en la terminal donde definiste el alias. Para que dure, agrega la línea `alias` a tu `~/.zshrc`.
 
 ## El modelo y la submission de Kaggle
 
@@ -116,7 +200,7 @@ dc down                              # detener y borrar los contenedores (la cac
 | [backend/app_model](backend/app_model/README.md) | API del modelo (FastAPI): GFS de Open-Meteo, el ensamble v10b, la probabilidad de helada, alertas y recomendaciones |
 | [backend/app_agent](backend/app_agent/README.md) | Asistente conversacional (LangChain/deepagents + Gemini) que usa la API del modelo como herramientas |
 | [frontend](frontend/README.md) | Web (React + Three.js) servida por nginx: terreno 3D, comparación con el GFS, "¿Y si…?" y chat |
-| [docker](docker/docker-compose.yaml) | `docker-compose.yaml` (stack completo) y `docker-compose.local-db.yaml` (Postgres local opcional) |
+| [docker](docker/docker-compose.yaml) | `docker-compose.yaml`: el stack completo en 4 contenedores (`db` Postgres, `model-api`, `agent-api`, `frontend`) |
 | [training](training/README.md) | Entrenamiento del modelo: `jadnet/`, `modal_app/`, `configs/`, `analysis/`, el notebook de la submission y los tests |
 | [docs](docs/) | La guía completa del modelo, los análisis y el material de la presentación ([docs/presentation](docs/presentation/README.md)) |
 

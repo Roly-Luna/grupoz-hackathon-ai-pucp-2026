@@ -40,7 +40,7 @@ La API **nunca lee `train.npz` ni `test.npz`**. Cada pedido usa solo el GFS que 
 
 ## Arquitectura de la API
 
-Un solo proceso `uvicorn` ([Dockerfile](Dockerfile), sin `--workers`) sirve la app de FastAPI. Al arrancar, `runtime_lifespan` ([main.py:62](service/main.py#L62)) hace tres cosas una sola vez: fija los hilos de PyTorch, carga el modelo completo en memoria (`V10bForecaster.load`, [core/blend.py:184](service/core/blend.py#L184)) y abre el pool de conexiones a Supabase ([main.py:39](service/main.py#L39)). Después, cada request pasa por estas capas:
+Un solo proceso `uvicorn` ([Dockerfile](Dockerfile), sin `--workers`) sirve la app de FastAPI. Al arrancar, `runtime_lifespan` ([main.py:62](service/main.py#L62)) hace tres cosas una sola vez: fija los hilos de PyTorch, carga el modelo completo en memoria (`V10bForecaster.load`, [core/blend.py:184](service/core/blend.py#L184)) y abre el pool de conexiones a Postgres ([main.py:39](service/main.py#L39)). Después, cada request pasa por estas capas:
 
 ```mermaid
 flowchart TB
@@ -95,7 +95,7 @@ flowchart TB
 
     H -- "solo el POST" --> BL
     H -- "save, get, delete, ping" --> RP["repository.py<br/>PostgresForecastRepository"]
-    RP --> DB[("Supabase Postgres<br/>public.forecasts<br/>public.forecast_maps")]
+    RP --> DB[("Postgres (contenedor db)<br/>public.forecasts<br/>public.forecast_maps")]
     H -- "GET de un id, después de leer la base" --> CA{"cached_response<br/>¿If-None-Match coincide con el ETag?"}
     CA -- "sí" --> R304["304 sin body<br/>no calcula ni dibuja nada"]
     CA -- "no" --> B["arma el body:<br/>forecast_response, point, alerts,<br/>frost, recommendations o PNG"]
@@ -162,7 +162,7 @@ Todo pasa en ese orden dentro del mismo request: no hay tareas en segundo plano 
 
 - **Lo que entra:** los campos GFS horarios crudos que envía el cliente (RH %, T K, U y V m/s).
 - **Lo que corre:** 28 U-Nets, 3 kernel ridges, 6 MOS locales, el MOS de vista diaria y el mapa de 00 UTC (mix8). Al final los mezcla con la receta v10b.
-- **Lo que guarda:** cada pronóstico va a Postgres (Supabase).
+- **Lo que guarda:** cada pronóstico va a Postgres (el contenedor `db` de Docker Compose).
 - **Lo que no toca:** `data/`, `train.npz` ni `test.npz`. Todo lo que necesita está en `artifacts/`: los pesos, los coeficientes exportados y la malla estática.
 
 ```mermaid
@@ -270,7 +270,7 @@ sequenceDiagram
     participant C as Cliente o frontend
     participant A as API (model-api)
     participant M as Modelo v10b
-    participant D as Base (Supabase)
+    participant D as Base (Postgres)
     C->>A: 1. POST /v1/forecasts con 49 frames GFS
     A->>M: predict(frames, horas objetivo)
     M-->>A: mapas 70×35 de RH, T, U y V
@@ -530,7 +530,7 @@ Lima (`-12.05, -77.04`) queda fuera: responde 422.
 6. **Alertas.** `GET …/alerts` → dejar los valores por defecto (`frost_c` 0, `wind_ms` 12, `dry_rh` 20, `max_elevation_m` vacío) y luego probar `max_elevation_m` = `4000`.
 7. **Probabilidad de helada.** `GET …/frost` → dejar `threshold_c` en 0 y luego elegir el ejemplo `frost_risk` (2). Para un sitio, elegir el mismo lugar en los desplegables de `lat` y `lon`; para celdas, `cells` = `35:17,10:5`. El mapa está en `GET …/frost.png` con `valid_time` = `2024-07-10T12:00:00Z`.
 8. **Recomendaciones.** `GET …/recommendations` → `activity` = `frost_protection`, `lat` = `-9.122`, `lon` = `-77.604` (Huascarán Sur), o `activity` = `spraying` en Caraz (`-9.048`, `-77.810`).
-9. **Borrar el pronóstico de prueba.** `DELETE /v1/forecasts/{forecast_id}` → `204`. Después el mismo id responde `404`. La base es la de Supabase, así que conviene borrar todo lo que se crea para probar.
+9. **Borrar el pronóstico de prueba.** `DELETE /v1/forecasts/{forecast_id}` → `204`. Después el mismo id responde `404`. La base es la misma que usa la web, así que conviene borrar todo lo que se crea para probar.
 
 ---
 
@@ -2068,9 +2068,9 @@ times.forEach(t => addRow(t.valid_time, `${Math.round(100 * t.point.p)} %`, t.po
 - la escala del PNG es siempre 0–100 %, así que dos horas o dos umbrales se comparan sin reescalar.
 
 **Por qué no leer la base directo:**
-- **Está cerrada al navegador.** RLS está activado y sin políticas, así que la Data API pública de Supabase (clave anon o publishable) no puede leer ni escribir. Abrirla obligaría a poner credenciales de la base en el navegador.
+- **Está cerrada al navegador.** Postgres no se publica fuera de la red de Docker, y no hay ninguna API pública sobre las tablas. Abrirla obligaría a poner credenciales de la base en el navegador.
 - **Las imágenes no existen en la base.** Solo se guardan los mapas numéricos; los PNG, las series, las alertas y las recomendaciones los calcula la API en cada pedido.
-- **Los mapas son difíciles de leer bien.** Son arreglos `real[2450]` (fila 0 = sur). Además, el pooler de Supabase redondea cada `real` a 6 cifras cuando lo envía en texto; la API los lee en formato binario para evitarlo.
+- **Los mapas son difíciles de leer bien.** Son arreglos `real[2450]` (fila 0 = sur). Además, con `extra_float_digits = 0` Postgres redondea cada `real` a 6 cifras cuando lo envía en texto; la API los lee en formato binario para evitarlo.
 - **La API es el contrato estable.** Valida, cachea y documenta las respuestas (`/docs`). Las tablas pueden cambiar sin aviso.
 
 **CORS.** Para que un navegador en otro origen pueda llamar a la API, ese origen tiene que estar en `CORS_ORIGINS`. Es una lista separada por comas, y `*` permite cualquier origen. En [docker/docker-compose.yaml](../../docker/docker-compose.yaml), el default es `http://localhost:3000`. Están permitidos los métodos `GET`, `POST` y `DELETE`, y el navegador puede leer las cabeceras `Location` y `ETag`. Si la variable está vacía, CORS está desactivado. Con docker compose, `CORS_ORIGINS` se lee de la shell (o de `docker/.env`), **no** del `.env` de la raíz: la entrada `environment:` del compose tiene prioridad sobre `env_file`. Si no está definida se usa `http://localhost:3000`; para desactivar CORS hay que definirla vacía (`CORS_ORIGINS= docker compose …`). Para un front en Vite, por ejemplo:
@@ -2105,9 +2105,9 @@ const tC = forecast.forecasts[i].grid.t.map(row => row.map(k => k - 273.15));
 
 ## 6. Base de datos
 
-La base es Postgres en Supabase. Solo la toca [service/repository.py](service/repository.py) (`PostgresForecastRepository`), con un pool de conexiones de `psycopg_pool` que se abre al arrancar ([main.py:39](service/main.py#L39)): TLS obligatorio (`sslmode=require`), 10 s para conectar y la conexión por el *session pooler* de Supabase (IPv4).
+La base es Postgres 17 en el contenedor `db` de [docker/docker-compose.yaml](../../docker/docker-compose.yaml) (base `andes`, volumen `pg-data`). Solo la toca [service/repository.py](service/repository.py) (`PostgresForecastRepository`), con un pool de conexiones de `psycopg_pool` que se abre al arrancar ([main.py:39](service/main.py#L39)): 10 s para conectar y `sslmode=disable` dentro de la red de Docker (`prefer` por defecto fuera de Compose).
 
-Las tablas están en [sql/schema.sql](sql/schema.sql), que es idempotente. `ensure_schema` ([repository.py:123](service/repository.py#L123)) la ejecuta al arrancar; si la base no responde en ese momento, la vuelve a intentar al empezar cada `save`, `get` o `delete` hasta que funcione una vez (si falla, ese pedido responde `503`). Desde ahí ya no la vuelve a ejecutar en ese proceso. `ping` no la ejecuta.
+Las tablas están en [sql/schema.sql](sql/schema.sql), que es idempotente. El contenedor `db` lo corre cuando crea la base (volumen vacío) y `ensure_schema` ([repository.py:123](service/repository.py#L123)) la ejecuta al arrancar; si la base no responde en ese momento, la vuelve a intentar al empezar cada `save`, `get` o `delete` hasta que funcione una vez (si falla, ese pedido responde `503`). Desde ahí ya no la vuelve a ejecutar en ese proceso. `ping` no la ejecuta.
 
 | Tabla | Una fila por | Columnas |
 |---|---|---|
@@ -2156,7 +2156,7 @@ sequenceDiagram
     participant W as Hilo del threadpool
     participant M as V10bForecaster
     participant R as repository.save
-    participant DB as Supabase Postgres
+    participant DB as Postgres
     C->>L: POST /v1/forecasts con frames GFS
     L->>L: lee el body, 422 si no es JSON válido
     L->>L: resuelve las dependencias, 503 sin modelo o sin base
@@ -2197,7 +2197,7 @@ sequenceDiagram
 | `GET /v1/forecasts/{id}` y todos los productos | `load` → `repository.get` ([repository.py:183](service/repository.py#L183)) | el body del producto (sección [4](#4-cómo-se-calculan-las-alertas-la-probabilidad-de-helada-y-las-recomendaciones)) o el PNG |
 | `DELETE /v1/forecasts/{id}` | `delete from public.forecasts where id = %s` | nada |
 
-- **`repository.get` hace dos `SELECT` en la misma conexión, con un cursor binario** (`binary=True`, filas como diccionarios): `select * from public.forecasts where id = %s` y, si existe, `select rh, t, u, v from public.forecast_maps where forecast_id = %s order by valid_time`. El formato binario importa: el pooler de Supabase fija `extra_float_digits = 0`, y en texto cada `real` se redondearía a 6 cifras significativas (hasta 5e-4 K en las temperaturas). `record_from_rows` ([repository.py:236](service/repository.py#L236)) rearma los mapas como float32 de forma `(horas, 4, 70, 35)` y redondea `latency_ms` a 0.1 ms (se guarda como `real`), para que el `GET` devuelva lo mismo que el `POST`.
+- **`repository.get` hace dos `SELECT` en la misma conexión, con un cursor binario** (`binary=True`, filas como diccionarios): `select * from public.forecasts where id = %s` y, si existe, `select rh, t, u, v from public.forecast_maps where forecast_id = %s order by valid_time`. El formato binario importa: si la sesión tiene `extra_float_digits = 0` (lo fijan algunos poolers), en texto cada `real` se redondearía a 6 cifras significativas (hasta 5e-4 K en las temperaturas). `record_from_rows` ([repository.py:236](service/repository.py#L236)) rearma los mapas como float32 de forma `(horas, 4, 70, 35)` y redondea `latency_ms` a 0.1 ms (se guarda como `real`), para que el `GET` devuelva lo mismo que el `POST`.
 - **Antes de la base se validan los parámetros** que no dependen del pronóstico: `cells`, el par `lat`/`lon` de `frost` y el píxel más cercano. Un parámetro inválido responde `422` sin tocar la base.
 - **Caché HTTP, no del servidor.** El servicio no guarda en memoria los pronósticos ni los productos: cada `GET` vuelve a leer la base y, si hace falta, a calcular. Lo que ahorra trabajo es el navegador o un proxy: con `Cache-Control: public, max-age=31536000, immutable` no vuelve a pedir la URL, y con `If-None-Match` recibe `304` sin que el servicio arme el body. El `304` igual pasa por la lectura de la base (ver [Arquitectura](#arquitectura-de-la-api)).
 - **`DELETE`** borra una fila de `forecasts`; sus filas de `forecast_maps` se borran solas por `on delete cascade`. Si no había fila (`rowcount` 0), responde `404`. Las copias ya guardadas en navegadores o proxies no se pueden retirar.
@@ -2262,11 +2262,11 @@ MODAL_MODULE=modal_app.app_check scripts/modal_analysis.sh --script scripts/api_
 
 | Variable | Default | Uso |
 |---|---|---|
-| `DATABASE_HOST`, `DATABASE_USER`, `DATABASE_PASSWORD` | sin valor | Supabase (session pooler). Sin ellas el servicio arranca pero no puede guardar: `POST /v1/forecasts` responde 503 y `/health` dice `degraded`. |
+| `DATABASE_HOST`, `DATABASE_USER`, `DATABASE_PASSWORD` | sin valor | Conexión a Postgres; Docker Compose las fija para el contenedor `db` (`db` / `andes` / `andes-local`). Sin ellas el servicio arranca pero no puede guardar: `POST /v1/forecasts` responde 503 y `/health` dice `degraded`. |
 | `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_POOL_SIZE` | 5432, postgres, 4 | Puerto, nombre de la base y tamaño del pool de conexiones. |
 | `BUNDLE_DIR` (o `API_BUNDLE_DIR`) | `artifacts/` de esta carpeta | Carpeta del bundle. |
 | `TORCH_THREADS` | 4 | Hilos de CPU de PyTorch. |
-| `DATABASE_SSLMODE` | `require` | `sslmode` de libpq: `require` para Supabase; `disable` para el Postgres local de `docker/docker-compose.local-db.yaml`. |
+| `DATABASE_SSLMODE` | `prefer` | `sslmode` de libpq. Docker Compose usa `disable` con el contenedor `db`. |
 | `GFS_LIVE` | `true` | Descargar el GFS actual de Open-Meteo. Con `false`, `GET /v1/gfs/latest` y `POST /v1/forecasts/live` responden 503. |
 | `GFS_CACHE_DIR` | `cache/` de esta carpeta (en compose: el volumen `gfs-cache` en `/app/cache`) | Dónde se guarda la última descarga (`latest.npz`). |
 | `GFS_CACHE_MAX_AGE_H` | 3 | Horas tras las que se renueva la descarga (el GFS sale cada 6 h). |
@@ -2315,7 +2315,7 @@ curl -s -X DELETE "localhost:8000/v1/forecasts/<id>"
 
 ### 7.5 Requisitos y latencias medidas
 
-**En Docker** (Docker Desktop 29.1.2 en macOS Apple Silicon, linux/aarch64, 12 CPU, VM de 7.653 GiB, `TORCH_THREADS=4`, base en el session pooler de Supabase):
+**En Docker** (Docker Desktop 29.1.2 en macOS Apple Silicon, linux/aarch64, 12 CPU, VM de 7.653 GiB, `TORCH_THREADS=4`; medido cuando la base aún era un Postgres remoto, así que las latencias de la base hoy son menores con el contenedor `db` local):
 
 | Medida | Valor |
 |---|---|

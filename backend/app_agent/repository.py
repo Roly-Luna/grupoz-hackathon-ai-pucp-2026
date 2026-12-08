@@ -1,4 +1,4 @@
-"""Persistence of the conversation log in Supabase Postgres."""
+"""Persistence of the conversation log in Postgres."""
 
 from __future__ import annotations
 
@@ -96,7 +96,7 @@ class ConversationRepository:
     def save(self, turn: ConversationTurn) -> tuple[int, datetime]:
         """Stores one user/agent exchange and returns its (id, created_at).
 
-        One statement (one round trip to Supabase): it upserts the thread and inserts the message atomically.
+        One statement (one round trip to the database): it upserts the thread and inserts the message atomically.
         """
         with self._pool.connection() as conn:
             row = conn.execute(

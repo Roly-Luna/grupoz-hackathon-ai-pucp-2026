@@ -1,6 +1,6 @@
 """Live intent evaluation of the agent through ``POST /v1/chat/stream`` (not part of the unit suite).
 
-It creates one forecast in the model API from ``app_modelo/examples/request_example.json``, sends ten questions to
+It creates one forecast in the model API from ``app_model/examples/request_example.json``, sends ten questions to
 the agent API, each in a fresh thread with the screen context of Huaraz on 2024-07-10 (one without forecast_id), and
 checks for each:
 
@@ -31,7 +31,7 @@ from typing import Any
 import httpx
 
 ROOT = Path(__file__).resolve().parents[2]
-REQUEST_EXAMPLE = ROOT / "app_modelo" / "examples" / "request_example.json"
+REQUEST_EXAMPLE = ROOT / "app_model" / "examples" / "request_example.json"
 BANNED = ("hackathon", "kaggle", "competencia", "concurso", "leaderboard")
 FORECAST_TOOLS = {
     "get_forecast_overview",

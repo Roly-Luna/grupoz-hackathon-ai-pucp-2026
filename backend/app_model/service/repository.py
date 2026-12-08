@@ -1,4 +1,4 @@
-"""Persistence of forecasts in Postgres (Supabase): one row per forecast and one row per predicted hour."""
+"""Persistence of forecasts in Postgres: one row per forecast and one row per predicted hour."""
 
 from __future__ import annotations
 
@@ -183,8 +183,9 @@ class PostgresForecastRepository:
     def get(self, forecast_id: UUID) -> ForecastRecord | None:
         """Load a forecast and its maps.
 
-        The rows are read in binary format: the Supabase pooler sets ``extra_float_digits = 0``, so text output would
-        round every ``real`` to 6 significant digits (up to 5e-4 K on temperatures).
+        The rows are read in binary format, so every ``real`` arrives exact whatever the server's
+        ``extra_float_digits`` (with ``0`` the text output would round it to 6 significant digits, up to 5e-4 K on
+        temperatures).
 
         Args:
             forecast_id: Its identifier.

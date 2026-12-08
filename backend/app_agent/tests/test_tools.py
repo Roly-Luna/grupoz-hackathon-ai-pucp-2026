@@ -4,7 +4,7 @@ Run from the repository root with the model API up on MODEL_API_URL (default htt
 
     .venv/bin/python -m pytest app/tests/test_tools.py
 
-One forecast is created from app_modelo/examples/request_example.json and deleted at the end.
+One forecast is created from app_model/examples/request_example.json and deleted at the end.
 """
 
 import json
@@ -37,7 +37,7 @@ from app.tools.places import find_place  # noqa: E402
 from app.tools.tools import TOOLS  # noqa: E402
 
 MODEL_API_URL = os.environ["MODEL_API_URL"]
-REQUEST_EXAMPLE = Path(__file__).resolve().parents[2] / "app_modelo" / "examples" / "request_example.json"
+REQUEST_EXAMPLE = Path(__file__).resolve().parents[2] / "app_model" / "examples" / "request_example.json"
 MAX_BYTES = 3072
 BANNED = ("hackathon", "kaggle", "competencia", "concurso", "leaderboard", "submission")
 
