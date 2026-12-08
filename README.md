@@ -9,7 +9,7 @@
 | | |
 |---|---|
 | **Video pitch** | [link al video] |
-| **Integrantes** | [Nombre 1], [Nombre 2], [Nombre 3], [Nombre 4] |
+| **Integrantes** | [Roly Luna], [Nombre 2], [Nombre 3], [Nombre 4] |
 | **Reporte del producto** | [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md) |
 | **Pesos del modelo** (2.95 GB) | [link de descarga] |
 
