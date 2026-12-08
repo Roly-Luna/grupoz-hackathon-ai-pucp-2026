@@ -1,0 +1,3 @@
+$ curl -s -X POST localhost:8000/v1/forecasts -H "content-type: application/json" -d "{...request_example.json..., \"mode\": \"turbo\"}"
+{"detail":{"message":"Invalid request","errors":["body.mode: Input should be 'full' or 'fast'"]}}
+HTTP 422

@@ -166,6 +166,13 @@ test('Andes 3 km: predict, explore, chat', async ({ page, request }) => {
       const dialog = page.getByRole('dialog', { name: 'Elegir fecha' });
       await expect(dialog).toBeVisible();
       const label = (await trigger.textContent()) ?? '';
+      // With the live GFS (Open-Meteo) loaded the calendar opens on tonight's month and offers "Esta noche"; the
+      // archive months (Jul–Aug 2024) are reached with "Mes anterior".
+      const tonight = dialog.getByRole('button', { name: /Esta noche/ });
+      if (await tonight.count()) await expect(trigger).toContainText('En vivo');
+      for (let i = 0; i < 4 && (await dialog.locator('[data-day="2024-07-01"]').count()) === 0; i++) {
+        await dialog.getByRole('button', { name: 'Mes anterior' }).click();
+      }
       const jul1 = dialog.locator('[data-day="2024-07-01"]');
       await expect(jul1).toBeDisabled();
       await jul1.click({ force: true }); // a disabled day must not be chosen

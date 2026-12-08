@@ -8,7 +8,7 @@ Field names use the lower-case variable keys of the model: ``rh`` (relative humi
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from enum import StrEnum
 from typing import Annotated, Any, Literal, TypeVar
 from urllib.parse import quote
@@ -1016,6 +1016,52 @@ class ActivitiesResponse(BaseModel):
 
     method: str
     activities: list[ActivitySpec]
+
+
+class LiveForecastRequest(BaseModel):
+    """Body of ``POST /v1/forecasts/live``: the same options as ``POST /v1/forecasts`` without ``gfs``.
+
+    The service takes the GFS frames from its cached Open-Meteo download (``GET /v1/gfs/latest``): the recommended
+    49-hour window of ``day``.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    day: date | None = Field(
+        default=None,
+        description="UTC day D to forecast (00 UTC of D to 00 UTC of D+1, i.e. 19:00 of D-1 to 19:00 of D in Lima); "
+                    "one of the days listed by GET /v1/gfs/latest. Default: the night that starts this evening in "
+                    "Lima (Lima today + 1), or the nearest available day",
+        examples=[None],
+    )
+    target_times: list[datetime] | None = Field(
+        default=None, min_length=1, max_length=MAX_TARGETS,
+        description="As in POST /v1/forecasts; each must lie inside the 49-hour window of day",
+    )
+    cells: list[GridCell] | None = Field(default=None, min_length=1, max_length=WRF_ROWS * WRF_COLS,
+                                         description="As in POST /v1/forecasts. Default: the full grid")
+    client_reference: str | None = Field(default=None, max_length=128,
+                                         description="As in POST /v1/forecasts. Default: gfs-live <day> <download>")
+    mode: ForecastMode = Field(default=DEFAULT_MODE, description="As in POST /v1/forecasts")
+
+
+class LiveGfsResponse(BaseModel):
+    """Body of ``GET /v1/gfs/latest``: the cached GFS forecast from Open-Meteo, in the model's input layout."""
+
+    source: str = Field(description="Where the frames come from")
+    fetched_at: datetime = Field(description="When they were downloaded from Open-Meteo (UTC)")
+    stale: bool = Field(description="True when the download is older than the refresh age because Open-Meteo "
+                                    "failed or is slow; the frames are still a real GFS forecast, only older")
+    warning: str | None = Field(default=None, description="Why the download is stale, when it is")
+    start_time: datetime = Field(description="Valid time of the first frame (UTC)")
+    end_time: datetime = Field(description="Valid time of the last frame (UTC)")
+    hours: int = Field(description="Number of consecutive hourly frames")
+    shape: list[int] = Field(description="[hours, 17, 13, 4]")
+    variables: list[str] = Field(description="Channel order: rh (%), t (K), u (m/s), v (m/s)")
+    layout: str = Field(description="Byte layout of data")
+    days: list[date] = Field(description="UTC days with the full 49-hour window (POST /v1/forecasts/live day)")
+    default_day: date | None = Field(description="The day POST /v1/forecasts/live uses when none is given")
+    data: str = Field(description="Base64 of the float32 little-endian cube, C order (hour, row, col, variable)")
 
 
 # Response models with an OpenAPI example; main.py restores them after FastAPI drops their null values.

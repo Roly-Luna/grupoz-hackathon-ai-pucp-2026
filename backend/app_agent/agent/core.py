@@ -1,4 +1,4 @@
-"""Deep agent: LLM + tools, with its state checkpointed in Supabase Postgres by thread_id."""
+"""Deep agent: LLM + tools, with its state checkpointed in Postgres by thread_id."""
 
 import json
 import logging

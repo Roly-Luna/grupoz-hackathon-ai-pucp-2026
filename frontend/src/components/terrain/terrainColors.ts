@@ -13,9 +13,9 @@ export type TerrainColorKey = TerrainVariable | 'elevation';
 
 /** Frost probability stops in % (sequential ice blue: dark = unlikely, bright = likely). */
 export const FROST_STOPS: ReadonlyArray<{ value: number; color: string }> = [
-  { value: 0, color: '#15233a' },
-  { value: 15, color: '#1d3f63' },
-  { value: 40, color: '#2f6f9e' },
+  { value: 0, color: '#6b5a48' }, // tierra de la puna: sin riesgo
+  { value: 15, color: '#5d5f86' }, // lavanda del anochecer: riesgo bajo
+  { value: 40, color: '#3577b8' },
   { value: 65, color: '#5ea6d4' },
   { value: 85, color: '#9fd8ff' },
   { value: 100, color: '#eef9ff' },

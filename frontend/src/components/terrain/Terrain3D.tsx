@@ -101,8 +101,9 @@ export interface Terrain3DProps {
 export const EXAGGERATION_RANGE = { min: 1, max: 6, step: 0.5, default: 3 } as const;
 
 const FADE_MS = 300;
-const BG = '#0b1220';
-const ACCENT = '#5ad1e6';
+/** Fog tint: the dusk violet of the sky drawn in CSS behind the (transparent) canvas. */
+const BG = '#0f1d3a';
+const ACCENT = '#6aaeff';
 
 // ------------------------------------------------------------------------------------------------ material
 
@@ -250,7 +251,7 @@ function TerrainMesh({
         }}
       />
       <mesh geometry={terrain.skirt} raycast={() => null}>
-        <meshStandardMaterial color="#1a2540" roughness={1} side={DoubleSide} />
+        <meshStandardMaterial color="#1b2840" roughness={1} side={DoubleSide} />
       </mesh>
     </group>
   );
@@ -630,8 +631,7 @@ function Scene(props: SceneProps) {
 
   return (
     <>
-      <color attach="background" args={[BG]} />
-      <fog attach="fog" args={[BG, 16, 38]} />
+      <fog attach="fog" args={[BG, 18, 42]} />
       <hemisphereLight args={['#dcecff', '#1b2440', 1.15]} />
       <directionalLight position={[-6, 9, -4]} intensity={1.55} color="#fff6e8" />
       <directionalLight position={[5, 4, 8]} intensity={0.25} color="#9fd8ff" />
@@ -885,11 +885,11 @@ export default function Terrain3D(props: Terrain3DProps) {
             flat
             dpr={[1, 2]}
             camera={{ position: [4.0, 5.6, 8.6], fov: CAMERA_FOV, near: 0.1, far: 120 }}
-            gl={{ antialias: true, powerPreference: 'high-performance' }}
+            gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
             aria-label="Terreno 3D de la Cordillera Blanca (70 x 35 píxeles de 3 km). Arrastra para girar, clic para elegir un punto."
             role="img"
             onCreated={({ gl }) => {
-              gl.setClearColor(new Color(BG));
+              gl.setClearColor(new Color(BG), 0);
             }}
           >
             <Suspense fallback={null}>

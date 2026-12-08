@@ -20,6 +20,8 @@ COPY --from=builder /opt/venv /opt/venv
 COPY sql/ sql/
 COPY artifacts/ artifacts/
 COPY service/ service/
+# Cache of the current GFS downloaded from Open-Meteo (a named volume in docker-compose keeps it across restarts).
+RUN mkdir -p /app/cache && chown app:app /app/cache
 USER app
 
 EXPOSE 8000

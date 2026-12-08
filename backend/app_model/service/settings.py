@@ -17,15 +17,24 @@ class Settings(BaseSettings):
         bundle_dir: Folder with the model artifacts (``static.npz``, ``manifest.json``, ``unets/``, ``linear/``);
             env ``BUNDLE_DIR`` or ``API_BUNDLE_DIR``.
         torch_threads: CPU threads used by PyTorch (env ``TORCH_THREADS``).
-        database_host: Host of the Supabase session pooler (IPv4; the direct host is IPv6-only); without host, user
-            and password the service runs without storage and ``POST /v1/forecasts`` answers 503.
+        database_host: Host of the Postgres server (``db``, the Postgres container of ``docker/docker-compose.yaml``);
+            without host, user and password the service runs without storage and ``POST /v1/forecasts`` answers 503.
         database_port: Port of the database.
         database_name: Database name.
-        database_user: Database user (``postgres.<project-ref>`` on Supabase).
+        database_user: Database user.
         database_password: Database password.
         database_pool_size: Maximum number of pooled connections.
+        database_sslmode: libpq sslmode: ``prefer`` (default) uses TLS when the server offers it; docker compose sets
+            ``disable`` for its Postgres container.
         cors_origins: Comma-separated origins allowed to call the API from a browser (env ``CORS_ORIGINS``), e.g.
             ``http://localhost:5173,https://app.example.org``; ``*`` allows any origin and empty disables CORS.
+        gfs_live: Whether to download the current GFS from Open-Meteo (``GET /v1/gfs/latest``,
+            ``POST /v1/forecasts/live``); env ``GFS_LIVE``.
+        gfs_cache_dir: Folder of the cached download (env ``GFS_CACHE_DIR``); a Docker volume in compose.
+        gfs_cache_max_age_h: Age in hours after which the download is refreshed (the GFS runs every 6 h).
+        gfs_past_hours: Hours before now to download (today's window starts at 12 UTC of yesterday).
+        gfs_forecast_hours: Hours after now to download (5 days by default).
+        gfs_wait_s: Seconds a request waits for a refresh before it gets the previous download.
     """
 
     model_config = SettingsConfigDict(extra="ignore")
@@ -40,8 +49,16 @@ class Settings(BaseSettings):
     database_user: str | None = None
     database_password: SecretStr | None = None
     database_pool_size: int = Field(default=4, ge=1)
+    database_sslmode: str = "prefer"
 
     cors_origins: str = ""
+
+    gfs_live: bool = True
+    gfs_cache_dir: Path = APP_ROOT / "cache"
+    gfs_cache_max_age_h: float = Field(default=3.0, gt=0)
+    gfs_past_hours: int = Field(default=48, ge=13, le=240)
+    gfs_forecast_hours: int = Field(default=120, ge=24, le=384)
+    gfs_wait_s: float = Field(default=20.0, ge=0)
 
     @property
     def cors_origin_list(self) -> list[str]:
@@ -54,7 +71,7 @@ class Settings(BaseSettings):
 
     @property
     def database_conninfo(self) -> str | None:
-        """Build the libpq connection string (TLS required).
+        """Build the libpq connection string.
 
         Returns:
             The connection string, or None when host, user or password is missing.
@@ -67,7 +84,7 @@ class Settings(BaseSettings):
             dbname=self.database_name,
             user=self.database_user,
             password=self.database_password.get_secret_value(),
-            sslmode="require",
+            sslmode=self.database_sslmode,
             connect_timeout=10,
         )
 

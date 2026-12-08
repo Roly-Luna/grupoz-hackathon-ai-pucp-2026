@@ -1,0 +1,41 @@
+# The 00 UTC map "mix8": the 00 UTC frames of the submission are this map, RH clipped, no lift.
+#
+# Every member is a per-pixel weighted ridge with intercept, fitted on the 00 UTC training rows only (123 rows), with
+# recency weights exp(-|train_end - day| / tau). T, U, V: bilinear GFS + ridge on the residual. RH: residual of the log
+# vapour pressure ("loge", back to RH with the averaged T map) or of log RH ("logrh"); saturated targets (RH >= 99.5)
+# get no weight. Each map is the mean of its members in the order below; each RH member is clipped to 0-100.
+#
+# Feature specs, evaluated at the 00 UTC rows of the joined train + test timeline:
+#   [st, v, half, off]    GFS variable v (0 RH, 1 T, 2 U, 3 V) on the (2 half)^2 stencil at hour offset off
+#   [le, half, off]       log vapour pressure of the stencil cells
+#   [lrh, half, off]      log RH of the stencil cells
+#   [bil, v, off]         bilinear GFS variable v at the pixel
+#   [f, name, half, off]  derived field (here "div") on the stencil
+#   [lagm, v, half, n]    mean of GFS variable v over the previous n hours (missing window: as many nearest rows)
+
+recipe: {T: avg3uv, U: avg4, V: avg4, RH: mix8}
+
+members:
+  T:
+    - {name: uv, ridge: 0.1, tau: 45.0, feats: [[st, 1, 2, 0], [st, 2, 1, 0], [st, 3, 1, 0]]}
+    - {name: uv_r03, ridge: 0.03, tau: 45.0, feats: [[st, 1, 2, 0], [st, 2, 1, 0], [st, 3, 1, 0]]}
+    - {name: b, ridge: 0.1, tau: 45.0, feats: [[st, 1, 2, 0]]}
+  U:
+    - {name: b, ridge: 0.1, tau: 45.0, feats: [[st, 2, 2, 0], [st, 3, 1, 0]]}
+    - {name: div, ridge: 0.1, tau: 45.0, feats: [[st, 2, 2, 0], [st, 3, 1, 0], [f, div, 1, 0]]}
+    - {name: r03, ridge: 0.3, tau: 45.0, feats: [[st, 2, 2, 0], [st, 3, 1, 0]]}
+    - {name: T4, ridge: 0.1, tau: 45.0, feats: [[st, 2, 2, 0], [st, 3, 1, 0], [st, 1, 2, 0]]}
+  V:
+    - {name: b, ridge: 0.1, tau: 45.0, feats: [[st, 3, 2, 0], [st, 2, 1, 0]]}
+    - {name: o4, ridge: 0.1, tau: 45.0, feats: [[st, 3, 2, 0], [st, 2, 2, 0]]}
+    - {name: div, ridge: 0.1, tau: 45.0, feats: [[st, 3, 2, 0], [st, 2, 1, 0], [f, div, 1, 0]]}
+    - {name: o4div, ridge: 0.1, tau: 45.0, feats: [[st, 3, 2, 0], [st, 2, 2, 0], [f, div, 1, 0]]}
+  RH:
+    - {name: l12, mode: loge, ridge: 0.3, tau: 45.0, feats: [[le, 2, 0], [bil, 2, 0], [bil, 3, 0], [lagm, 0, 1, 12]]}
+    - {name: l12t30, mode: loge, ridge: 0.3, tau: 30.0, feats: [[le, 2, 0], [bil, 2, 0], [bil, 3, 0], [lagm, 0, 1, 12]]}
+    - {name: l12le, mode: loge, ridge: 0.3, tau: 45.0, feats: [[le, 2, 0], [bil, 2, 0], [bil, 3, 0], [lagm, 0, 1, 12], [le, 2, 1]]}
+    - {name: l12T4, mode: loge, ridge: 0.3, tau: 45.0, feats: [[le, 2, 0], [bil, 2, 0], [bil, 3, 0], [lagm, 0, 1, 12], [st, 1, 2, 0]]}
+    - {name: lrh_l12, mode: logrh, ridge: 0.3, tau: 45.0, feats: [[lrh, 2, 0], [bil, 2, 0], [bil, 3, 0], [lagm, 0, 1, 12]]}
+    - {name: lrh_l12le, mode: logrh, ridge: 0.3, tau: 45.0, feats: [[lrh, 2, 0], [bil, 2, 0], [bil, 3, 0], [lagm, 0, 1, 12], [le, 2, 1]]}
+    - {name: lrh_l12t30, mode: logrh, ridge: 0.3, tau: 30.0, feats: [[lrh, 2, 0], [bil, 2, 0], [bil, 3, 0], [lagm, 0, 1, 12]]}
+    - {name: lrh_l12T4, mode: logrh, ridge: 0.3, tau: 45.0, feats: [[lrh, 2, 0], [bil, 2, 0], [bil, 3, 0], [lagm, 0, 1, 12], [st, 1, 2, 0]]}

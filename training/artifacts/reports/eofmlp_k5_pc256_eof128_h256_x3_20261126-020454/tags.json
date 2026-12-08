@@ -1,9 +1,0 @@
-{
-  "mlflow.user": "root",
-  "mlflow.source.name": "/pkg/modal/_container_entrypoint.py",
-  "mlflow.source.type": "LOCAL",
-  "model": "EOF-MLP",
-  "mode": "validation",
-  "mlflow.note.content": "EOF-MLP \u00b7 256 GFS PCs (offsets [-2, -1, 0, 1, 2]) -> 128 residual EOFs \u00b7 3 seeds averaged \u00b7 validation = last 14 days",
-  "mlflow.runName": "eofmlp_k5_pc256_eof128_h256_x3_20261126-020454"
-}

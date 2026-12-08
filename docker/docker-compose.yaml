@@ -1,29 +1,84 @@
-# Usage (from the repository root): docker compose -f docker/docker-compose.yaml up --build
+# Full Andes 3 km stack in four containers: db (Postgres), model-api, agent-api and frontend.
+# Usage (from the repository root, after `cp .env.example .env`):
+#   docker compose -f docker/docker-compose.yaml up --build -d
+# Optional overrides (POSTGRES_*, CORS_ORIGINS, GFS_*) are read from the shell or docker/.env, not from
+# ../.env: that file only feeds the containers (AGENT_MODEL, GOOGLE_API_KEY).
 name: wrf-downscaling
 
+# Connection of both backend services to the db container. `environment:` takes priority over env_file, so any
+# DATABASE_* left in ../.env (e.g. from the old Supabase setup) is ignored.
+x-database: &database
+  DATABASE_HOST: db
+  DATABASE_PORT: "5432"
+  DATABASE_NAME: ${POSTGRES_DB:-andes}
+  DATABASE_USER: ${POSTGRES_USER:-andes}
+  DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-andes-local}
+  DATABASE_SSLMODE: disable
+
 services:
+  db:
+    # Postgres 17. On the first start (empty pg-data volume) it creates the tables of both services from their
+    # sql/schema.sql; the services also apply them (idempotent) when they start. The LangGraph checkpoint tables are
+    # created by agent-api (PostgresSaver.setup()).
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-andes}
+      POSTGRES_USER: ${POSTGRES_USER:-andes}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-andes-local}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ../backend/app_model/sql/schema.sql:/docker-entrypoint-initdb.d/01_model_schema.sql:ro
+      - ../backend/app_agent/sql/schema.sql:/docker-entrypoint-initdb.d/02_agent_schema.sql:ro
+    # Standard port 5432, reachable only inside the compose network (model-api and agent-api connect to db:5432). It is
+    # not published on the host, so it never clashes with a Postgres installed on the machine. SQL console:
+    #   docker compose -f docker/docker-compose.yaml exec db psql -U andes -d andes
+    expose:
+      - "5432"
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
   model-api:
     build:
       context: ../backend/app_model
-    # DATABASE_HOST, DATABASE_USER and DATABASE_PASSWORD (Supabase) come from .env.
-    env_file: ../.env
+    env_file:
+      - path: ../.env
+        required: false
     environment:
-      # Browser origins allowed by CORS (comma-separated; an explicitly empty value disables CORS). Read from the
-      # shell or docker/.env, not from ../.env: this entry overrides env_file.
+      <<: *database
+      # Browser origins allowed by CORS (comma-separated; an explicitly empty value disables CORS).
       CORS_ORIGINS: ${CORS_ORIGINS-http://localhost:3000}
+      # Current GFS from Open-Meteo (GET /v1/gfs/latest, POST /v1/forecasts/live), cached in the gfs-cache volume and
+      # refreshed every GFS_CACHE_MAX_AGE_H hours; if Open-Meteo fails the last download is served (stale=true).
+      GFS_LIVE: ${GFS_LIVE-true}
+      GFS_CACHE_DIR: /app/cache
+      GFS_CACHE_MAX_AGE_H: ${GFS_CACHE_MAX_AGE_H-3}
+    volumes:
+      - gfs-cache:/app/cache
     ports:
       - "8000:8000"
     networks:
       - backend
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
 
   agent-api:
     build:
       context: ../backend/app_agent
       dockerfile: Dockerfile
-    # Same database settings plus AGENT_MODEL and the LLM provider key (GOOGLE_API_KEY) from .env.
-    env_file: ../.env
+    # AGENT_MODEL and the LLM provider key (GOOGLE_API_KEY) from ../.env.
+    env_file:
+      - path: ../.env
+        required: false
     environment:
+      <<: *database
       # Service name of the model API on the shared network.
       MODEL_API_URL: http://model-api:8000
     ports:
@@ -31,13 +86,15 @@ services:
     networks:
       - backend
     depends_on:
+      db:
+        condition: service_healthy
       model-api:
         condition: service_healthy
     restart: unless-stopped
 
   frontend:
-    # Andes 3 km web UI (Vite + React, served by nginx). nginx proxies /api/* to http://model-api:8000/*, so the
-    # browser calls the API same-origin. Open http://localhost:3000.
+    # Andes 3 km web UI (Vite + React, served by nginx). nginx proxies /api/* to http://model-api:8000/* and
+    # /agent/* to http://agent-api:8001/*, so the browser calls both APIs same-origin. Open http://localhost:3000.
     build:
       context: ../frontend
     ports:
@@ -52,3 +109,7 @@ services:
 networks:
   backend:
     driver: bridge
+
+volumes:
+  gfs-cache:
+  pg-data:

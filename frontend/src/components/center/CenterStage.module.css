@@ -128,7 +128,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  border: 2px solid rgba(90, 209, 230, 0.25);
+  border: 2px solid rgba(106, 174, 255, 0.25);
   border-top-color: var(--accent);
   animation: center-spin 0.8s linear infinite;
 }
@@ -220,4 +220,28 @@
   .header [role='radiogroup'] [role='radio'] {
     padding: 3px 7px;
   }
+}
+
+/* ---- Tema andino (minimalista) ---- */
+.stage {
+  background: var(--panel-bg);
+  box-shadow: var(--panel-shadow);
+}
+
+.kpi {
+  background: rgba(7, 14, 28, 0.6);
+}
+
+/* Lo que habla de helada, en el celeste del hielo; el resto, neutro. */
+.kpi:nth-child(1),
+.kpi:nth-child(2) {
+  box-shadow: inset 3px 0 0 var(--frost);
+}
+
+.kpiValue {
+  font-size: 26px;
+}
+
+.placeholder {
+  background: transparent;
 }

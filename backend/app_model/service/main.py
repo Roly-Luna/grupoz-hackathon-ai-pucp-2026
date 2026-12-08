@@ -16,6 +16,7 @@ from psycopg_pool import ConnectionPool
 from service import API_VERSION
 from service.api import router
 from service.core.blend import V10bForecaster
+from service.core.live_gfs import LiveGfsProvider
 from service.handlers import Forecaster, invalid_request
 from service.repository import ForecastRepository, PostgresForecastRepository, StorageUnavailableError
 from service.schemas import EXAMPLE_MODELS
@@ -28,10 +29,11 @@ DESCRIPTION = (
     "area alerts or rule-based activity recommendations, all linked from the forecast body (links), and as a "
     "calibrated frost probability (GET /v1/forecasts/{id}/frost and frost.png). Stored "
     "forecasts never change, so their GET responses are cacheable (Cache-Control immutable, ETag, If-None-Match). "
-    "GET /v1/model describes the expected input."
+    "GET /v1/model describes the expected input. The current GFS comes from Open-Meteo: GET /v1/gfs/latest serves "
+    "the cached download and POST /v1/forecasts/live forecasts a day from it."
 )
 CORS_METHODS = ["GET", "POST", "DELETE"]
-CORS_EXPOSED_HEADERS = ["Location", "ETag"]
+CORS_EXPOSED_HEADERS = ["Location", "ETag", "X-GFS-Warning"]
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s")
 logger = logging.getLogger("service")
 
@@ -58,6 +60,31 @@ def open_repository(settings: Settings) -> tuple[PostgresForecastRepository, Con
     return repository, pool
 
 
+def open_live_gfs(settings: Settings) -> LiveGfsProvider | None:
+    """Create the Open-Meteo GFS provider and start its first download in the background.
+
+    Args:
+        settings: The service settings.
+
+    Returns:
+        The provider, or None when GFS_LIVE is false.
+    """
+    if not settings.gfs_live:
+        logger.info("GFS_LIVE=false: GET /v1/gfs/latest and POST /v1/forecasts/live answer 503")
+        return None
+    from service.core.gfs_forecast import get_gfs_forecast  # imports requests only when the live GFS is on
+
+    provider = LiveGfsProvider(
+        settings.gfs_cache_dir,
+        lambda past, ahead: get_gfs_forecast(forecast_hours=ahead, past_hours=past),
+        max_age_h=settings.gfs_cache_max_age_h, past_hours=settings.gfs_past_hours,
+        forecast_hours=settings.gfs_forecast_hours, wait_s=settings.gfs_wait_s,
+    )
+    if not provider.is_fresh(provider.snapshot):
+        provider.start_refresh()
+    return provider
+
+
 @asynccontextmanager
 async def runtime_lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Load the model bundle and open the database pool for the lifetime of the app.
@@ -74,6 +101,7 @@ async def runtime_lifespan(app: FastAPI) -> AsyncIterator[None]:
     logger.info("Model loaded from %s", settings.bundle_dir)
     storage = open_repository(settings)
     app.state.repository = None if storage is None else storage[0]
+    app.state.live_gfs = open_live_gfs(settings)
     try:
         yield
     finally:
@@ -118,7 +146,7 @@ def openapi_with_null_examples(app: FastAPI) -> Callable[[], dict[str, Any]]:
 
 
 def create_app(forecaster: Forecaster | None = None, repository: ForecastRepository | None = None,
-               settings: Settings | None = None) -> FastAPI:
+               settings: Settings | None = None, live_gfs: LiveGfsProvider | None = None) -> FastAPI:
     """Build the application.
 
     With both ``forecaster`` and ``repository`` the app uses them as they are (tests); otherwise the model and the
@@ -128,6 +156,7 @@ def create_app(forecaster: Forecaster | None = None, repository: ForecastReposit
         forecaster: A ready model, or None to load the v10b bundle at startup.
         repository: A ready storage, or None to connect to Postgres at startup.
         settings: Settings that configure CORS, or None to read them from the environment.
+        live_gfs: A ready Open-Meteo GFS provider (tests); in production it is created at startup.
 
     Returns:
         The FastAPI application.
@@ -137,6 +166,7 @@ def create_app(forecaster: Forecaster | None = None, repository: ForecastReposit
                   lifespan=None if injected else runtime_lifespan)
     app.state.forecaster = forecaster
     app.state.repository = repository
+    app.state.live_gfs = live_gfs
     app.add_exception_handler(RequestValidationError, invalid_request)
     add_cors(app, (settings or get_settings()).cors_origin_list)
     app.include_router(router)

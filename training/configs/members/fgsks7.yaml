@@ -1,0 +1,116 @@
+# U-Net member 'fgsks7' of the v10b ensemble: family standard, weight 0.0375 in the U-Net mean,
+# output key 'test', 20 epochs, 19,883,972 parameters.
+name: fgsks7
+data:
+  train_file: train.npz
+  test_file: test.npz
+  static_file: static.npz
+  sample_submission_file: sample_submission.csv
+  context_offsets:
+  - -2
+  - -1
+  - 0
+  - 1
+  - 2
+  use_coarse_gfs: true
+  val_days: 14
+  embargo_hours: 24
+  holdout: null
+  train_end: null
+  base: bilinear
+  ridge_folds: 5
+  base_file: null
+  terrain_features: false
+  solar_features: false
+  pseudo_labels_file: null
+  initial_state: false
+  day_hours: []
+  derived_fields: false
+  coarse_window: null
+  use_static: true
+model:
+  architecture: jadnet
+  swin_depth: 12
+  swin_group: 4
+  swin_window: 7
+  swin_drop_path: 0.1
+  hourly_residual_prior: false
+  reinit_linear: true
+  reinit_tau_days: 45.0
+  reinit_ridge: 1.0
+  base_channels: 64
+  channel_mults:
+  - 1
+  - 2
+  - 2
+  - 4
+  num_res_blocks: 2
+  attention_levels:
+  - 2
+  - 3
+  attention_heads: 4
+  emb_dim: 256
+  dropout: 0.3
+  norm_groups: 32
+  use_doy: true
+  use_hod: true
+  coarse_channels: 64
+  towers: null
+  hour_only_film_levels: []
+  pos_channels: 0
+  pixel_head: false
+  out_offsets:
+  - 0
+training:
+  epochs: 20
+  batch_size: 16
+  grad_accum_steps: 1
+  grad_clip_norm: 1.0
+  amp: true
+  num_workers: 2
+  seed: 7
+  deterministic: true
+  variable_loss_weights:
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  loss: gskill
+  pixel_weight_cap: null
+  ema_decay: 0.999
+  train_eval_samples: 312
+  full_data: true
+  fixed_epochs: false
+  schedule_epochs: 60
+  recency_tau_days: null
+  mixup_alpha: 1.0
+  mixup_extrapolate: 0.0
+  mixup_max_days: 30
+  mixup_hour_window: 0
+optimizer:
+  name: adamw
+  lr: 0.0002
+  weight_decay: 0.0001
+  betas:
+  - 0.9
+  - 0.999
+scheduler:
+  name: cosine
+  warmup_epochs: 1.0
+  min_lr_ratio: 0.05
+early_stopping:
+  patience: 8
+  min_delta: 0.0001
+inference:
+  make_submission: true
+  clip_rh: true
+  batch_size: 64
+  scale_factors: null
+tracking:
+  experiment_name: jadnet-cordillera-blanca
+  log_checkpoints: false
+  num_plot_samples: 2
+  log_model: false
+  registered_model_name: jadnet-downscaler
+  log_system_metrics: true
+  step_log_interval: 10

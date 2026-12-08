@@ -67,7 +67,7 @@
   transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
 }
 .ghostButton:hover { background: var(--surface-2); color: var(--text-1); border-color: var(--border-strong); }
-.ghostButton[data-active] { background: var(--accent-soft); color: var(--text-1); border-color: rgba(90, 209, 230, 0.45); }
+.ghostButton[data-active] { background: var(--accent-soft); color: var(--text-1); border-color: rgba(106, 174, 255, 0.45); }
 
 .headerActions {
   display: flex;
@@ -166,7 +166,7 @@
   cursor: pointer;
   transition: background var(--dur-fast), border-color var(--dur-fast);
 }
-.chip:hover:not(:disabled) { background: var(--accent-soft); border-color: rgba(90, 209, 230, 0.45); }
+.chip:hover:not(:disabled) { background: var(--accent-soft); border-color: rgba(106, 174, 255, 0.45); }
 .chip:disabled { opacity: 0.5; cursor: default; }
 
 .row { display: flex; }
@@ -186,7 +186,7 @@
   align-items: flex-end;
   gap: 4px;
   background: var(--accent-soft);
-  border: 1px solid rgba(90, 209, 230, 0.28);
+  border: 1px solid rgba(106, 174, 255, 0.28);
   border-bottom-right-radius: 4px;
   color: var(--text-1);
 }
@@ -328,7 +328,7 @@
   line-height: 1.5;
   cursor: default;
 }
-.toolChip[data-status='running'] { color: var(--accent); border-color: rgba(90, 209, 230, 0.35); background: var(--accent-soft); }
+.toolChip[data-status='running'] { color: var(--accent); border-color: rgba(106, 174, 255, 0.35); background: var(--accent-soft); }
 .toolChip[data-status='success'] .chipIcon { color: var(--ok); }
 .toolChip[data-status='error'] { color: var(--warning); }
 
@@ -424,7 +424,7 @@
   transition: background var(--dur-fast);
 }
 .threadItem:hover { background: var(--surface-2); }
-.threadItem[data-active] { background: var(--accent-soft); border-color: rgba(90, 209, 230, 0.35); }
+.threadItem[data-active] { background: var(--accent-soft); border-color: rgba(106, 174, 255, 0.35); }
 
 .threadButton {
   flex: 1;
@@ -533,7 +533,7 @@
   flex: none;
   height: 30px;
   padding: 0 11px;
-  border: 1px solid rgba(90, 209, 230, 0.45);
+  border: 1px solid rgba(106, 174, 255, 0.45);
   border-radius: 8px;
   background: var(--accent-soft);
   color: var(--accent);
@@ -544,7 +544,7 @@
   cursor: pointer;
   transition: background var(--dur-fast), color var(--dur-fast), opacity var(--dur-fast);
 }
-.recommendButton:hover:not(:disabled) { background: rgba(90, 209, 230, 0.24); color: var(--accent-hover); }
+.recommendButton:hover:not(:disabled) { background: rgba(106, 174, 255, 0.24); color: var(--accent-hover); }
 .recommendButton:disabled { opacity: 0.4; cursor: default; }
 
 /* ---- composer ---- */
@@ -585,7 +585,7 @@
   border-radius: 12px;
   transition: border-color var(--dur-fast);
 }
-.inputRow:focus-within { border-color: rgba(90, 209, 230, 0.55); }
+.inputRow:focus-within { border-color: rgba(106, 174, 255, 0.55); }
 
 .input {
   flex: 1;
@@ -652,4 +652,39 @@
   .chipSpinner,
   .drawer,
   .streamText .markdown *::after { animation: none; }
+}
+
+/* ---- Tema andino (minimalista) ---- */
+.panel {
+  background: var(--panel-bg);
+  box-shadow: var(--panel-shadow);
+}
+
+.panel .title {
+  font-size: 16px;
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0;
+  color: var(--text-1);
+  white-space: nowrap;
+}
+
+.header .ghostButton {
+  white-space: nowrap;
+}
+
+.bubbleAssistant {
+  background: var(--surface-2);
+  border-color: var(--border);
+}
+
+.bubbleUser {
+  background: var(--accent-soft);
+  border-color: rgba(106, 174, 255, 0.3);
+}
+
+/* Chakana (cruz andina), discreta, sobre el estado vacío del asistente. */
+.empty {
+  padding-top: 132px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%236aaeff' opacity='.45'%3E%3Cpath d='M45 5h30v20h20v20h20v30H95v20H75v20H45V95H25V75H5V45h20V25h20Z' stroke-width='3'/%3E%3Ccircle cx='60' cy='60' r='12' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E")
+    no-repeat center top / 104px 104px;
 }

@@ -1,6 +1,6 @@
 # Andes 3 km · frontend
 
-Web de una sola página (sin login) que usa la API de `app_modelo/`. Toma el GFS real de 27 km y lo envía al
+Web de una sola página (sin login) que usa la API de [backend/app_model](../backend/app_model/README.md). Toma el GFS real de 27 km y lo envía al
 ensamble v10b, que devuelve mapas tipo WRF de 3 km. Los resultados se ven sobre un terreno 3D de la Cordillera
 Blanca.
 

@@ -260,3 +260,10 @@ artifacts_local/
 #   .venv/bin/modal volume get --force jadnet-artifacts api_bundle <carpeta temporal>  (ver app_modelo/README.md)
 app_modelo/artifacts/unets/
 app_modelo/artifacts/linear/
+
+# Cache of the current GFS from Open-Meteo (model API)
+app_model/cache/
+
+# Logs de pruebas y ejemplos que citan los README (sí se versionan)
+!app_model/tests/logs/*.log
+!app_model/examples/responses/*.log

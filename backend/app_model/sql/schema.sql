@@ -1,6 +1,5 @@
--- Forecast storage (Supabase Postgres). Idempotent: the service applies it at startup.
--- RLS is enabled without policies, so the public Data API (anon / publishable key) cannot read or write;
--- the service connects with the database role. Old tables are removed by sql/drop_legacy.sql (run by hand).
+-- Forecast storage (Postgres container `db` of docker/docker-compose.yaml). Idempotent: the db container runs it
+-- when its volume is created and the service applies it again at startup.
 
 create table if not exists public.forecasts (
     id               uuid          primary key,
@@ -30,6 +29,3 @@ alter table public.forecasts
     add column if not exists mode text not null default 'full' check (mode in ('full', 'fast'));
 
 create index if not exists forecasts_created_at_idx on public.forecasts (created_at desc);
-
-alter table public.forecasts enable row level security;
-alter table public.forecast_maps enable row level security;

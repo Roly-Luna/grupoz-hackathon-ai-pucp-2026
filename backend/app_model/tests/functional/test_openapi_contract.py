@@ -14,7 +14,7 @@ around 2024-07-10). Then:
 Every forecast created is deleted, also when a test fails; the ids still alive at the end are reported.
 
 Run from the repository root:
-    API_URL=http://localhost:8000 python -m pytest app_modelo/tests/functional/test_openapi_contract.py -q
+    API_URL=http://localhost:8000 python -m pytest backend/app_model/tests/functional/test_openapi_contract.py -q
 """
 
 from __future__ import annotations

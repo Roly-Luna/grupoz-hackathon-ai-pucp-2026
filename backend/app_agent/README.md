@@ -2,9 +2,9 @@
 
 API REST (FastAPI) con un único agente conversacional, el **Asistente Andes 3 km**. Usa [deepagents](https://github.com/langchain-ai/deepagents) (LangGraph) y un LLM configurable (por defecto Gemini).
 
-El agente responde sobre clima de montaña en la Cordillera Blanca: heladas, temperatura, humedad, viento a 3 km y las mejores horas para actividades de campo. Saca los números de la API del modelo ([app_modelo](../app_modelo/README.md)) a través de sus tools; nunca los inventa.
+El agente responde sobre clima de montaña en la Cordillera Blanca: heladas, temperatura, humedad, viento a 3 km y las mejores horas para actividades de campo. Saca los números de la API del modelo ([backend/app_model](../app_model/README.md)) a través de sus tools; nunca los inventa.
 
-Todo el estado se guarda en Supabase, nada en local:
+Todo el estado se guarda en Postgres (el contenedor `db` de [docker/docker-compose.yaml](../../docker/docker-compose.yaml)), nada dentro del contenedor del agente:
 - la **memoria** del agente, es decir, los checkpoints de LangGraph por `thread_id`;
 - el **log de conversaciones**, que alimenta el historial del chat.
 
@@ -22,15 +22,15 @@ Todo el estado se guarda en Supabase, nada en local:
 
 ## Arquitectura
 
-El sistema tiene tres servicios en [docker/docker-compose.yaml](../docker/docker-compose.yaml):
+El sistema tiene tres servicios en [docker/docker-compose.yaml](../../docker/docker-compose.yaml):
 
 | Servicio | Carpeta | Puerto | Papel |
 |---|---|---|---|
-| `frontend` | [frontend/](../frontend/) | 3000 | Web (nginx). Reenvía `/agent/*` a esta API, y `/api/*` y `/v1/*` a la API del modelo. |
+| `frontend` | [frontend/](../../frontend/) | 3000 | Web (nginx). Reenvía `/agent/*` a esta API, y `/api/*` y `/v1/*` a la API del modelo. |
 | `agent-api` | `app/` (esta carpeta) | 8001 | El agente: recibe el chat, llama al LLM y a las tools, y guarda memoria y log. |
-| `model-api` | [app_modelo/](../app_modelo/README.md) | 8000 | Genera y guarda los pronósticos a 3 km. Las tools del agente lo consultan por HTTP. |
+| `model-api` | [app_model/](../app_model/README.md) | 8000 | Genera y guarda los pronósticos a 3 km. Las tools del agente lo consultan por HTTP. |
 
-Dentro del contenedor, `MODEL_API_URL` vale `http://model-api:8000`. El agente y la API del modelo usan la misma base de datos de Supabase, pero el agente solo escribe en sus propias tablas.
+Dentro del contenedor, `MODEL_API_URL` vale `http://model-api:8000`. El agente y la API del modelo usan la misma base de datos Postgres (el contenedor `db`), pero el agente solo escribe en sus propias tablas.
 
 ### Diagrama general
 
@@ -47,7 +47,7 @@ flowchart LR
         LIST["GET /v1/threads<br/>lista de conversaciones"]
         MSGS["GET /v1/threads/{thread_id}/messages<br/>mensajes de una conversación"]
         DEL["DELETE /v1/threads/{thread_id}<br/>borra log y memoria"]
-        HEALTH["GET /health<br/>select 1 en Supabase +<br/>GET /health de model-api"]
+        HEALTH["GET /health<br/>select 1 en Postgres +<br/>GET /health de model-api"]
     end
 
     subgraph CORE["Núcleo del agente · agent/core.py"]
@@ -75,7 +75,7 @@ flowchart LR
 
     PLACES[("tools/places.json<br/>12 lugares del dominio<br/>find_place y nearest_place")]
 
-    subgraph MAPI["model-api :8000 · app_modelo"]
+    subgraph MAPI["model-api :8000 · backend/app_model"]
         direction TB
         M_FC["GET /v1/forecasts/{id}?cells=0:0"]
         M_PT["GET /v1/forecasts/{id}/point"]
@@ -86,7 +86,7 @@ flowchart LR
         M_MO["GET /v1/model"]
     end
 
-    subgraph SB["Supabase Postgres"]
+    subgraph SB["Postgres (contenedor db)"]
         direction TB
         CPS[("Memoria · PostgresSaver<br/>checkpoints, checkpoint_blobs,<br/>checkpoint_writes por thread_id")]
         LOGT[("Log de conversaciones<br/>agent_threads, agent_messages")]
@@ -231,7 +231,7 @@ Para separar la respuesta del turno, [_current_turn](agent/core.py#L243) toma lo
 
 ### Memoria y base de datos
 
-Hay dos lugares donde se guarda una conversación, y los dos están en Supabase:
+Hay dos lugares donde se guarda una conversación, y los dos están en Postgres:
 
 | | Memoria del agente | Log de conversaciones |
 |---|---|---|
@@ -248,7 +248,7 @@ Ninguna de las dos se poda ni expira en la base: solo `DELETE` las borra. Si el 
 [lifespan](main.py#L22) prepara todo en este orden:
 1. Abre un `ConnectionPool` de psycopg con `min_size=1` y `max_size=DATABASE_POOL_SIZE` (4 por defecto), en modo `autocommit` y sin prepared statements, porque `PostgresSaver` lo exige. Espera hasta 30 s a que conecte.
 2. Ejecuta `PostgresSaver(pool).setup()`, que crea o migra las tablas de checkpoints.
-3. Ejecuta [create_schema](repository.py#L84), que corre [sql/schema.sql](sql/schema.sql): crea `agent_threads` y `agent_messages` (si no existen) y activa RLS en las seis tablas, sin policies. Así, la API pública de Supabase no las puede leer.
+3. Ejecuta [create_schema](repository.py#L84), que corre [sql/schema.sql](sql/schema.sql): crea `agent_threads`, `agent_messages` y su índice, si no existen. El contenedor `db` ya corre ese mismo archivo cuando crea la base.
 4. Construye el agente con [create_agent](agent/core.py#L77).
 
 Todo comparte ese único pool de conexiones: el checkpointer, el repositorio y `/health`.
@@ -263,11 +263,11 @@ sequenceDiagram
     participant W as Hilo worker<br/>_run_stream_turn
     participant G as Grafo LangGraph<br/>stream_agent
     participant BG as Hilo de fondo<br/>de LangGraph
-    participant CP as Supabase<br/>checkpoints
+    participant CP as Postgres<br/>checkpoints
     participant LLM as LLM<br/>AGENT_MODEL
     participant T as Tools
     participant M as model-api
-    participant LOG as Supabase<br/>agent_threads y agent_messages
+    participant LOG as Postgres<br/>agent_threads y agent_messages
 
     U->>EL: POST /v1/chat/stream {thread_id, message, context}
     Note over EL: Pydantic valida ChatRequest. Si falla, responde 422 sin abrir el stream
@@ -326,7 +326,7 @@ Qué pasa en cada momento, según el código:
    - **Cuántos checkpoints.** Un turno sin tools deja 5 checkpoints: la entrada (`source: input`) y uno después de cada paso: `__start__`, `PatchToolCallsMiddleware.before_agent`, `model` y `_ParentNotifierMiddleware.after_agent`. Cada ronda de tools suma 2: el paso `tools` (con todas las tools pedidas en paralelo) y el siguiente paso `model`.
    - **Antes del log.** Cuando `agent.stream` termina, LangGraph ya esperó todas las escrituras pendientes. Por eso la memoria queda guardada **antes** de escribir el log.
 4. **Tools en paralelo.** Si el LLM pide varias tools en un mismo mensaje, el agente de LangChain crea una tarea `Send("tools", [tool_call])` por llamada. LangGraph las ejecuta en paralelo dentro del mismo paso, y los `tool_end` pueden llegar en otro orden. Cada tool hace sus GET a la API del modelo de forma síncrona, en su propio hilo.
-5. **Respuesta y log.** Con el `reply` final, [_store_turn](api.py#L70) arma un `ConversationTurn` y llama a [repository.save](repository.py#L96). Es **una sola sentencia** (un solo viaje a Supabase), síncrona, dentro del hilo worker:
+5. **Respuesta y log.** Con el `reply` final, [_store_turn](api.py#L70) arma un `ConversationTurn` y llama a [repository.save](repository.py#L96). Es **una sola sentencia** (un solo viaje a la base), síncrona, dentro del hilo worker:
 
    ```sql
    with thread as (
@@ -446,7 +446,7 @@ Las tablas `agent_*` vienen de [sql/schema.sql](sql/schema.sql), que también cr
 | `GET` | `/v1/threads?client_id=&limit=` | Conversaciones de un navegador, de la más reciente a la más antigua. |
 | `GET` | `/v1/threads/{thread_id}/messages` | Mensajes de una conversación, del más antiguo al más reciente. |
 | `DELETE` | `/v1/threads/{thread_id}` | Borra la conversación: el log y la memoria del agente. |
-| `GET` | `/health` | Estado del servicio, de Supabase y de la API del modelo. |
+| `GET` | `/health` | Estado del servicio, de Postgres y de la API del modelo. |
 
 La documentación interactiva está en `http://localhost:8001/docs`. Desde la web, nginx expone esta API en `/agent/*`.
 
@@ -587,7 +587,7 @@ app/
 ├── api.py            endpoints (chat, stream SSE, hilos, health)
 ├── schemas.py        bodies de request y response
 ├── settings.py       configuración desde variables de entorno
-├── repository.py     log de conversaciones en Supabase
+├── repository.py     log de conversaciones en Postgres
 ├── sql/schema.sql    tablas agent_threads y agent_messages, RLS
 ├── agent/
 │   ├── core.py       create_agent / run_agent / stream_agent (deepagents)
@@ -606,15 +606,16 @@ app/
 
 ## Configuración
 
-Todas las variables se leen del `.env` de la raíz (ver [.env.example](../.env.example)), mediante [settings.py](settings.py).
+Todas las variables se leen del `.env` de la raíz (ver [.env.example](../../.env.example)), mediante [settings.py](settings.py).
 
 | Variable | Default | Uso |
 |---|---|---|
 | `AGENT_MODEL` | `google_genai:gemini-3.5-flash-lite` | LLM en formato `<provider>:<model>`. |
 | `GOOGLE_API_KEY` | (según el proveedor) | La lee LangChain para Gemini. |
 | `MODEL_API_URL` | `http://localhost:8000` | Docker Compose la fija en `http://model-api:8000`. |
-| `DATABASE_HOST` / `DATABASE_USER` / `DATABASE_PASSWORD` | (obligatorias) | Las mismas credenciales de Supabase que usa `app_modelo`. La conexión usa `sslmode=require` y `connect_timeout=10`. |
-| `DATABASE_PORT` / `DATABASE_NAME` | `5432` / `postgres` | Puerto y base de datos. |
+| `DATABASE_HOST` / `DATABASE_USER` / `DATABASE_PASSWORD` | (obligatorias) | Las mismas credenciales que usa `backend/app_model`. Docker Compose las fija para el contenedor `db` (`db` / `andes` / `andes-local`). La conexión usa `connect_timeout=10`. |
+| `DATABASE_SSLMODE` | `prefer` | `sslmode` de libpq. Docker Compose usa `disable` con el contenedor `db`. |
+| `DATABASE_PORT` / `DATABASE_NAME` | `5432` / `postgres` | Puerto y base de datos (Docker Compose: `5432` / `andes`). |
 | `DATABASE_POOL_SIZE` | `4` | Máximo de conexiones del pool que comparten la memoria y el log. |
 | `STREAM_PING_SECONDS` | `15` | Segundos sin eventos antes de cada `: ping` del stream. |
 | `MODEL_API_TIMEOUT_SECONDS` | `120` | Se lee, pero ningún código la usa. El timeout real de las tools es `GET_TIMEOUT` (90 s) en [tools/model_api.py](tools/model_api.py#L32). |
@@ -629,7 +630,7 @@ docker compose -f docker/docker-compose.yaml up -d --no-deps --no-build agent-ap
 docker compose -f docker/docker-compose.yaml logs -f agent-api
 ```
 
-En local, desde la raíz del repo y con `app_modelo` en el puerto 8000:
+En local, desde la raíz del repo y con `backend/app_model` en el puerto 8000:
 
 ```bash
 PYTHONPATH=. .venv/bin/python -m uvicorn app.main:app --env-file .env --port 8001

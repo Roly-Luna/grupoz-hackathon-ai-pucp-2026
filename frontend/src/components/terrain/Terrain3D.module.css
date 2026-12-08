@@ -6,8 +6,23 @@
   overflow: hidden;
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
-  background: radial-gradient(900px 500px at 50% 20%, #15213a 0%, var(--bg-0) 70%);
+  background-color: #070e1c;
+  background-image: var(--stars),
+    radial-gradient(70% 50% at 50% 110%, rgba(70, 130, 220, 0.18) 0%, transparent 75%),
+    linear-gradient(180deg, #060c19 0%, #0b1730 60%, #10203f 100%);
   isolation: isolate;
+}
+
+.root::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 24%;
+  background: var(--cordillera) no-repeat bottom center / 100% 100%;
+  opacity: 0.8;
+  pointer-events: none;
 }
 
 .canvas {
@@ -65,7 +80,7 @@
 
 .splitRight {
   right: 10px;
-  border-color: rgba(90, 209, 230, 0.45);
+  border-color: rgba(106, 174, 255, 0.55);
   color: var(--accent);
 }
 
@@ -94,7 +109,7 @@
   padding: 0 7px;
   border-radius: var(--radius-pill);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(11, 18, 32, 0.74);
+  background: rgba(16, 11, 30, 0.74);
   color: var(--text-1);
   font-size: 11px;
   font-weight: var(--fw-medium);
@@ -108,7 +123,7 @@
 }
 
 .placeLabel:hover {
-  background: rgba(20, 30, 51, 0.95);
+  background: rgba(30, 22, 50, 0.95);
   border-color: var(--accent);
 }
 
@@ -140,7 +155,7 @@
   width: 2px;
   margin-left: -1px;
   background: linear-gradient(180deg, transparent, var(--accent) 12%, var(--accent) 88%, transparent);
-  box-shadow: 0 0 12px rgba(90, 209, 230, 0.55);
+  box-shadow: 0 0 12px rgba(106, 174, 255, 0.55);
 }
 
 .dividerHandle {
@@ -177,7 +192,7 @@
   padding: 6px 10px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-strong);
-  background: rgba(11, 18, 32, 0.92);
+  background: rgba(16, 11, 30, 0.92);
   box-shadow: var(--shadow-2);
   backdrop-filter: blur(8px);
   font-size: 12px;

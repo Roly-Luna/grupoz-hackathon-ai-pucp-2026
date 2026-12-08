@@ -125,7 +125,7 @@
   opacity: 1;
   background: var(--accent-soft);
   color: var(--accent);
-  box-shadow: inset 0 0 0 1px rgba(90, 209, 230, 0.4);
+  box-shadow: inset 0 0 0 1px rgba(106, 174, 255, 0.4);
 }
 
 .statusLine {
@@ -344,7 +344,7 @@
 
 .quickOn {
   color: var(--accent);
-  border-color: rgba(90, 209, 230, 0.5);
+  border-color: rgba(106, 174, 255, 0.5);
   background: var(--accent-soft);
 }
 
@@ -375,7 +375,7 @@
 
 .hourChipOn {
   background: var(--accent-soft);
-  border-color: rgba(90, 209, 230, 0.5);
+  border-color: rgba(106, 174, 255, 0.5);
   color: var(--text-1);
 }
 
@@ -466,4 +466,89 @@
   border-radius: 50%;
   background: var(--text-1);
   border: 2px solid var(--accent);
+}
+
+/* ---------- GFS source (live Open-Meteo or archive) ---------- */
+.datePop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+}
+
+.sourceNote,
+.sourceWarn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sourceWarn {
+  color: var(--warning);
+}
+
+.liveDot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 3px rgba(95, 211, 154, 0.18);
+}
+
+.sourceWarn .liveDot {
+  background: var(--warning);
+  box-shadow: 0 0 0 3px var(--warning-soft);
+}
+
+.liveTag {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(95, 211, 154, 0.14);
+  color: var(--ok);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.02em;
+}
+
+/* ---- Tema andino (minimalista) ---- */
+.card {
+  background: var(--panel-bg);
+  box-shadow: var(--panel-shadow);
+}
+
+.cardTitle {
+  font-size: 16px;
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0;
+  color: var(--text-1);
+}
+
+/* Botón principal: azul claro, una sola acción evidente. */
+.predictBtn {
+  height: 44px;
+  border-radius: 10px;
+  background: var(--laguna);
+  color: var(--text-inverse);
+  font-size: 16px;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.01em;
+  box-shadow: 0 6px 20px rgba(106, 174, 255, 0.22);
+}
+
+.predictBtn:hover:not(:disabled) {
+  background: var(--laguna-hover);
+  box-shadow: var(--glow-accent);
+}
+
+.predictBtn[aria-busy='true'] {
+  background: var(--accent-soft);
+  color: var(--laguna-hover);
+  box-shadow: inset 0 0 0 1px rgba(106, 174, 255, 0.45);
 }

@@ -1,0 +1,21 @@
+# Competition data (download from Kaggle, see data/README.md)
+/data/*.npz
+/data/*.csv
+
+# Local outputs (in Colab they live on Google Drive under $ANDES_WORK_DIR).
+# Anchored with "/" so they never hide source folders such as src/ensemble/.
+/work/
+/outputs/
+/runs/
+/processed/
+/ensemble/
+/bundle/
+*.pt
+*.pt.tmp
+
+# Python / notebooks
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/

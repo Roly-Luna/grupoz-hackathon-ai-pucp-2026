@@ -1,0 +1,11 @@
+# Extra packages for Google Colab (T4 runtime).
+#
+# Nothing extra is needed: every import of src/ is already shipped by Colab.
+# Do NOT pin or reinstall these (Colab provides them; reinstalling torch breaks CUDA):
+#   torch, numpy, pandas, scipy, matplotlib, pyyaml, pydantic (v2), pytest
+#
+# The released models were trained with torch 2.15.0+cu132, numpy 2.5.5, pandas 3.1.1, pydantic 2.14.4 (Python 3.13)
+# on a Tesla T4. Training is deterministic for a fixed library stack and GPU: with exactly these versions on a T4 the
+# U-Nets come out bit for bit the same. With other versions (for example Colab's own torch/CUDA) the same code and
+# configs give new realizations of the same models: the weights, the submission and the bundle then differ by more
+# than the 4th-decimal rounding. The linear models are closed-form fits and do not depend on this.

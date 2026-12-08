@@ -17,13 +17,15 @@ class Settings(BaseSettings):
     # Seconds between ": ping" comments of /v1/chat/stream while the agent is quiet (keeps proxies from timing out).
     stream_ping_seconds: float = 15
 
-    # Supabase Postgres through the IPv4 session pooler.
+    # Postgres (the `db` container of docker/docker-compose.yaml).
     database_host: str
     database_port: int = 5432
     database_name: str = "postgres"
     database_user: str
     database_password: SecretStr
     database_pool_size: int = 4
+    # "prefer" uses TLS when the server offers it; docker compose sets "disable" for its Postgres container.
+    database_sslmode: str = "prefer"
 
     @property
     def database_conninfo(self) -> str:
@@ -33,7 +35,7 @@ class Settings(BaseSettings):
             dbname=self.database_name,
             user=self.database_user,
             password=self.database_password.get_secret_value(),
-            sslmode="require",
+            sslmode=self.database_sslmode,
             connect_timeout=10,
         )
 
