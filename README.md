@@ -10,7 +10,7 @@
 |---|---|
 | **Video pitch** | [link al video] |
 | **Equipo** | GrupoZ |
-| **Integrantes** | Roly Luna, [Nombre 2], [Nombre 3], [Nombre 4] |
+| **Integrantes** | Roly Luna, Cayo Negrón, Andre Quispe, [Nombre 4] |
 | **Reporte del producto** | [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md) |
 | **Pesos del modelo** (2.95 GB) | [Google Drive](https://drive.google.com/drive/folders/15YkvKdr6meJ1w8Whkpu61u17bYBa0nB9?usp=sharing) |
 
