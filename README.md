@@ -9,7 +9,7 @@
 | | |
 |---|---|
 | **Video pitch** | [link al video] |
-| **Integrantes** | [Roly Luna], [Cayo Negrón], [Nombre 3], [Nombre 4] |
+| **Integrantes** | [Roly Luna], [Cayo Negrón], [Andre Quispe], [Nombre 4] |
 | **Reporte del producto** | [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md) |
 | **Pesos del modelo** (2.95 GB) | [[link de descarga]](https://drive.google.com/drive/folders/15YkvKdr6meJ1w8Whkpu61u17bYBa0nB9?usp=sharing) |
 
