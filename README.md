@@ -16,12 +16,23 @@
 
 ```mermaid
 flowchart LR
-    OM[Open-Meteo<br/>GFS de hoy] --> Model[model-api :8000<br/>modelo v10b]
-    Web[frontend :3000<br/>mapa 3D + chat] -->|/api| Model
-    Web -->|/agent| Agent[agent-api :8001<br/>asistente con LLM]
-    Agent -->|herramientas| Model
-    Model --> DB[(db<br/>Postgres)]
-    Agent --> DB
+    user(["Usuario en el navegador"])
+    gfs["Open-Meteo<br/>GFS de hoy, 27 km"]
+
+    subgraph stack["Docker Compose: 4 contenedores"]
+        web["frontend :3000<br/>mapa 3D y chat"]
+        agent["agent-api :8001<br/>asistente con LLM"]
+        model["model-api :8000<br/>modelo v10b, 3 km"]
+        db[("db: Postgres 17<br/>pronósticos y chats")]
+    end
+
+    user --> web
+    web -- "/api" --> model
+    web -- "/agent" --> agent
+    agent -- "herramientas" --> model
+    gfs --> model
+    model --> db
+    agent --> db
 ```
 
 ## 1. Levantar el producto (Docker)
