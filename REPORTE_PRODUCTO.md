@@ -1,21 +1,21 @@
-# Reporte del producto · [Nombre del equipo]
+# Reporte del producto · GrupoZ
 
-**Integrantes:** [Nombre 1], [Nombre 2], [Nombre 3], [Nombre 4]
-**Producto:** se ejecuta en local con Docker, ver [README](README.md#cómo-ejecutarlo-en-local) (Andes 3 km, http://localhost:3000)
+**Integrantes:** Roly Luna, [Nombre 2], [Nombre 3], [Nombre 4]
+**Producto:** se ejecuta en local con Docker, ver [README](README.md#1-levantar-el-producto-docker) (Andes 3 km, http://localhost:3000)
 **Video pitch:** [link]
 
 ---
 
 ## 1. ¿Qué modelo o arquitectura usaron?
 
-Un ensamble, **v10b**, de 28 U-Nets residuales con una parte lineal. Cada U-Net (basada en JADNet: GroupNorm, SiLU, autoatención y FiLM con el día del año y la hora) recibe el GFS estirado a la malla de 3 km de las horas t−k…t+k, el relieve, la posición y el GFS completo de 17 × 13 por un codificador aparte. Aprende el residuo estandarizado WRF − GFS bilineal de RH, T, U y V. 12 de las 28 redes reciben además la "condición inicial" de las 00 UTC, cuando WRF arranca desde el GFS. La parte lineal reúne 3 regresiones kernel (un kernel por variable), 6 MOS locales por píxel (las 16 celdas de GFS más cercanas) y un MOS que también ve la media y el rango del día. Las 00 UTC salen de un mapa propio por vecindad (`mix8`). La mezcla queda así: 65 % el promedio de las U-Nets y 35 % la parte lineal (1/3 regresiones y 2/3 MOS). La pérdida es el MSE estandarizado por variable, igual que la métrica, con *mixup* y *dropout* contra la memorización. Validamos con **cortes temporales hacia adelante** (7 cortes; los principales son el cercano, del 17 al 30 de junio, y el lejano, del 1 al 30 de junio entrenando solo hasta el 14 de mayo), nunca con un *split* aleatorio. El detalle completo está en [docs/guia_completa_del_modelo.md](docs/guia_completa_del_modelo.md).
+Un ensamble, **v10b**, de 28 U-Nets residuales con una parte lineal. Cada U-Net (basada en JADNet: GroupNorm, SiLU, autoatención y FiLM con el día del año y la hora) recibe el GFS estirado a la malla de 3 km de las horas t−k…t+k, el relieve, la posición y el GFS completo de 17 × 13 por un codificador aparte. Aprende el residuo estandarizado WRF − GFS bilineal de RH, T, U y V. 12 de las 28 redes reciben además la "condición inicial" de las 00 UTC, cuando WRF arranca desde el GFS. La parte lineal reúne 3 regresiones kernel (un kernel por variable), 6 MOS locales por píxel (las 16 celdas de GFS más cercanas) y un MOS que también ve la media y el rango del día. Las 00 UTC salen de un mapa propio por vecindad (`mix8`). La mezcla queda así: 65 % el promedio de las U-Nets y 35 % la parte lineal (1/3 regresiones y 2/3 MOS). La pérdida es el MSE estandarizado por variable, igual que la métrica, con *mixup* y *dropout* contra la memorización. Validamos con **cortes temporales hacia adelante** (7 cortes; los principales son el cercano, del 17 al 30 de junio, y el lejano, del 1 al 30 de junio entrenando solo hasta el 14 de mayo), nunca con un *split* aleatorio. El detalle completo está en [backend/app_model/README.md](backend/app_model/README.md#1-qué-es-y-qué-modelo-lleva-adentro) y [training/README.md](training/README.md#modelos).
 
 | | |
 |---|---|
 | Arquitectura | 28 U-Nets (JADNet residual con FiLM y atención) + 3 regresiones kernel + 7 MOS + mapa de 00 UTC |
 | Parámetros / tamaño de los pesos | ≈ 19.9 M parámetros por U-Net (557 M en total); 2.2 GB de U-Nets + 0.75 GB de modelos lineales |
 | Score en el leaderboard público | **0.52618** (v10b, 5 de diciembre de 2026) |
-| Score en tu validación local | 0.507 en el corte cercano y 0.458 en el lejano (skill score de la competencia; [guía, 12.3](docs/guia_completa_del_modelo.md)) |
+| Score en tu validación local | 0.507 en el corte cercano y 0.458 en el lejano (skill score de la competencia, con validación por corte temporal hacia adelante) |
 | Tiempo de inferencia (24 horas de pronóstico) y hardware | 9 mapas de 3 km (00 a 24 UTC, cada 3 h): 5.8 s el modelo completo y 1.8 s el modo rápido, en una CPU de 8 hilos sin GPU. En Docker en una laptop (4 hilos): unos 8 s |
 
 ## 2. ¿Para quién es y qué problema le resuelve?
