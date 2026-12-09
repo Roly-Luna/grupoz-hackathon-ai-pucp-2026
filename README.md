@@ -40,6 +40,17 @@ flowchart LR
 **Requisitos:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) abierto, unos 8 GB libres en disco e internet.
 
 1. **Pesos del modelo.** Descárgalos de [link de pesos del modelo](https://drive.google.com/drive/folders/15YkvKdr6meJ1w8Whkpu61u17bYBa0nB9?usp=sharing) y descomprímelos en `backend/app_model/artifacts/`, de modo que queden las carpetas `unets/` y `linear/` junto a los archivos que ya trae el repositorio.
+
+```bash
+backend/
+└── app_model/
+      └── artifacts/
+         ├── linear/        <-- Pesos descomprimidos!
+         ├── unets/         <-- Pesos descomprimidos!
+         ├── frost_sigma.json
+         ├── manifest.json 
+         └── static.npz
+```
 2. **Configuración.** Copia la plantilla y pon tu `GOOGLE_API_KEY`. Solo la necesita el chat; los mapas, las alertas y las recomendaciones funcionan sin ella.
 
    ```bash
