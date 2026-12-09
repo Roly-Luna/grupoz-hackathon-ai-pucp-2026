@@ -230,6 +230,8 @@ __marimo__/
 !data/README.md
 *.npz
 *.csv
+# static.npz (12 KB: relieve y grilla) sí va en el repositorio: model-api no arranca sin él
+!app_model/artifacts/static.npz
 
 # Caché del GFS y salidas del producto
 gfs_cache.npz

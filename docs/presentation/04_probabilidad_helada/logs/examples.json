@@ -1,0 +1,54 @@
+{
+  "decision_thr_+0": {
+    "pixel_nights": 32045,
+    "frost_nights": 1792
+  },
+  "decision_thr_+2": {
+    "pixel_nights": 32045,
+    "frost_nights": 12060
+  },
+  "maps": {
+    "typical": {
+      "time": "2024-06-24T09:00:00Z",
+      "belt_pixels": 1105,
+      "wrf_frost": 66,
+      "v10b_T_lt_0": 26,
+      "gfs27_T_lt_0": 271,
+      "P0_ge_30": 52,
+      "wrf_frost_with_P0_ge_30": 29,
+      "wrf_frost_with_P0_ge_10": 55,
+      "wrf_frost_with_P2_ge_30": 66,
+      "P2_ge_30": 433,
+      "gfs27_hits": 21,
+      "mean_P0_on_frost": 0.324,
+      "mean_P0_off_frost": 0.0247,
+      "brier_P0_belt": 0.03742
+    },
+    "coldest": {
+      "time": "2024-06-19T12:00:00Z",
+      "belt_pixels": 1105,
+      "wrf_frost": 132,
+      "v10b_T_lt_0": 1,
+      "gfs27_T_lt_0": 163,
+      "P0_ge_30": 4,
+      "wrf_frost_with_P0_ge_30": 4,
+      "wrf_frost_with_P0_ge_10": 31,
+      "wrf_frost_with_P2_ge_30": 120,
+      "P2_ge_30": 223,
+      "gfs27_hits": 34,
+      "mean_P0_on_frost": 0.07,
+      "mean_P0_off_frost": 0.0022,
+      "brier_P0_belt": 0.10478
+    }
+  },
+  "site": "Sitio API 4371 m",
+  "site_pixel": [
+    15,
+    19
+  ],
+  "site_dem_m": 4371.5,
+  "site_window": [
+    "2024-06-16",
+    "2024-06-20"
+  ]
+}
