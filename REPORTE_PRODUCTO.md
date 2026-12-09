@@ -1,6 +1,6 @@
 # Reporte del producto · GrupoZ
 
-**Integrantes:** Roly Luna, Cayo Negrón, Andre Quispe, [Nombre 4]
+**Integrantes:** Roly Luna, Cayo Negrón, Andre Quispe
 **Producto:** se ejecuta en local con Docker, ver [README](README.md#1-levantar-el-producto-docker) (Andes 3 km, http://localhost:3000)
 **Video pitch:** [link]
 
