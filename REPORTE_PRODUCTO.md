@@ -2,7 +2,7 @@
 
 **Integrantes:** Roly Luna, Cayo Negrón, Andre Quispe
 **Producto:** se ejecuta en local con Docker: `./start.sh` levanta los 4 contenedores y la web queda en http://localhost:3000 (pasos en el README).
-**Video pitch:** [link-video-pitch](https://drive.google.com/drive/folders/1V-IeofmiwRP97v8xQIZu2li3mTYarhvy?usp=sharing)
+**Video pitch:** [link-video-pitch](https://youtu.be/Z4oSjtlVogM)
 
 ---
 
