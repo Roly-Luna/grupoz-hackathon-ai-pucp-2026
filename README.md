@@ -12,7 +12,7 @@
 | **Equipo** | GrupoZ |
 | **Integrantes** | Roly Luna, Cayo Negrón, Andre Quispe |
 | **Reporte del producto** | [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md) |
-| **Pesos del modelo** (2.95 GB) | [Google Drive](https://drive.google.com/drive/folders/15YkvKdr6meJ1w8Whkpu61u17bYBa0nB9?usp=sharing) |
+| **Pesos del modelo** (2.64 GB) | [Google Drive](https://drive.google.com/drive/folders/15YkvKdr6meJ1w8Whkpu61u17bYBa0nB9?usp=sharing) |
 
 ```mermaid
 flowchart LR
