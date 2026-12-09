@@ -8,7 +8,7 @@
 
 | | |
 |---|---|
-| **Video pitch** | [link al video pitch](https://drive.google.com/drive/folders/1V-IeofmiwRP97v8xQIZu2li3mTYarhvy?usp=sharing) |
+| **Video pitch** | [link al video pitch](https://youtu.be/Z4oSjtlVogM) |
 | **Equipo** | GrupoZ |
 | **Integrantes** | Roly Luna, Cayo Negrón, Andre Quispe |
 | **Reporte del producto** | [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md) |
