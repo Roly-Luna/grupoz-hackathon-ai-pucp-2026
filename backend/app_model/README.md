@@ -233,7 +233,7 @@ Diferencia `|fast − full|` en los mismos píxeles (valores de la respuesta, re
 | 03–21 UTC (7 horas, 2450 píxeles cada una) | 2.612 | 0.298 | 0.438 | 0.438 | 0.4627 / 0.0485 / 0.0766 / 0.0694 |
 | 00 UTC (2 horas) | 0 | 0 | 0 | 0 | 0 |
 
-A las 00 UTC no hay diferencia porque esa hora sale solo del mapa mix8, que no usa U-Nets. Cuánto score se pierde al promediar menos U-Nets está estimado en la guía del modelo, [sección 10.2](../../docs/guia_completa_del_modelo.md#102-cuántas-u-nets-hacen-falta). Para Kaggle y para las comparaciones con la submission se usa siempre `full`.
+A las 00 UTC no hay diferencia porque esa hora sale solo del mapa mix8, que no usa U-Nets. Cuánto score se pierde al promediar menos U-Nets se estimó durante el desarrollo del modelo; ese análisis no está en este repositorio. Para Kaggle y para las comparaciones con la submission se usa siempre `full`.
 
 ### Qué tan fiel es a la submission de Kaggle
 
@@ -1560,7 +1560,7 @@ Cada actividad tiene su público en la tabla de reglas de arriba.
 - **`p ≥ 0.5` es lo mismo que `T ≤ threshold_c`.** Por eso `pixels` coincide con el conteo de helada de `alerts` (que usa `T < frost_c`): en las 9 horas del ejemplo, a 0 °C, los dos dan 0, 96, 143, 246, 172, 18, 6, 6 y 0 píxeles. Lo que agrega este endpoint es el grado de seguridad: `expected_area_pct`, `max_p` y la `p` de cada celda o sitio.
 - **Fórmulas y código:** [sección 4.3](#43-probabilidad-de-helada-get-frost-y-frostpng).
 
-**De dónde sale σ = 0.8 K.** Lo calibró el análisis de [docs/presentation/04_probabilidad_helada/](../../docs/presentation/04_probabilidad_helada/README.md) y está en [artifacts/frost_sigma.json](artifacts/frost_sigma.json), que el servicio lee al arrancar.
+**De dónde sale σ = 0.8 K.** Se calibró con la verdad WRF de los cortes de validación y está en [artifacts/frost_sigma.json](artifacts/frost_sigma.json), junto con el método y sus métricas. El servicio lo lee al arrancar.
 - Se ajustó en el corte de validación **cercano** (17–30 jun 2024): el σ que da el menor puntaje de Brier para 0 °C y 2 °C juntos. Ni un σ por hora, ni por noche/día, ni por altura mejoraron lo suficiente.
 - Se probó en el corte **lejano** (1–30 jun 2024), que nunca se usó para ajustar. Noches (00–12 UTC), todo el dominio:
 
@@ -1886,7 +1886,7 @@ En palabras: si la temperatura real es la del modelo más un error normal de med
 
 **El PNG** ([render.py:164](service/core/render.py#L164)) pinta $100\,p$ con la escala fija de 0 a 100 % (paleta `PuBu`). La línea roja de 50 % solo se dibuja si el mapa cruza ese valor.
 
-**Cómo se calibró σ** (campo `how` de [frost_sigma.json](artifacts/frost_sigma.json) y [docs/presentation/04_probabilidad_helada/README.md](../../docs/presentation/04_probabilidad_helada/README.md), sección "Cómo se eligió σ"):
+**Cómo se calibró σ** (campo `how` de [frost_sigma.json](artifacts/frost_sigma.json)):
 - Se probaron σ de 0.10 a 4.00 K, cada 0.01 K. Se eligió el de menor puntaje de Brier en el corte de validación **cercano** (17–30 jun 2024, 104 frames cada 3 h), sumando los umbrales 0 °C y 2 °C sobre los 2450 píxeles:
 
   $$\text{BS} = \frac{1}{N}\sum_{k=1}^{N}(p_k - o_k)^2 \qquad o_k = 1 \text{ si la T del WRF quedó bajo el umbral, si no } 0$$
@@ -2232,7 +2232,7 @@ Las tablas de la API anterior (`public.predictions` y `public.prediction_request
 |---|---|---|
 | `manifest.json` | Nombre, versión, score de Kaggle, receta, requisitos de entrada, componentes (carpeta de run, época, parámetros y peso de cada U-Net) e inventario de archivos con sus tamaños | 13 kB |
 | `static.npz` | DEM y coordenadas de ambas mallas | 10 kB |
-| `frost_sigma.json` | σ de la probabilidad de helada (0.8 K), cómo se ajustó y sus métricas en el corte lejano; copia de [docs/presentation/04_probabilidad_helada/frost_sigma.json](../../docs/presentation/04_probabilidad_helada/frost_sigma.json). `V10bForecaster.load` lo lee al arrancar y no arranca si falta o si no es la gaussiana de un solo σ | 2 kB |
+| `frost_sigma.json` | σ de la probabilidad de helada (0.8 K), cómo se ajustó y sus métricas en el corte lejano. `V10bForecaster.load` lo lee al arrancar y no arranca si falta o si no es la gaussiana de un solo σ | 2 kB |
 | `unets/*.pt` + `unets/members.json` | 28 checkpoints livianos (`state_dict`, normalizador y receta de entrada; cargan con `weights_only=True`) | 2211 MiB |
 | `linear/kernel_ridge.npz` | 3 kernel ridges en forma dual (features de las 2812 filas de entrenamiento) | 202.5 MiB |
 | `linear/mos.npz` | 6 MOS locales (coeficientes de T/U/V promediados y 5 juegos de RH) | 480.7 MiB |
