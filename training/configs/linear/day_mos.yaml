@@ -2,7 +2,8 @@
 #
 # Same estimator as the local MOS with other inputs: the GFS state at t on the 4 x 4 cells plus the daily
 # mean (4 x 4 cells) and daily range (2 x 2 cells) of every GFS variable over the whole UTC day.
-
+view: day
+penalty_multiplier: 0.125      # every lam_neff is multiplied by this (10.0 x 0.125 = 1.25)
 
 # VBASE
 base:
