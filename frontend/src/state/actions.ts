@@ -2,6 +2,25 @@
  * Forecast actions shared by the Predict button and the history list: create (POST), open (GET) and delete (DELETE).
  */
 
+import { useCallback } from 'react';
+import { ApiError, api, type ForecastRequest, type ForecastResponse } from '../api/index.ts';
+import { buildRequestFromCube, defaultTargetTimes, type GfsCube, type Place } from '../data/index.ts';
+import { isAdjusted, useStore, type AppState, type ForecastErrorInfo, type HistoryEntry } from './store.ts';
+import { useAssets } from './assets.tsx';
+
+/** One request at a time: a new one (or Cancel) aborts the previous. */
+let inflight: AbortController | null = null;
+
+export function toErrorInfo(error: unknown): ForecastErrorInfo {
+  if (error instanceof ApiError) {
+    let message = error.message;
+    if (error.kind === 'network') message = 'No se pudo conectar con la API del modelo';
+    else if (error.isUnavailable) message = `Servicio no disponible por ahora (HTTP ${error.status}). ${error.message}`;
+    else if (error.isNotFound) message = 'El pronóstico ya no existe en el servidor (404).';
+    return { message, errors: error.errors, status: error.status };
+  }
+  return { message: error instanceof Error ? error.message : String(error), errors: [], status: 0 };
+}
 
 /** Day D of a forecast: the UTC date of its first predicted hour. */
 export function forecastDay(forecast: ForecastResponse): string {
